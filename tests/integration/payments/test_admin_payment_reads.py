@@ -276,6 +276,41 @@ async def test_the_detail_shows_order_events_history_and_actions_without_secrets
     assert unknown.status_code == 404
 
 
+@pytest.mark.parametrize(
+    ("status", "actions"),
+    [
+        ("paid", []),
+        ("partially_refunded", []),
+        ("refunded", []),
+        ("pending", ["confirm"]),
+        ("expired", ["confirm"]),
+    ],
+)
+async def test_confirm_is_offered_only_until_the_payment_reached_paid(
+    db_session: AsyncSession,
+    mock: MockPaymentProvider,
+    monkeypatch: pytest.MonkeyPatch,
+    status: str,
+    actions: list[str],
+) -> None:
+    """A provider without a status API: a paid payment has nothing left to confirm."""
+    now = datetime.now(UTC)
+    order = await seed_order(db_session, placed_at=now)
+    seeded = "paid" if status in ("partially_refunded", "refunded") else status
+    payment_id = await seed_attempt(db_session, order, initiated_at=now, mock=mock, status=seeded)
+    # Paid first (verified_at set), then the refunded states the check constraint allows.
+    await db_session.execute(
+        text("UPDATE payments SET status = :s WHERE id = :p"), {"s": status, "p": payment_id}
+    )
+    await db_session.commit()
+    with client_for(main_app) as client:
+        await mfa_admin(client, db_session)
+        monkeypatch.setattr(main_app.state, "payment_providers", {"mock": QuietNoStatus()})
+        response = _get(client, f"{LIST}/{payment_id}")
+    assert response.status_code == 200, response.text
+    assert response.json()["available_actions"] == actions
+
+
 async def test_the_detail_history_is_the_payments_audit_rows_newest_first(
     db_engine: AsyncEngine, db_session: AsyncSession, mock: MockPaymentProvider
 ) -> None:

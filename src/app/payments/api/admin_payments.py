@@ -48,7 +48,7 @@ from app.payments.domain.exceptions import (
     PaymentReferenceMismatchError,
 )
 from app.payments.domain.manual import CaptureRefusal, ConfirmRefusal
-from app.payments.domain.outcome import LIVE, Outcome
+from app.payments.domain.outcome import LIVE, REACHED_PAID, Outcome
 from app.payments.domain.payments import Payment
 from app.payments.domain.release import Capability
 from app.payments.infrastructure.admin_reads import (
@@ -617,7 +617,11 @@ async def get_payment(
     able = capability(request.app.state.payment_providers, row.provider.value)
     actions: list[Literal["reconcile", "confirm", "release_order"]] = []
     if row.provider is not PaymentProvider.CASH:
-        actions.append("reconcile" if able is Capability.STATUS_QUERY else "confirm")
+        if able is Capability.STATUS_QUERY:
+            actions.append("reconcile")
+        elif row.status not in REACHED_PAID:
+            # Paid already: nothing left to confirm (a same-reference replay stays idempotent).
+            actions.append("confirm")
     if available_at is not None:
         pending = await SqlWebhookEventStore(session).count_unprocessed_for_payments(
             [p.id for p in attempts]
