@@ -14,6 +14,7 @@ import {
   PROMOTION_BADGE_MAX,
   PROMOTION_CURRENCY,
   PROMOTION_NAME_MAX,
+  PROMOTION_PERCENT_MAX,
   type DiscountType,
   type PromotionScope,
 } from "@/lib/promotions/promotionTypes";
@@ -83,11 +84,11 @@ export function PromotionForm({ value, onChange, errors, isSubmitting, submitLab
           {value.discountType === "percentage" ? (
             <TextField
               label="Discount value (%)"
-              hint="A whole number from 1 to 100."
+              hint={`A whole number from 1 to ${PROMOTION_PERCENT_MAX}.`}
               type="number"
               inputMode="numeric"
               min={1}
-              max={100}
+              max={PROMOTION_PERCENT_MAX}
               step={1}
               value={value.percentText}
               onChange={(event) => set("percentText", event.target.value)}
@@ -96,7 +97,7 @@ export function PromotionForm({ value, onChange, errors, isSubmitting, submitLab
           ) : (
             <MoneyInput
               label="Discount value"
-              hint="Taken off each covered product's price; a price never goes below zero."
+              hint="Taken off each covered product's price. A product it would bring to $0 or below is skipped and keeps its own price."
               currencyLabel={PROMOTION_CURRENCY}
               valueCents={value.fixedCents}
               onChangeCents={(cents) => set("fixedCents", cents)}

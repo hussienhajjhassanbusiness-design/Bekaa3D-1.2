@@ -68,12 +68,12 @@ export function AdminOfferView({ offerId }: { offerId: string }) {
     },
     retry: false,
   });
-  // Today's price, from the server's public product read: the price the shop
-  // charges now, which is also the backend's offer ceiling — the promotional
-  // price while a promotion applies (backend docs/promotions.md). The offer's
-  // own product summary carries no price. Display and hint only: Accept/
-  // Counter are still capped by the backend. A failed read (e.g. a hidden
-  // product, where counter/accept are not offered anyway) leaves it out.
+  // From the server's public product read: `price` is what the shop charges
+  // now (promotional while a promotion applies); `list_price` is the offer
+  // ceiling, since offers never use the promotional price (BR-090, ADR-051
+  // d6). The offer's own product summary carries no price. Display and hint
+  // only: Accept/Counter are still capped by the backend. A failed read (e.g.
+  // a hidden product, where counter/accept are not offered) leaves it out.
   const productSlug = detail.data?.product.slug;
   const product = useQuery<ProductDetail, ApiError>({
     queryKey: productsKeys.detail(productSlug ?? ""),
@@ -81,7 +81,8 @@ export function AdminOfferView({ offerId }: { offerId: string }) {
     enabled: productSlug !== undefined,
     retry: false,
   });
-  const listPrice = product.data?.price ?? null;
+  const priceToday = product.data?.price ?? null;
+  const listPrice = product.data?.list_price ?? null;
   const productPromotion = product.data?.promotion ?? null;
   const inFlight = useRef(false);
   const [move, setMove] = useState<OfferMove | null>(null);
@@ -187,9 +188,9 @@ export function AdminOfferView({ offerId }: { offerId: string }) {
               {offerProductName(offer.product.name)}
             </Link>
           </Field>
-          {listPrice && (
+          {priceToday && (
             <Field label="Price today">
-              {formatMoney(listPrice)}
+              {formatMoney(priceToday)}
               {productPromotion && product.data && (
                 <span className="text-on-surface-variant">
                   {" "}

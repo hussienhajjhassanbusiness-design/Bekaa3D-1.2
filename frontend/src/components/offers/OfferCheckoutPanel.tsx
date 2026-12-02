@@ -35,9 +35,9 @@ const BODY: OfferCheckoutRequestDTO = { accept_terms: true, accept_digital_final
 
 // #FVS-OFFERS-CHECKOUT (phase 6C)
 //
-// POST /api/v1/me/offers/{id}/checkout for an `accepted` offer. The price is
-// the server's agreed amount (the response's order total); nothing here
-// computes or overrides a price. Online payment only (the order is STL-only,
+// POST /api/v1/me/offers/{id}/checkout for an `accepted` offer. The server
+// charges the lower of the agreed amount and today's price (ADR-051 d7), shown
+// from the response's order total; nothing here computes or overrides a price. Online payment only (the order is STL-only,
 // and cash needs every line physical, ADR-024). Same safety rules as cart
 // checkout: one in-flight press, an Idempotency-Key bound to the body, an
 // unknown outcome locks to a same-key retry, and an online order goes to the
@@ -213,7 +213,8 @@ export function OfferCheckoutPanel({ offer }: { offer: OfferDetailReadDTO }) {
           <span className="font-label text-headline-md font-bold text-primary">
             {offer.agreed_amount ? formatMoney(offer.agreed_amount) : formatMoney(offer.current_amount)}
           </span>
-          . Paid online; the STL file is delivered by email after payment.
+          . If the shop&apos;s price is lower when you check out, you pay the lower price. Paid online; the STL
+          file is delivered by email after payment.
         </p>
         {offer.checkout_expires_at && (
           <p className="text-body-md text-on-surface-variant">

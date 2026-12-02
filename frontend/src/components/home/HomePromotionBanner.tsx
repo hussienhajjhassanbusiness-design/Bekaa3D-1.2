@@ -49,7 +49,7 @@ export function HomePromotionBanner() {
     .map((item) => item.cover_image?.url)
     .filter((url): url is string => Boolean(url))
     .slice(0, COLLAGE_SIZE);
-  const amount = discountAmount(promotion.discount_type, promotion.discount_value, PROMOTION_CURRENCY);
+  const amount = discountAmount(promotion.discount_type, promotion.discount_value, promotion.currency ?? PROMOTION_CURRENCY);
   const headingId = `promotion-${promotion.id}-heading`;
 
   return (
@@ -68,7 +68,7 @@ export function HomePromotionBanner() {
                 </p>
               )}
               <h2 id={headingId} className="mb-6 break-words font-display text-headline-lg text-white tablet:text-display">
-                {discountHeadline(promotion.discount_type, promotion.discount_value, PROMOTION_CURRENCY)}
+                {discountHeadline(promotion.discount_type, promotion.discount_value, promotion.currency ?? PROMOTION_CURRENCY)}
                 <br />
                 <span className="text-secondary-fixed">{promotion.name}</span>
               </h2>

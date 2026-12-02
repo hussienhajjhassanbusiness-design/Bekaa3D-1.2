@@ -11,6 +11,7 @@ const EID: PublicPromotionRead = {
   badge_text: "Eid al-Fitr",
   discount_type: "percentage",
   discount_value: 20,
+  currency: null,
   scope: "all",
   starts_at: "2026-12-01T00:00:00Z",
   ends_at: "2026-12-20T00:00:00Z",
@@ -59,7 +60,7 @@ describe("HomePromotionBanner", () => {
   });
 
   it("labels a fixed discount from its cents", async () => {
-    mockApi([{ ...EID, discount_type: "fixed", discount_value: 500, scope: "stl", badge_text: null }]);
+    mockApi([{ ...EID, discount_type: "fixed", discount_value: 500, currency: "USD", scope: "stl", badge_text: null }]);
     renderBanner();
     expect(await screen.findByRole("heading", { level: 2, name: /\$5 OFF\s*Eid Sale/ })).toBeInTheDocument();
     expect(screen.getByText(/Save \$5 on STL files until/)).toBeInTheDocument();

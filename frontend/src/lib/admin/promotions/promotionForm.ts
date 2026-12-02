@@ -2,7 +2,9 @@ import type { ApiError } from "@/lib/api/ApiError";
 import { describeAdminError } from "@/lib/admin/adminErrorMessages";
 import {
   PROMOTION_BADGE_MAX,
+  PROMOTION_FIXED_MAX_CENTS,
   PROMOTION_NAME_MAX,
+  PROMOTION_PERCENT_MAX,
   PROMOTION_SELECTED_MAX,
   type AdminPromotionRead,
   type AdminPromotionWrite,
@@ -109,9 +111,13 @@ export function validatePromotionForm(values: PromotionFormValues): PromotionFor
   }
   const value = discountValue(values);
   if (values.discountType === "percentage") {
-    if (value === null || value < 1 || value > 100) errors.discountValue = "Enter a whole percentage from 1 to 100.";
+    if (value === null || value < 1 || value > PROMOTION_PERCENT_MAX) {
+      errors.discountValue = `Enter a whole percentage from 1 to ${PROMOTION_PERCENT_MAX}.`;
+    }
   } else if (value === null || value < 1) {
     errors.discountValue = "Enter a discount amount above zero.";
+  } else if (value > PROMOTION_FIXED_MAX_CENTS) {
+    errors.discountValue = "Enter a discount of at most $1,000,000.";
   }
   if (values.scope === "selected") {
     if (values.productIds.length === 0) errors.productIds = "Choose at least one product.";

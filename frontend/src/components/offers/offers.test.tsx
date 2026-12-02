@@ -280,6 +280,7 @@ describe("CustomerOfferView", () => {
     const user = userEvent.setup();
     const panel = await screen.findByRole("region", { name: "Check out at the agreed price" });
     expect(panel).toHaveTextContent("$15.00");
+    expect(panel).toHaveTextContent("If the shop's price is lower when you check out, you pay the lower price.");
     await user.click(within(panel).getByRole("button", { name: "Check out and pay" }));
     expect(within(panel).getByText("Please accept the terms of sale to check out.")).toBeInTheDocument();
     expect(checkout).not.toHaveBeenCalled();
@@ -294,9 +295,8 @@ describe("CustomerOfferView", () => {
 });
 
 describe("AdminOfferView", () => {
-  // Today's list price comes from the admin product read; only `price` is used.
-  // Today's price comes from the public product read (the offer ceiling);
-  // only `price`, `list_price` and `promotion` are used.
+  // The public product read gives today's `price` and the `list_price` (the
+  // offer ceiling, BR-090); only those and `promotion` are used.
   function stubListPrice(amountCents = 2500, promotion: ProductDetail["promotion"] = null, listCents = amountCents) {
     return vi.spyOn(productsApi, "getProductBySlug").mockResolvedValue({
       id: OFFER_PRODUCT_ID,
@@ -362,7 +362,7 @@ describe("AdminOfferView", () => {
     expect(productsApi.getProductBySlug).toHaveBeenCalledWith("dragon-stl");
   });
 
-  it("during a promotion, today's price (the offer ceiling) is the server's promotional price", async () => {
+  it("during a promotion, shows today's promotional price but caps a counter at the list price", async () => {
     stubListPrice(
       2000,
       {
@@ -384,7 +384,7 @@ describe("AdminOfferView", () => {
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Counter-offer" }));
     expect(within(screen.getByRole("dialog")).getByLabelText("Your counter-offer (USD)")).toHaveAccessibleDescription(
-      "Up to today's price, $20.00."
+      "Up to the list price, $25.00."
     );
   });
 
@@ -434,7 +434,7 @@ describe("AdminOfferView", () => {
     await user.click(await screen.findByRole("button", { name: "Counter-offer" }));
     const dialog = screen.getByRole("dialog");
     const amount = within(dialog).getByLabelText("Your counter-offer (USD)");
-    expect(amount).toHaveAccessibleDescription("Up to today's price, $25.00.");
+    expect(amount).toHaveAccessibleDescription("Up to the list price, $25.00.");
     await user.type(amount, "18.50");
     await user.type(within(dialog).getByLabelText("Message (optional)"), "Meet in the middle?");
     const send = within(dialog).getByRole("button", { name: "Send counter-offer" });

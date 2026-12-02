@@ -24,6 +24,7 @@ function promotion(over: Partial<AdminPromotionRead> = {}): AdminPromotionRead {
     badge_text: null,
     discount_type: "percentage",
     discount_value: 20,
+    currency: null,
     scope: "all",
     product_ids: [],
     starts_at: "2026-12-01T08:00:00Z",
@@ -55,7 +56,14 @@ describe("/admin/promotions", () => {
     vi.spyOn(promotionsAdminApi, "listPromotions").mockResolvedValue({
       items: [
         promotion(),
-        promotion({ id: "p-2", name: "Christmas", discount_type: "fixed", discount_value: 500, status: "scheduled" }),
+        promotion({
+          id: "p-2",
+          name: "Christmas",
+          discount_type: "fixed",
+          discount_value: 500,
+          currency: "USD",
+          status: "scheduled",
+        }),
         promotion({ id: "p-3", name: "Old", status: "ended" }),
         promotion({ id: "p-4", name: "Paused", active: false, status: "inactive", scope: "selected", product_ids: ["a"] }),
       ],
@@ -86,12 +94,12 @@ describe("/admin/promotions/new", () => {
     const user = userEvent.setup();
     renderWithQuery(<AdminNewPromotionPage />);
 
-    await user.type(screen.getByLabelText("Discount value (%)"), "150");
+    await user.type(screen.getByLabelText("Discount value (%)"), "91");
     await user.click(screen.getByRole("button", { name: "Save promotion" }));
 
     expect(create).not.toHaveBeenCalled();
     expect(screen.getByText("Enter a promotion name.")).toBeInTheDocument();
-    expect(screen.getByText("Enter a whole percentage from 1 to 100.")).toBeInTheDocument();
+    expect(screen.getByText("Enter a whole percentage from 1 to 90.")).toBeInTheDocument();
   });
 
   it("creates with exactly the backend's fields, once, then returns to the list", async () => {

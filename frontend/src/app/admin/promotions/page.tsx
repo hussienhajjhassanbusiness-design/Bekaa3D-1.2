@@ -34,7 +34,7 @@ const COLUMNS: readonly AdminTableColumn<AdminPromotionRead>[] = [
     header: "Discount",
     render: (row) => (
       <span className="font-label font-bold text-on-secondary-container">
-        {discountAmount(row.discount_type, row.discount_value, PROMOTION_CURRENCY)} off
+        {discountAmount(row.discount_type, row.discount_value, row.currency ?? PROMOTION_CURRENCY)} off
       </span>
     ),
   },

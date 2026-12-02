@@ -22,8 +22,10 @@ export interface PublicPromotionRead {
   name: string;
   badge_text: string | null;
   discount_type: DiscountType;
-  // A whole percent for `percentage`; cents (USD) for `fixed`.
+  // A whole percent (1-90) for `percentage`; cents for `fixed`.
   discount_value: number;
+  // "USD" for a `fixed` discount, null for a `percentage` one (ADR-051).
+  currency: string | null;
   scope: PromotionScope;
   starts_at: string;
   ends_at: string;
@@ -62,3 +64,6 @@ export const PROMOTION_NAME_MAX = 80;
 export const PROMOTION_BADGE_MAX = 24;
 export const PROMOTION_SELECTED_MAX = 200;
 export const PROMOTION_CURRENCY = "USD";
+// A promotion never prices a product at 0: percentages stop at 90 (ADR-051 d3).
+export const PROMOTION_PERCENT_MAX = 90;
+export const PROMOTION_FIXED_MAX_CENTS = 100_000_000;

@@ -26,6 +26,7 @@ const READ: AdminPromotionRead = {
   badge_text: "Xmas",
   discount_type: "fixed",
   discount_value: 500,
+  currency: "USD",
   scope: "selected",
   product_ids: ["a", "b"],
   starts_at: "2026-12-20T08:00:00Z",
@@ -56,7 +57,9 @@ describe("promotion form", () => {
 
   it.each([
     [{ percentText: "0" }, "discountValue"],
-    [{ percentText: "101" }, "discountValue"],
+    [{ percentText: "91" }, "discountValue"],
+    [{ percentText: "100" }, "discountValue"],
+    [{ discountType: "fixed" as const, fixedCents: 100_000_001 }, "discountValue"],
     [{ percentText: "12.5" }, "discountValue"],
     [{ discountType: "fixed" as const, fixedCents: null }, "discountValue"],
     [{ name: "  " }, "name"],
@@ -65,6 +68,12 @@ describe("promotion form", () => {
     [{ startsAt: "" }, "startsAt"],
   ])("refuses %o", (over, field) => {
     expect(validatePromotionForm(form(over))).toHaveProperty(field);
+  });
+
+  it("accepts the backend's limits: 1 to 90 percent, up to 100,000,000 cents", () => {
+    expect(validatePromotionForm(form({ percentText: "90" }))).toEqual({});
+    expect(validatePromotionForm(form({ percentText: "1" }))).toEqual({});
+    expect(validatePromotionForm(form({ discountType: "fixed", fixedCents: 100_000_000 }))).toEqual({});
   });
 
   it("sends cents for a fixed discount and product ids only for a selected scope", () => {
