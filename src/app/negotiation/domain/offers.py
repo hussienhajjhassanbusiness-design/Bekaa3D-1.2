@@ -159,8 +159,9 @@ def open_offer(
     response_window_seconds: int,
     now: datetime,
 ) -> NewOffer:
-    """Caller has already refused the product via `offer_refusal`."""
-    check_amount(amount_cents, list_price_cents=product.price_cents, percentage=percentage)
+    """Caller has already refused the product via `offer_refusal`. The list price, never a
+    promotional one, bounds the amount (BR-090, ADR-051 d6)."""
+    check_amount(amount_cents, list_price_cents=product.list_price_cents, percentage=percentage)
     return NewOffer(
         user_id=user_id,
         product_id=product.id,
@@ -216,7 +217,7 @@ def check_move(offer: Offer, actor: OfferActor, move: OfferMove, now: datetime) 
 def check_negotiable(product: CartProduct | None, product_id: UUID) -> CartProduct:
     """At counter and accept: still offerable, and not free (no positive amount fits under 0)."""
     product = check_offerable(product, product_id)
-    if product.price_cents <= 0:
+    if product.list_price_cents <= 0:
         raise OfferNotAllowedError(product_id, str(OfferRefusal.NOT_NEGOTIABLE))
     return product
 

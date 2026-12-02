@@ -27,7 +27,9 @@ class NewOrderLine:
     quantity: int
     line_total_cents: int
     currency: str
+    list_price_cents_snapshot: int  # ADR-051 d8: the product's own price at checkout
     offer_id: UUID | None = None
+    promotion_id: UUID | None = None  # the promotion behind a lower `unit_price_cents`
     lead_time_days_snapshot: int | None = None
     batch_size_snapshot: int | None = None
     accepted_payment_methods_snapshot: AcceptedPaymentMethods | None = None  # physical only

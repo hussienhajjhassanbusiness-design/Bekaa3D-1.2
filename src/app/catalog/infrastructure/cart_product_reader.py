@@ -22,7 +22,9 @@ class SqlCartProductReader:
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
 
-    async def get_many(self, product_ids: Sequence[UUID]) -> dict[UUID, CartProduct]:
+    async def get_many(
+        self, product_ids: Sequence[UUID], *, for_checkout: bool = False
+    ) -> dict[UUID, CartProduct]:
         ids = list(dict.fromkeys(product_ids))
         if not ids:
             return {}
@@ -54,16 +56,20 @@ class SqlCartProductReader:
             .where(_P.id.in_(ids))
         )
         rows = (await self._session.execute(stmt)).all()
-        # The one place cart, checkout, order lines and offers get a price: a promotion
-        # active now lowers it here, so none of them computes a discount itself.
+        # The one place cart, checkout and order lines get the promotional price (ADR-051 d2).
         now = datetime.now(UTC)
-        promotions = await SqlPromotions(self._session).active_at(now) if rows else []
+        promotions = (
+            await SqlPromotions(self._session).active_at(now, for_share=for_checkout)
+            if rows
+            else []
+        )
         prices: dict[UUID, tuple[int, UUID | None]] = {}
         for row in rows:
             applied = apply_best(
                 product_id=row.id,
                 product_type=row.type,
                 list_price_cents=row.price_cents,
+                currency=row.currency,
                 promotions=promotions,
                 now=now,
             )

@@ -4,6 +4,7 @@
 **Date:** August 2026; revised 2026-10-06, 2026-10-10
 **Revision 1.1:** STL files are delivered manually by email and never stored on the platform — see ADR-019.
 **Revision 1.2:** The courier prices and collects shipping; physical-only orders may be paid in cash on delivery; the online payment provider is an open decision — see ADR-024.
+**Revision 1.3 (2026-12-02):** Seasonal promotions and an administrator-managed homepage hero image are added to V1 by owner decision — see §3.13, ADR-051 and ADR-052.
 **Status:** Approved for development
 **Supersedes:** Discovery Report v1 & v2, Design Pack Part 1 v1.0 & v1.1, Design Pack Part 2, Independent Audit
 
@@ -277,7 +278,7 @@ Every rule is numbered for traceability. `BR-` prefix.
 | BR-087 | Once accepted, the inactivity timer is void; only the checkout window applies.                              |
 | BR-088 | Acquiring the product by any other route automatically closes a live offer.                                 |
 | BR-089 | Rejection starts a cooldown before the customer may open a new offer on that product.                       |
-| BR-090 | Offers below a configurable percentage of list price are rejected at submission.                            |
+| BR-090 | Offers below a configurable percentage of list price are rejected at submission. The list price is the product's own price, never a promotional one; it also bounds counters and the accepted price (ADR-051 d6). |
 | BR-091 | The complete negotiation history is preserved permanently.                                                  |
 | BR-092 | A customer may withdraw their own pending offer.                                                            |
 
@@ -345,6 +346,18 @@ Every rule is numbered for traceability. `BR-` prefix.
 | BR-149 | A paid line is a line of an order whose payment reached paid, unless it was cancelled without a refund obligation. A cancelled line of a cash order was never paid: nothing is refundable on it, and it earns no revenue and no Verified Purchase badge. A line cancelled by a chargeback is still a paid line; its chargeback nets it to 0 (ADR-045). For the Verified Purchase badge a chargeback counts like a refund: one that empties a received line removes the badge (ADR-044 amendment, 2026-11-06). |
 | BR-150 | An online checkout on the `manual` provider (cart or accepted offer) is refused while the customer already holds `manual_max_open_orders` (admin-editable, default 3) unpaid orders whose latest attempt is `manual`. The count is taken under a per-customer lock, so two checkouts racing at the limit place one. A payment retry adds no order and is not limited; paying an order, or its release, frees its place ([ADR-049](adr/ADR-049-manual-payment.md) d14). |
 
+### 3.13 Promotions (ADR-051)
+
+| ID     | Rule |
+| ------ | ---- |
+| BR-151 | A promotion is an administrator-created campaign (`percentage` or `fixed`, a scope of all, physical, STL or selected products, and a start and exclusive end) that lowers the price the shop charges while it is active. It is neither an offer nor a coupon: nothing is entered or redeemed. |
+| BR-152 | A percentage promotion is 1–90 %. A promotion never applies to a product it would bring to 0 or below; that product keeps its list price or the next-best promotion's price. |
+| BR-153 | A fixed discount is 1 cent to 1 000 000 USD, in the shop's currency, and applies only to products priced in it. |
+| BR-154 | Promotions never stack: of those covering a product, only the one giving the lowest price applies (ties: the one ending first). |
+| BR-155 | The server prices every line at checkout. Each order line snapshots the price charged, the product's list price and the promotion that set the price; no later change to a promotion touches a placed order, its refunds or its reports. |
+| BR-156 | Offers use the list price (BR-090). Offer checkout charges the lower of the agreed price and today's price, promotional or not. |
+| BR-157 | Ending or editing a promotion waits for the checkouts already priced under it; no order commits at a promotional price after that promotion's end was written. Promotions are never deleted: they are switched off or end, and products removed from one are soft-deleted. |
+
 ---
 
 ## 4. Feature Catalogue
@@ -355,7 +368,7 @@ Complete inventory. `F-` prefix. Phase indicates build order (§28).
 
 | ID    | Feature                                                                                       | Phase |
 | ----- | --------------------------------------------------------------------------------------------- | ----- |
-| F-001 | Home page: hero, featured categories, why-choose-us, Bring Your Idea section, contact, footer | 1     |
+| F-001 | Home page: hero (its image administrator-managed, ADR-052), featured categories, why-choose-us, Bring Your Idea section, contact, footer | 1     |
 | F-002 | Floating WhatsApp button, site-wide                                                           | 1     |
 | F-003 | About Us: company story, services, contact information, gallery                               | 1     |
 | F-004 | Physical product catalogue with pagination                                                    | 1     |
@@ -483,6 +496,8 @@ F-080 to F-082 and F-084 to F-088 (STL upload, bundles, versions, downloads, dow
 | F-116 | User management                             | 0     |
 | F-117 | Audit log viewer                            | 5     |
 | F-118 | Admin MFA                                   | 5     |
+| F-139 | Seasonal promotions: admin campaigns, promotional prices and banner on the storefront (ADR-051) | 2 |
+| F-140 | Homepage hero image upload (ADR-052)        | 1     |
 
 ### 4.10 Analytics
 
@@ -647,7 +662,7 @@ One persistent cart per customer. Adding a product already in the cart merges qu
 
 ### 7.2 Price Snapshots
 
-Cart lines record the price when added. At checkout, current prices are compared; any change is surfaced to the customer for explicit confirmation before payment. This prevents both silent overcharging and stale-price disputes.
+Cart lines record the price when added. At checkout, current prices are compared; any change is surfaced to the customer for explicit confirmation before payment. This prevents both silent overcharging and stale-price disputes. A promotion starting or ending is such a change. Each order line keeps the price charged, the list price and the promotion behind it (BR-155).
 
 ### 7.3 Checkout Validation Sequence
 
@@ -857,7 +872,7 @@ An offer always has a `turn` (admin or customer) and a `responds_by` deadline fo
 
 ### 11.3 Acceptance
 
-Acceptance freezes the agreed price permanently, even if the list price later changes. A one-time checkout is issued, scoped to that customer and product, valid for a configurable window.
+Acceptance freezes the agreed price permanently, even if the list price later changes. A one-time checkout is issued, scoped to that customer and product, valid for a configurable window. It charges the lower of the agreed price and the product's price at that moment, so a later price cut or promotion still reaches the customer (amended by ADR-051 d7).
 
 **Timer precedence:** once accepted, the inactivity timer is void; only the checkout window applies. Collapsing the two would expire an offer the customer is actively paying for.
 
@@ -869,7 +884,7 @@ If the customer acquires the product by any other route, any live offer auto-clo
 
 ### 11.5 Anti-Abuse
 
-A minimum offer floor, expressed as a percentage of list price, is enforced at submission. Rejection starts a cooldown before a new offer on the same product; each subsequent rejection re-arms it. Offer submission is rate-limited.
+A minimum offer floor, expressed as a percentage of list price (never a promotional price, BR-090), is enforced at submission. Rejection starts a cooldown before a new offer on the same product; each subsequent rejection re-arms it. Offer submission is rate-limited.
 
 ### 11.6 History
 
@@ -1660,7 +1675,7 @@ These questions apply to an API provider. §30.4 chose manual payment for V1 (AD
 
 **Near term:** international delivery; courier API integration with tracking numbers; customer invoice PDF download; abandoned-cart recovery; notification preferences and unsubscribe; bulk admin operations; tracking-number field.
 
-**Medium term:** object storage migration with CDN; caching layer; second online payment provider (unless §30.4 already chooses two); product variants if WhatsApp volume justifies; 3D model preview for STL products; structured product Q&A; recommended print settings metadata; wishlist price-drop alerts; discount coupons; multi-admin roles.
+**Medium term:** object storage migration with CDN; caching layer; second online payment provider (unless §30.4 already chooses two); product variants if WhatsApp volume justifies; 3D model preview for STL products; structured product Q&A; recommended print settings metadata; wishlist price-drop alerts; discount coupons (seasonal promotions, BR-151, are not coupons and are in V1); multi-admin roles.
 
 **Long term:** mobile applications with push notifications; WhatsApp Business API for in-system tracking of manual orders; advanced analytics and reporting; commercial STL licensing; loyalty programme; gift cards; AI-assisted search and recommendations; additional languages; B2B enquiry path.
 

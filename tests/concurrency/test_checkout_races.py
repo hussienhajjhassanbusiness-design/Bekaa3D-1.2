@@ -213,9 +213,10 @@ async def test_race_4_the_ownership_index_lets_one_live_line_win(
             await conn.execute(
                 text(
                     "INSERT INTO order_items (order_id, user_id, payment_method, product_id,"
-                    " product_type, product_name_snapshot, unit_price_cents, quantity,"
-                    " line_total_cents, fulfillment_status) VALUES (:o, :u, 'online', :p,"
-                    " 'stl', 'Offer STL', 1000, 1, 1000, 'pending')"
+                    " product_type, product_name_snapshot, unit_price_cents,"
+                    " list_price_cents_snapshot, quantity, line_total_cents, fulfillment_status)"
+                    " VALUES (:o, :u, 'online', :p, 'stl', 'Offer STL', 1000, 1000, 1, 1000,"
+                    " 'pending')"
                 ),
                 {"o": order_id, "u": user_id, "p": stl},
             )

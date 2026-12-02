@@ -1,17 +1,6 @@
-"""The worker container's health probe: arq's own check, without importing the app.
-
-`arq app.worker.WorkerSettings --check` reads the heartbeat the worker writes to Redis,
-but it has to import `app.worker`, and with it the whole application, to find the Redis
-settings. On a development machine where `./src` is bind-mounted from a Windows host,
-that import takes 16-30 s, longer than the healthcheck's timeout. So the probe always
-timed out and marked a working worker unhealthy.
-
-This module does the same check (`arq.worker.async_check_health`: the default queue's
-heartbeat key, which the worker refreshes while its poll loop runs) with the same Redis
-URL (`REDIS_URL`, as `app.core.config.Settings.redis_url` reads it). It imports only `arq`
-and the standard library, so it answers in about a second. Exit 0 = healthy, 1 = no
-heartbeat. Run as `python -m app.worker_health`.
-"""
+"""The worker container's health probe: arq's heartbeat check without importing the app,
+which over a Windows bind mount outlasted the healthcheck timeout (ADR-053).
+Exit 0 = healthy, 1 = no heartbeat. Run as `python -m app.worker_health`."""
 
 import asyncio
 import os

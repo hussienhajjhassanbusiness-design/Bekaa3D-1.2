@@ -19,10 +19,8 @@ from app.platform.domain.settings_registry import (
     validate_value,
 )
 
-# SRS 15.4's keys plus VS-028, VS-034, VS-046, VS-050 and its audit's, and the homepage hero
-# image (docs/homepage-hero-image.md), written out rather
-# than derived from the registry: an expectation built from the thing under test would pass
-# just as happily if a key were deleted.
+# SRS 15.4's keys, later slices' and the hero image's (ADR-052), written out: an expectation
+# derived from the registry under test would still pass if a key were deleted.
 REQUIRED_KEYS = (
     "accepting_orders",
     "offer_response_window",

@@ -1,15 +1,5 @@
-"""Seasonal promotions (app.catalog.domain.promotions).
-
-Admin, under the admin router (administrator + MFA; a customer gets 404):
-  GET   /api/v1/admin/promotions           newest first, at most 200
-  POST  /api/v1/admin/promotions           CSRF; 201
-  GET   /api/v1/admin/promotions/{id}
-  PATCH /api/v1/admin/promotions/{id}      CSRF; partial; `active` switches it on/off
-Public:
-  GET   /api/v1/promotions                 the promotions active now (banner data)
-
-There is no delete: an administrator switches a promotion off (`active: false`) or lets it
-end, and the audit log keeps the history. Every write is audited."""
+"""Promotion routes (ADR-051, docs/promotions.md): admin list, read, create and update
+behind the admin boundary, and the public list of active ones. No delete: switch one off."""
 
 from datetime import UTC, datetime
 from typing import Any
@@ -33,13 +23,8 @@ from app.catalog.api.reference_data import (
     PUBLIC_RATE_WINDOW_SECONDS,
     _audit_context,
 )
-from app.catalog.domain.promotions import (
-    Promotion,
-    PromotionFields,
-    PromotionScope,
-    normalized,
-    validate_promotion,
-)
+from app.catalog.application.commands.promotion_admin import CreatePromotion, UpdatePromotion
+from app.catalog.domain.exceptions import PromotionNotFoundError, PromotionValidationError
 from app.catalog.infrastructure.promotion_repository import SqlPromotions
 from app.core.exceptions import ApiError
 from app.core.rate_limit import rate_limiter
@@ -80,33 +65,6 @@ def _validation_error(errors: dict[str, str]) -> ApiError:
     )
 
 
-async def _checked(promotions: SqlPromotions, fields: PromotionFields) -> PromotionFields:
-    clean = normalized(fields)
-    errors = validate_promotion(clean)
-    if clean.scope is PromotionScope.SELECTED and "product_ids" not in errors:
-        missing = clean.product_ids - await promotions.live_product_ids(clean.product_ids)
-        if missing:
-            errors["product_ids"] = "must name existing, not deleted products"
-    if errors:
-        raise _validation_error(errors)
-    return clean
-
-
-def _audit_data(promotion: Promotion) -> dict[str, Any]:
-    f = promotion.fields
-    return {
-        "name": f.name,
-        "badge_text": f.badge_text,
-        "discount_type": f.discount_type.value,
-        "discount_value": f.discount_value,
-        "scope": f.scope.value,
-        "product_ids": sorted(str(i) for i in f.product_ids),
-        "starts_at": f.starts_at.isoformat(),
-        "ends_at": f.ends_at.isoformat(),
-        "active": f.active,
-    }
-
-
 @admin_router.get(
     "/promotions",
     response_model=AdminPromotionList,
@@ -134,19 +92,17 @@ async def admin_create_promotion(
     session: AsyncSession = Depends(get_session),
 ) -> AdminPromotionRead:
     now = datetime.now(UTC)
-    promotions = SqlPromotions(session)
-    fields = await _checked(promotions, body.to_fields())
-    created = await promotions.create(fields, now)
     request_id, ip_hash = _audit_context(request)
-    await SqlAuditWriter(session).record(
-        actor_user_id=claims.user_id,
-        action="promotion.created",
-        entity_type="promotion",
-        entity_id=created.id,
-        after_data=_audit_data(created),
-        request_id=request_id,
-        ip_hash=ip_hash,
-    )
+    try:
+        created = await CreatePromotion(SqlPromotions(session), SqlAuditWriter(session)).execute(
+            body.to_fields(),
+            actor_user_id=claims.user_id,
+            now=now,
+            request_id=request_id,
+            ip_hash=ip_hash,
+        )
+    except PromotionValidationError as exc:
+        raise _validation_error(exc.errors) from exc
     return AdminPromotionRead.of(created, now)
 
 
@@ -180,25 +136,20 @@ async def admin_update_promotion(
     session: AsyncSession = Depends(get_session),
 ) -> AdminPromotionRead:
     now = datetime.now(UTC)
-    promotions = SqlPromotions(session)
-    current = await promotions.get(promotion_id, for_update=True)
-    if current is None:
-        raise not_found_error()
-    fields = await _checked(promotions, body.merged(current.fields))
-    if fields == current.fields:
-        return AdminPromotionRead.of(current, now)
-    updated = await promotions.update(current, fields, now)
     request_id, ip_hash = _audit_context(request)
-    await SqlAuditWriter(session).record(
-        actor_user_id=claims.user_id,
-        action="promotion.updated",
-        entity_type="promotion",
-        entity_id=updated.id,
-        before_data=_audit_data(current),
-        after_data=_audit_data(updated),
-        request_id=request_id,
-        ip_hash=ip_hash,
-    )
+    try:
+        updated = await UpdatePromotion(SqlPromotions(session), SqlAuditWriter(session)).execute(
+            promotion_id,
+            body.merged,
+            actor_user_id=claims.user_id,
+            now=now,
+            request_id=request_id,
+            ip_hash=ip_hash,
+        )
+    except PromotionNotFoundError as exc:
+        raise not_found_error() from exc
+    except PromotionValidationError as exc:
+        raise _validation_error(exc.errors) from exc
     return AdminPromotionRead.of(updated, now)
 
 

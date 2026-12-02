@@ -1,12 +1,6 @@
-"""Replace the homepage hero image (docs/homepage-hero-image.md).
-
-The product-image pipeline (ADR-021), aimed at one setting: size -> scan the raw bytes ->
-sanitize (re-encode, metadata stripped) -> store under a fresh key -> point the
-`homepage_hero_image` setting at it, audited by `UpdateSetting` in the request's
-transaction. The file is written before the setting, so a failed commit leaves only an
-unreferenced file, which `reap_orphan_files` removes; the setting never names a missing
-file. The replaced file becomes unreferenced the same way and is reaped too - nothing is
-deleted while a page that loaded it a moment ago may still ask for it."""
+"""Replace the homepage hero image (ADR-052): the product-image pipeline (ADR-021) aimed at one
+audited setting, file stored first. `reap_orphan_files` deletes unreferenced files 24 h after
+their upload, not their replacement, so a replaced image may go at the next daily run."""
 
 import uuid
 from uuid import UUID

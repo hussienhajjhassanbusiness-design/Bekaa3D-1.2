@@ -149,6 +149,7 @@ def line(qty: int, lead: int | None, batch: int | None, kind: ProductType = P) -
         quantity=qty,
         line_total_cents=100 * qty,
         currency="USD",
+        list_price_cents_snapshot=100,
         lead_time_days_snapshot=lead,
         batch_size_snapshot=batch,
     )

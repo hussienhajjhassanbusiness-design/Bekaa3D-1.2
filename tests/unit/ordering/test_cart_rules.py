@@ -42,7 +42,8 @@ def physical(**over: Any) -> CartProduct:
         "max_quantity_per_line": 5,
         "listed": True,
     }
-    return CartProduct(**(values | over))
+    merged = values | over
+    return CartProduct(**({"list_price_cents": merged["price_cents"]} | merged))
 
 
 def stl(**over: Any) -> CartProduct:

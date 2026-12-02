@@ -179,7 +179,8 @@ class CartProduct:
     type: ProductType
     name: str
     slug: str
-    price_cents: int
+    price_cents: int  # what the shop charges now: the promotional price while one applies
+    list_price_cents: int  # the product's own price, which offers use (BR-090)
     currency: str
     purchase_mode: PurchaseMode | None
     is_available: bool
@@ -189,11 +190,7 @@ class CartProduct:
     production_lead_time_days: int | None = None
     batch_size: int | None = None
     accepted_payment_methods: AcceptedPaymentMethods | None = None  # None on STL (BR-019)
-    # Promotions: `price_cents` above is what the shop charges NOW (the promotional price
-    # while one applies); `list_price_cents` is the product's own price, and
-    # `promotion_id` the one promotion behind the difference (None when none applies).
-    list_price_cents: int | None = None
-    promotion_id: UUID | None = None
+    promotion_id: UUID | None = None  # the one promotion behind a lower `price_cents`
 
 
 def purchase_refusal(product: CartProduct) -> PurchaseRefusal | None:

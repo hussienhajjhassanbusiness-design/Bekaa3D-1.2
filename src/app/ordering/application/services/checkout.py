@@ -117,7 +117,7 @@ async def place_order(
         raise CustomerAccountClosedError()
     if locked is None or not locked.lines:
         raise CartEmptyError()
-    found = await products.get_many([line.product_id for line in locked.lines])
+    found = await products.get_many([line.product_id for line in locked.lines], for_checkout=True)
     collect_refusals(locked.lines, found)
     stl_ids = [line.product_id for line in locked.lines if line.product_type is ProductType.STL]
     kept, dropped = split_owned(

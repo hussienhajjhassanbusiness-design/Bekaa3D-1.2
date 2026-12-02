@@ -1,6 +1,6 @@
-"""Offer checkout's first transaction (VS-041; SRS 5.4, BR-085, BR-086; ADR-037). Like cart
-checkout it runs after the idempotency claim, never commits and never calls the provider.
-The order is inserted before the offer is locked, the lock order a payment's auto-close uses."""
+"""Offer checkout's first transaction (VS-041; SRS 5.4, BR-085, BR-086; ADR-037, ADR-051 d7).
+Runs after the idempotency claim, never commits, never calls the provider; the order is
+inserted before the offer is locked, the lock order a payment's auto-close uses."""
 
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -41,6 +41,7 @@ from app.ordering.domain.exceptions import (
     OfferChangedError,
     OnlinePaymentUnavailableError,
     OrdersPausedError,
+    PaymentMethodNotAllowedError,
 )
 from app.ordering.domain.order_number import new_order_number
 from app.ordering.domain.order_status import OrderStatusInputs, derive_order_status
@@ -73,7 +74,8 @@ async def place_offer_order(
     clock: Callable[[], datetime],
     number: Callable[[], str] | None = None,
 ) -> OnlinePlacedOrder:
-    """Refusals in ADR-037's order; the price is the agreed amount, never the list price."""
+    """Refusals in ADR-037's order; the price is the lower of the agreed amount and today's
+    price (ADR-051 d7), so a promotion started since acceptance still reaches the customer."""
     offer = await offers.read(command.offer_id, customer.id, now=now)
     if not await settings.get_bool("accepting_orders"):
         raise OrdersPausedError("Checkout is paused.")
@@ -81,9 +83,11 @@ async def place_offer_order(
     if not configured:
         raise OnlinePaymentUnavailableError("No online payment provider is configured.")
     phone = _phone_to_call(command, configured)
-    product = _purchasable(
-        offer, (await products.get_many([offer.product_id])).get(offer.product_id)
-    )
+    found = await products.get_many([offer.product_id], for_checkout=True)
+    product = _purchasable(offer, found.get(offer.product_id))
+    line = _line(offer, product)
+    if line.unit_price_cents <= 0:  # a product made free since acceptance
+        raise PaymentMethodNotAllowedError("zero_total")
     unpaid = await orders.unpaid_offer_order(offer.id)
     live = await attempts.live_attempt(unpaid) if unpaid is not None else None
     if live is not None:
@@ -106,9 +110,9 @@ async def place_offer_order(
             source=OrderSource.OFFER,
             status=status,
             payment_method=PaymentMethod.ONLINE,
-            subtotal_cents=offer.agreed_amount_cents,
+            subtotal_cents=line.line_total_cents,
             tax_cents=0,
-            total_cents=offer.agreed_amount_cents,
+            total_cents=line.line_total_cents,
             currency=offer.currency,
             customer_note=None,
             terms_accepted_at=now,
@@ -120,13 +124,11 @@ async def place_offer_order(
         ),
         number or new_order_number,
     )
-    lines = await orders.insert_lines(
-        order, [_line(offer, product)], status=OrderItemStatus.PENDING
-    )
+    lines = await orders.insert_lines(order, [line], status=OrderItemStatus.PENDING)
     provider = choose_provider(command.payment_provider, configured)
     payment = await attempts.open_attempt(
         order_id=order.id,
-        amount_cents=offer.agreed_amount_cents,
+        amount_cents=line.line_total_cents,
         currency=offer.currency,
         provider=provider,
         at=now,
@@ -146,7 +148,7 @@ async def place_offer_order(
         entity_id=order.id,
         after_data={
             "order_number": order.order_number,
-            "total_cents": offer.agreed_amount_cents,
+            "total_cents": line.line_total_cents,
             "payment_id": str(payment.id),
             "source": OrderSource.OFFER.value,
             "offer_id": str(offer.id),
@@ -170,7 +172,7 @@ def _phone_to_call(command: OfferCheckoutCommand, configured: frozenset[str]) ->
 
 
 def _purchasable(offer: AcceptedOffer, product: CartProduct | None) -> CartProduct:
-    """Hidden or unavailable refuses, as accept does; the list price is never read."""
+    """Hidden or unavailable refuses, as accept does."""
     reason = PurchaseRefusal.NOT_LISTED if product is None else purchase_refusal(product)
     if reason is not None or product is None:
         reason = reason or PurchaseRefusal.NOT_LISTED
@@ -179,14 +181,18 @@ def _purchasable(offer: AcceptedOffer, product: CartProduct | None) -> CartProdu
 
 
 def _line(offer: AcceptedOffer, product: CartProduct) -> NewOrderLine:
+    """ADR-051 d7: min(agreed, today's price); the promotion is kept only if it set it."""
+    price = min(offer.agreed_amount_cents, product.price_cents)
     return NewOrderLine(
         product_id=product.id,
         product_type=product.type,
         product_name_snapshot=product.name,
         image_snapshot=product.cover.storage_key if product.cover else None,
-        unit_price_cents=offer.agreed_amount_cents,
+        unit_price_cents=price,
         quantity=1,
-        line_total_cents=offer.agreed_amount_cents,
+        line_total_cents=price,
         currency=offer.currency,
+        list_price_cents_snapshot=product.list_price_cents,
         offer_id=offer.id,
+        promotion_id=product.promotion_id if price < offer.agreed_amount_cents else None,
     )

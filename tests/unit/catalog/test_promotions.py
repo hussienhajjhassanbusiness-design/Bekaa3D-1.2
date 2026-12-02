@@ -1,4 +1,5 @@
-"""Seasonal promotions: the discount, the window, the scope, no stacking, and validation."""
+"""Seasonal promotions (ADR-051): the discount, the window, the scope, no stacking, never a
+free product, the currency of a fixed discount, and validation."""
 
 import uuid
 from dataclasses import replace
@@ -40,16 +41,23 @@ def fields(**over: object) -> PromotionFields:
 
 
 def promotion(**over: object) -> Promotion:
-    return Promotion(id=uuid.uuid4(), fields=fields(**over), created_at=NOW, updated_at=NOW)
+    return Promotion(
+        id=uuid.uuid4(), fields=normalized(fields(**over)), created_at=NOW, updated_at=NOW
+    )
 
 
 def best(
-    promotions: list[Promotion], *, price: int = 2500, kind: ProductType = ProductType.STL
+    promotions: list[Promotion],
+    *,
+    price: int = 2500,
+    kind: ProductType = ProductType.STL,
+    currency: str = "USD",
 ) -> AppliedPromotion | None:
     return apply_best(
         product_id=PRODUCT,
         product_type=kind,
         list_price_cents=price,
+        currency=currency,
         promotions=promotions,
         now=NOW,
     )
@@ -66,9 +74,9 @@ class TestDiscount:
     def test_fixed(self) -> None:
         assert discounted_cents(2500, DiscountType.FIXED, 500) == 2000
 
-    def test_never_negative(self) -> None:
-        assert discounted_cents(300, DiscountType.FIXED, 500) == 0
-        assert discounted_cents(300, DiscountType.PERCENTAGE, 100) == 0
+    def test_reports_a_price_at_or_below_zero_for_apply_best_to_refuse(self) -> None:
+        assert discounted_cents(300, DiscountType.FIXED, 500) == -200
+        assert discounted_cents(300, DiscountType.FIXED, 300) == 0
 
 
 class TestStatus:
@@ -147,6 +155,29 @@ class TestApply:
         assert best([promotion(discount_value=1)], price=10) is None  # 1% of 10c rounds to 0
         assert best([promotion()], price=0) is None
 
+    @pytest.mark.parametrize("value", [2500, 2501, 10_000])
+    def test_a_fixed_discount_never_makes_a_product_free(self, value: int) -> None:
+        """BR-152: it does not apply, so the product keeps its list price."""
+        fixed = promotion(discount_type=DiscountType.FIXED, discount_value=value)
+        assert best([fixed], price=2500) is None
+        assert best([fixed], price=value + 1) is not None
+
+    def test_90_percent_of_one_cent_rounds_to_free_and_does_not_apply(self) -> None:
+        assert best([promotion(discount_value=90)], price=1) is None
+        applied = best([promotion(discount_value=90)], price=2500)
+        assert applied is not None and applied.price_cents == 250
+
+    def test_a_free_result_falls_back_to_the_next_best_promotion(self) -> None:
+        whole = promotion(discount_type=DiscountType.FIXED, discount_value=2500)
+        applied = best([whole, promotion(discount_value=10)], price=2500)
+        assert applied is not None and applied.price_cents == 2250
+
+    def test_a_fixed_discount_applies_only_in_its_own_currency(self) -> None:
+        fixed = promotion(discount_type=DiscountType.FIXED, discount_value=500)
+        assert fixed.fields.currency == "USD"
+        assert best([fixed], currency="EUR") is None
+        assert best([promotion()], currency="EUR") is not None  # a percentage has none
+
 
 class TestValidation:
     def errors(self, **over: object) -> dict[str, str]:
@@ -155,16 +186,21 @@ class TestValidation:
     def test_valid(self) -> None:
         assert self.errors() == {}
 
-    @pytest.mark.parametrize("value", [0, 101, -5])
-    def test_percentage_must_be_1_to_100(self, value: int) -> None:
+    @pytest.mark.parametrize("value", [0, 91, 100, -5])
+    def test_percentage_must_be_1_to_90(self, value: int) -> None:
         assert "discount_value" in self.errors(discount_value=value)
 
-    def test_percentage_of_100_is_allowed(self) -> None:
-        assert self.errors(discount_value=100) == {}
+    def test_percentage_of_90_is_the_most_allowed(self) -> None:
+        assert self.errors(discount_value=90) == {}
 
-    def test_fixed_must_be_positive(self) -> None:
-        assert "discount_value" in self.errors(discount_type=DiscountType.FIXED, discount_value=0)
-        assert self.errors(discount_type=DiscountType.FIXED, discount_value=150) == {}
+    @pytest.mark.parametrize("value", [0, 100_000_001])
+    def test_fixed_must_be_1_cent_to_a_million_dollars(self, value: int) -> None:
+        assert "discount_value" in self.errors(
+            discount_type=DiscountType.FIXED, discount_value=value
+        )
+
+    def test_a_valid_fixed_discount(self) -> None:
+        assert self.errors(discount_type=DiscountType.FIXED, discount_value=100_000_000) == {}
 
     def test_window_must_be_ordered(self) -> None:
         assert "ends_at" in self.errors(ends_at=NOW - timedelta(days=1))
@@ -185,3 +221,8 @@ class TestValidation:
     def test_normalized_trims_and_drops_an_empty_badge(self) -> None:
         clean = normalized(fields(name="  Eid Sale ", badge_text="   "))
         assert (clean.name, clean.badge_text) == ("Eid Sale", None)
+
+    def test_normalized_sets_the_currency_of_a_fixed_discount_only(self) -> None:
+        fixed = normalized(fields(discount_type=DiscountType.FIXED, currency="EUR"))
+        assert fixed.currency == "USD"
+        assert normalized(fields(currency="USD")).currency is None

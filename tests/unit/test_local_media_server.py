@@ -1,11 +1,5 @@
-"""Local development serves public media (docs/homepage-hero-image.md, docs/product-images.md).
-
-The API does not serve `/media/*`. In local development the frontend's dev rewrite sends
-`/media/*` to `http://localhost:8001` (its MEDIA_PROXY_TARGET). Until the `media` service
-existed, that port was served only by a hand-started side process. Without it every
-`/media` URL answered 500 through the frontend, and an uploaded homepage hero image never
-appeared: the homepage fell back to its default visual. These tests keep the compose stack
-serving that directory on that port."""
+"""The compose stack serves public media on the frontend's dev media port (ADR-053):
+the API does not serve `/media/*`, so without it every uploaded image breaks locally."""
 
 from pathlib import Path
 from typing import Any
@@ -47,9 +41,11 @@ def test_it_serves_the_same_directory_the_api_writes_uploads_to_read_only() -> N
     assert media_mount == f"{api_mount}:ro"
 
 
-def test_it_reuses_the_api_image_and_does_not_inherit_the_api_healthcheck() -> None:
-    media = _services()["media"]
-    assert media["image"] == "bekaa3d-backend-api"
-    assert media["pull_policy"] == "never"
+def test_it_builds_the_api_image_under_any_project_name() -> None:
+    """A hard-coded `<project>-api` image only exists when the checkout folder has that name."""
+    services = _services()
+    media = services["media"]
+    assert media["build"] == services["api"]["build"] == "."
+    assert "image" not in media and "pull_policy" not in media
     assert media["healthcheck"] == {"disable": True}
     assert "env_file" not in media and "environment" not in media

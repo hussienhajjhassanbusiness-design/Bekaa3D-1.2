@@ -1,7 +1,8 @@
 # Homepage hero image
 
 The large image on the right of the homepage hero is chosen by an administrator. Until
-one is uploaded, the storefront shows its default brand visual.
+one is uploaded, the storefront shows its default brand visual. Decisions: [ADR-052](adr/ADR-052-homepage-hero-image.md);
+the local `media` service: [ADR-053](adr/ADR-053-local-media-service-and-worker-healthcheck.md).
 
 ## Storage
 
@@ -48,7 +49,10 @@ These follow the product-image pipeline (ADR-021):
 
 ## Replaced images
 
-A replaced file is not deleted at once, because a page loaded a moment earlier may still
-request it. It is no longer referenced, so the daily `reap_orphan_files` job (target
-`home/hero/`) removes it once it is older than the 24-hour grace period. Only files under
-`home/hero/` belong to this feature; no other media is touched.
+A replaced file is not deleted at once. It is no longer referenced, so the daily
+`reap_orphan_files` job (target `home/hero/`) deletes it once the **file** is older than the
+24-hour grace period. The age counts from its upload (file mtime), not from its replacement.
+So an image that had been live for more than a day can go at the next daily run, minutes
+after it was replaced. A page loaded before then and still showing it gets a broken image;
+ADR-052 d4 accepts that. Only files under `home/hero/` belong to this feature; no other media
+is touched.

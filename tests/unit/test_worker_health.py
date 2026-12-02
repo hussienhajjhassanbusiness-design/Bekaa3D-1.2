@@ -1,9 +1,5 @@
-"""The worker container's health probe (app.worker_health).
-
-Regression: the compose healthcheck ran `arq app.worker.WorkerSettings --check`, which
-imports the whole app. Over the ./src bind mount on a Windows host that took 16-30 s
-against a 10 s timeout, so a working worker was always reported unhealthy. The probe must
-stay import-light and check the same Redis the worker uses."""
+"""The worker's health probe (app.worker_health, ADR-053): import-light, so it answers
+inside the healthcheck timeout, and pointed at the Redis the worker uses."""
 
 import ast
 from pathlib import Path

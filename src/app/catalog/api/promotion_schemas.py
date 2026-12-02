@@ -1,5 +1,5 @@
-"""Promotion payloads. `discount_value` is a whole percent for `percentage` and cents (USD)
-for `fixed`; `status` is derived from `active` and the window, never stored."""
+"""Promotion payloads. `discount_value` is a whole percent for `percentage` and cents in
+`currency` for `fixed`; `status` is derived from `active` and the window, never stored."""
 
 from datetime import datetime
 from typing import Any, Self
@@ -18,7 +18,11 @@ from app.catalog.domain.promotions import (
     PromotionStatus,
 )
 
-_VALUE_DESCRIPTION = "A whole percent from 1 to 100 for `percentage`; cents for `fixed`."
+_VALUE_DESCRIPTION = (
+    "A whole percent from 1 to 90 for `percentage`; cents (1 to 100000000) for `fixed`. "
+    "A promotion never applies to a product it would bring to 0 or below."
+)
+_CURRENCY_DESCRIPTION = "`USD` for a `fixed` discount; null for a percentage."
 
 
 class AdminPromotionCreate(BaseModel):
@@ -103,6 +107,7 @@ class AdminPromotionRead(BaseModel):
     badge_text: str | None
     discount_type: DiscountType
     discount_value: int = Field(description=_VALUE_DESCRIPTION)
+    currency: str | None = Field(description=_CURRENCY_DESCRIPTION)
     scope: PromotionScope
     product_ids: list[UUID]
     starts_at: datetime
@@ -121,6 +126,7 @@ class AdminPromotionRead(BaseModel):
             badge_text=f.badge_text,
             discount_type=f.discount_type,
             discount_value=f.discount_value,
+            currency=f.currency,
             scope=f.scope,
             product_ids=sorted(f.product_ids),
             starts_at=f.starts_at,
@@ -145,6 +151,7 @@ class PublicPromotionRead(BaseModel):
     badge_text: str | None
     discount_type: DiscountType
     discount_value: int = Field(description=_VALUE_DESCRIPTION)
+    currency: str | None = Field(description=_CURRENCY_DESCRIPTION)
     scope: PromotionScope
     starts_at: datetime
     ends_at: datetime
@@ -158,6 +165,7 @@ class PublicPromotionRead(BaseModel):
             badge_text=f.badge_text,
             discount_type=f.discount_type,
             discount_value=f.discount_value,
+            currency=f.currency,
             scope=f.scope,
             starts_at=f.starts_at,
             ends_at=f.ends_at,

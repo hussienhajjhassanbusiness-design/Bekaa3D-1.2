@@ -1,13 +1,12 @@
-"""Promotions persistence. Promotions are few (a handful of campaigns a year), so the
-pricing read loads every currently active one with its product set in two queries and the
-domain picks the one that applies per product (`apply_best`)."""
+"""Promotions persistence: few rows, so the pricing read loads every active one with its
+product set and the domain picks per product (`apply_best`). Nothing is deleted (d10)."""
 
 from collections import defaultdict
 from collections.abc import Iterable, Sequence
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import delete, select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.catalog.domain.promotions import Promotion, PromotionFields
@@ -20,6 +19,7 @@ from app.catalog.infrastructure.models import (
 ADMIN_LIST_LIMIT = 200
 
 _P = PromotionModel
+_PP = PromotionProductModel
 
 
 def _fields(row: PromotionModel, product_ids: Iterable[UUID]) -> PromotionFields:
@@ -27,6 +27,7 @@ def _fields(row: PromotionModel, product_ids: Iterable[UUID]) -> PromotionFields
         name=row.name,
         discount_type=row.discount_type,
         discount_value=row.discount_value,
+        currency=row.currency,
         scope=row.scope,
         product_ids=frozenset(product_ids),
         starts_at=row.starts_at,
@@ -44,8 +45,8 @@ class SqlPromotions:
         found: dict[UUID, set[UUID]] = defaultdict(set)
         if not promotion_ids:
             return found
-        stmt = select(PromotionProductModel.promotion_id, PromotionProductModel.product_id).where(
-            PromotionProductModel.promotion_id.in_(promotion_ids)
+        stmt = select(_PP.promotion_id, _PP.product_id).where(
+            _PP.promotion_id.in_(promotion_ids), _PP.deleted_at.is_(None)
         )
         for promotion_id, product_id in (await self._session.execute(stmt)).all():
             found[promotion_id].add(product_id)
@@ -74,13 +75,15 @@ class SqlPromotions:
         row = (await self._session.scalars(stmt)).one_or_none()
         return None if row is None else (await self._hydrate([row]))[0]
 
-    async def active_at(self, now: datetime) -> list[Promotion]:
-        """Every promotion applying at `now` (served by `ix_promotions_active_window`)."""
+    async def active_at(self, now: datetime, *, for_share: bool = False) -> list[Promotion]:
+        """Every promotion applying at `now`; `for_share` holds them until commit (d9)."""
         stmt = (
             select(_P)
             .where(_P.is_active, _P.starts_at <= now, _P.ends_at > now)
             .order_by(_P.ends_at, _P.id)
         )
+        if for_share:
+            stmt = stmt.with_for_update(read=True)
         return await self._hydrate(list(await self._session.scalars(stmt)))
 
     async def live_product_ids(self, product_ids: Iterable[UUID]) -> set[UUID]:
@@ -93,13 +96,23 @@ class SqlPromotions:
         )
         return set(await self._session.scalars(stmt))
 
-    async def _replace_products(self, promotion_id: UUID, product_ids: frozenset[UUID]) -> None:
-        await self._session.execute(
-            delete(PromotionProductModel).where(PromotionProductModel.promotion_id == promotion_id)
-        )
+    async def _set_products(
+        self, promotion_id: UUID, old: frozenset[UUID], new: frozenset[UUID], now: datetime
+    ) -> None:
+        """Removed products are soft-deleted, added ones inserted: the join keeps history."""
+        if removed := old - new:
+            await self._session.execute(
+                update(_PP)
+                .where(
+                    _PP.promotion_id == promotion_id,
+                    _PP.product_id.in_(removed),
+                    _PP.deleted_at.is_(None),
+                )
+                .values(deleted_at=now)
+            )
         self._session.add_all(
-            PromotionProductModel(promotion_id=promotion_id, product_id=product_id)
-            for product_id in sorted(product_ids)
+            _PP(promotion_id=promotion_id, product_id=product_id, created_at=now)
+            for product_id in sorted(new - old)
         )
 
     async def create(self, fields: PromotionFields, now: datetime) -> Promotion:
@@ -108,6 +121,7 @@ class SqlPromotions:
             badge_text=fields.badge_text,
             discount_type=fields.discount_type,
             discount_value=fields.discount_value,
+            currency=fields.currency,
             scope=fields.scope,
             starts_at=fields.starts_at,
             ends_at=fields.ends_at,
@@ -117,7 +131,7 @@ class SqlPromotions:
         )
         self._session.add(row)
         await self._session.flush()
-        await self._replace_products(row.id, fields.product_ids)
+        await self._set_products(row.id, frozenset(), fields.product_ids, now)
         await self._session.flush()
         return Promotion(id=row.id, fields=fields, created_at=now, updated_at=now)
 
@@ -127,13 +141,13 @@ class SqlPromotions:
         row.badge_text = fields.badge_text
         row.discount_type = fields.discount_type
         row.discount_value = fields.discount_value
+        row.currency = fields.currency
         row.scope = fields.scope
         row.starts_at = fields.starts_at
         row.ends_at = fields.ends_at
         row.is_active = fields.active
         row.updated_at = now
-        if fields.product_ids != current.fields.product_ids:
-            await self._replace_products(current.id, fields.product_ids)
+        await self._set_products(current.id, current.fields.product_ids, fields.product_ids, now)
         await self._session.flush()
         return Promotion(
             id=current.id, fields=fields, created_at=current.created_at, updated_at=now

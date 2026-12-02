@@ -1,15 +1,6 @@
-"""The homepage hero image (docs/homepage-hero-image.md).
-
-Admin, under the admin router (administrator + MFA; a customer gets 404):
-  PUT  /api/v1/admin/home/hero-image    CSRF; multipart `file`; replaces the image
-Public:
-  GET  /api/v1/home/hero-image          {"url": ...}, null while the default visual shows
-
-The value lives in the `homepage_hero_image` setting (a storage key the upload generates),
-so it is audited like every setting and an administrator restores the default visual with
-`PATCH /api/v1/admin/settings/homepage_hero_image {"value": null}`. The public read is a
-separate endpoint, not a field of `GET /settings/public`, whose fixed schema is its
-security design; it returns a URL, never the key."""
+"""The homepage hero image (ADR-052, docs/homepage-hero-image.md): an admin upload into the
+`homepage_hero_image` setting, and a public read that returns its URL, never the key.
+`PATCH /api/v1/admin/settings/homepage_hero_image {"value": null}` restores the default."""
 
 from typing import Any
 

@@ -360,9 +360,14 @@ class ProductImageModel(Base):
     )
 
 
-# Seasonal promotions (app.catalog.domain.promotions). The rules are repeated as CHECKs
-# so a writer other than the API (SQL, a future importer) cannot store an unusable one.
-PROMOTION_PERCENTAGE_RANGE = "discount_type <> 'percentage' OR discount_value <= 100"
+# Seasonal promotions (ADR-051): the rules are repeated as CHECKs, so a writer other than
+# the API (SQL, a future importer) cannot store an unusable one.
+PROMOTION_PERCENTAGE_RANGE = "discount_type <> 'percentage' OR discount_value <= 90"
+PROMOTION_FIXED_RANGE = "discount_type <> 'fixed' OR discount_value <= 100000000"
+PROMOTION_CURRENCY = (
+    "(discount_type = 'fixed' AND currency IS NOT DISTINCT FROM 'USD') "
+    "OR (discount_type = 'percentage' AND currency IS NULL)"
+)
 
 
 class PromotionModel(Base):
@@ -382,6 +387,7 @@ class PromotionModel(Base):
         nullable=False,
     )
     discount_value: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    currency: Mapped[str | None] = mapped_column(CHAR(3))
     scope: Mapped[PromotionScope] = mapped_column(
         Enum(
             PromotionScope,
@@ -407,6 +413,8 @@ class PromotionModel(Base):
         ),
         CheckConstraint("discount_value > 0", name="ck_promotions_discount_positive"),
         CheckConstraint(PROMOTION_PERCENTAGE_RANGE, name="ck_promotions_percentage_range"),
+        CheckConstraint(PROMOTION_FIXED_RANGE, name="ck_promotions_fixed_range"),
+        CheckConstraint(PROMOTION_CURRENCY, name="ck_promotions_currency"),
         CheckConstraint("starts_at < ends_at", name="ck_promotions_window_order"),
         # The pricing read: active promotions whose window contains now.
         Index(
@@ -419,19 +427,35 @@ class PromotionModel(Base):
 
 
 class PromotionProductModel(Base):
-    """The products of a `selected`-scope promotion."""
+    """The products of a `selected`-scope promotion; a removed one is soft-deleted (d10)."""
 
     __tablename__ = "promotion_products"
 
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
     promotion_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("promotions.id", ondelete="CASCADE"),
-        primary_key=True,
+        ForeignKey("promotions.id", ondelete="RESTRICT"),
+        nullable=False,
     )
     product_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("products.id", ondelete="RESTRICT"),
-        primary_key=True,
+        nullable=False,
     )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
-    __table_args__ = (Index("ix_promotion_products_product", "product_id"),)
+    __table_args__ = (
+        Index("ix_promotion_products_product", "product_id"),
+        Index(
+            "uq_promotion_products_live",
+            "promotion_id",
+            "product_id",
+            unique=True,
+            postgresql_where=text("deleted_at IS NULL"),
+        ),
+    )

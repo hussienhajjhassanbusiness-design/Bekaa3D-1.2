@@ -2799,7 +2799,7 @@
             "$ref": "#/components/schemas/DiscountType"
           },
           "discount_value": {
-            "description": "A whole percent from 1 to 100 for `percentage`; cents for `fixed`.",
+            "description": "A whole percent from 1 to 90 for `percentage`; cents (1 to 100000000) for `fixed`. A promotion never applies to a product it would bring to 0 or below.",
             "minimum": 1.0,
             "title": "Discount Value",
             "type": "integer"
@@ -2885,11 +2885,23 @@
             "title": "Created At",
             "type": "string"
           },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`USD` for a `fixed` discount; null for a percentage.",
+            "title": "Currency"
+          },
           "discount_type": {
             "$ref": "#/components/schemas/DiscountType"
           },
           "discount_value": {
-            "description": "A whole percent from 1 to 100 for `percentage`; cents for `fixed`.",
+            "description": "A whole percent from 1 to 90 for `percentage`; cents (1 to 100000000) for `fixed`. A promotion never applies to a product it would bring to 0 or below.",
             "title": "Discount Value",
             "type": "integer"
           },
@@ -2939,6 +2951,7 @@
           "badge_text",
           "discount_type",
           "discount_value",
+          "currency",
           "scope",
           "product_ids",
           "starts_at",
@@ -2998,7 +3011,7 @@
                 "type": "null"
               }
             ],
-            "description": "A whole percent from 1 to 100 for `percentage`; cents for `fixed`.",
+            "description": "A whole percent from 1 to 90 for `percentage`; cents (1 to 100000000) for `fixed`. A promotion never applies to a product it would bring to 0 or below.",
             "title": "Discount Value"
           },
           "ends_at": {
@@ -7952,7 +7965,7 @@
         "additionalProperties": false,
         "properties": {
           "amount_cents": {
-            "description": "At least minimum_offer_percentage of the list price, at most the price.",
+            "description": "At least minimum_offer_percentage of the list price, at most the list price.",
             "maximum": 9.223372036854776e+18,
             "minimum": 1.0,
             "title": "Amount Cents",
@@ -10067,11 +10080,23 @@
             ],
             "title": "Badge Text"
           },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`USD` for a `fixed` discount; null for a percentage.",
+            "title": "Currency"
+          },
           "discount_type": {
             "$ref": "#/components/schemas/DiscountType"
           },
           "discount_value": {
-            "description": "A whole percent from 1 to 100 for `percentage`; cents for `fixed`.",
+            "description": "A whole percent from 1 to 90 for `percentage`; cents (1 to 100000000) for `fixed`. A promotion never applies to a product it would bring to 0 or below.",
             "title": "Discount Value",
             "type": "integer"
           },
@@ -10104,6 +10129,7 @@
           "badge_text",
           "discount_type",
           "discount_value",
+          "currency",
           "scope",
           "starts_at",
           "ends_at"

@@ -93,6 +93,7 @@ def _applied(
         product_id=item.product.id,
         product_type=item.product.type,
         list_price_cents=item.product.attributes.price_cents,
+        currency=item.product.attributes.currency,
         promotions=promotions,
         now=now,
     )

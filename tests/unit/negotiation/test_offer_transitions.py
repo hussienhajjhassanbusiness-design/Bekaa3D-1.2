@@ -322,7 +322,7 @@ def test_allowed_actions(status: OfferStatus, actor: OfferActor, expected: list[
         (None, False),
         (replace(STL, listed=False), False),
         (replace(STL, is_available=False), False),
-        (replace(STL, price_cents=0), False),
+        (replace(STL, price_cents=0, list_price_cents=0), False),
         (STL, True),
     ],
 )
@@ -341,7 +341,7 @@ def test_allowed_actions_never_list_a_move_the_rechecks_refuse(
 def test_negotiable_needs_a_listed_priced_stl() -> None:
     assert check_negotiable(STL, STL.id) is STL
     for product, reason in [
-        (replace(STL, price_cents=0), "not_negotiable"),
+        (replace(STL, price_cents=0, list_price_cents=0), "not_negotiable"),
         (replace(STL, listed=False), "not_listed"),
         (replace(STL, is_available=False), "unavailable"),
         (None, "not_listed"),

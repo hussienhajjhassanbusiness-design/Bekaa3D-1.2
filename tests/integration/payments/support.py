@@ -44,6 +44,7 @@ async def seed_online_order(
         "product_type": "stl",
         "product_name_snapshot": "Seeded STL",
         "unit_price_cents": total_cents,
+        "list_price_cents_snapshot": total_cents,
         "quantity": 1,
         "line_total_cents": total_cents,
         "fulfillment_status": line_status,

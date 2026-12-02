@@ -56,6 +56,9 @@ Only expensive-to-reverse decisions belong here. Folder names and small refactor
 - [ADR-048: Accepted payment methods per product - each physical product accepts online, cash or both, a cart pays only by a method every line accepts, and each order line snapshots what its product accepted (VS-049) - Accepted](ADR-048-accepted-payment-methods-per-product.md)
 - [ADR-049: Manual payment - online orders are paid as arranged by the administrator with the customer, and confirmed by hand; no gateway, no crypto (VS-050) - Accepted](ADR-049-manual-payment.md)
 - [ADR-050: Failed login audit - one counted row per account, IP and 15 minutes, in a transaction of its own - Accepted](ADR-050-failed-login-audit.md)
+- [ADR-051: Seasonal promotions - an administrator-set price for a window, never a free product, never an offer's list price, and snapshotted on every order line (PR #71) - Accepted](ADR-051-seasonal-promotions.md)
+- [ADR-052: Homepage hero image - one administrator-uploaded image in an audited setting, through the product-image pipeline (PR #71) - Accepted](ADR-052-homepage-hero-image.md)
+- [ADR-053: Local media service and worker healthcheck - public media served read-only on :8001 in development, and an import-light worker probe (PR #71) - Accepted](ADR-053-local-media-service-and-worker-healthcheck.md)
 
 ## Governance
 

@@ -112,6 +112,7 @@ async def seed_order(
             | {
                 "product_id": stl_id,
                 "unit_price_cents": total_cents,
+                "list_price_cents_snapshot": total_cents,
                 "line_total_cents": total_cents,
             },
         )
@@ -127,6 +128,7 @@ async def seed_order(
                 "product_type": "physical",
                 "product_name_snapshot": "Lamp",
                 "unit_price_cents": 1000,
+                "list_price_cents_snapshot": 1000,
                 "quantity": 2,
                 "line_total_cents": 2000,
                 "lead_time_days_snapshot": 3,

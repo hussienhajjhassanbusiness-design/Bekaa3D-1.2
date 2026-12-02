@@ -15,6 +15,7 @@ Only confirmed defects and open behaviour questions are listed here. Missing opt
 | Field | Value |
 |---|---|
 | Title | A promotion can make products unbuyable: $0 effective price vs the zero-total checkout refusal |
+| Status | **Fixed** (2026-12-02, [ADR-051](../adr/ADR-051-seasonal-promotions.md) d3–d4, migration `d4a8f2c61b09`): option A. `percentage` is 1–90 (DB CHECK); a promotion never applies to a product it would bring to 0 or below, which keeps its list price. Frontend: the form's percentage maximum is now 90, and a `fixed` amount at or above a product's price leaves that product undiscounted |
 | Classification | CONFIRMED BACKEND BUG (verified from source; not reproduced at runtime in this audit) |
 | Priority | P2 |
 | Introduced by | `ab34ff4` (seasonal promotions) |

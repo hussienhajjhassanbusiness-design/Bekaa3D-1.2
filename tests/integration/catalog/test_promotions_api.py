@@ -85,7 +85,7 @@ async def test_create_list_read_and_switch_off(
         "all",
     )
     listed = client.get(ADMIN_PROMOTIONS).json()["items"]
-    assert [p["id"] for p in listed] == [body["id"]]
+    assert listed[0]["id"] == body["id"]  # newest first
     assert client.get(f"{ADMIN_PROMOTIONS}/{body['id']}").json()["name"] == "Ramadan Sale"
 
     off = client.patch(
@@ -122,19 +122,22 @@ async def test_status_is_derived_scheduled_and_ended(
         ends_at=(now + timedelta(days=3)).isoformat(),
     ).json()
     assert later["status"] == "scheduled"
-    await seed_promotion(
+    ended = await seed_promotion(
         db_session, starts_at=now - timedelta(days=3), ends_at=now - timedelta(days=2)
     )
-    statuses = sorted(p["status"] for p in client.get(ADMIN_PROMOTIONS).json()["items"])
-    assert statuses == ["ended", "scheduled"]
+    mine = {later["id"], str(ended)}
+    listed = client.get(ADMIN_PROMOTIONS).json()["items"]
+    assert sorted(p["status"] for p in listed if p["id"] in mine) == ["ended", "scheduled"]
 
 
 @pytest.mark.parametrize(
     ("over", "field"),
     [
-        ({"discount_value": 101}, "discount_value"),
+        ({"discount_value": 91}, "discount_value"),  # BR-152: at most 90 %
+        ({"discount_value": 100}, "discount_value"),
         ({"discount_value": 0}, "discount_value"),
         ({"discount_type": "fixed", "discount_value": 0}, "discount_value"),
+        ({"discount_type": "fixed", "discount_value": 100_000_001}, "discount_value"),
         ({"ends_at": (datetime.now(UTC) - timedelta(days=2)).isoformat()}, "ends_at"),
         ({"scope": "selected"}, "product_ids"),
         ({"product_ids": [str(uuid.uuid4())]}, "product_ids"),
@@ -147,10 +150,11 @@ async def test_validation(
     client: TestClient, db_session: AsyncSession, over: dict[str, Any], field: str
 ) -> None:
     await mfa_admin(client, db_session)
+    before = client.get(ADMIN_PROMOTIONS).json()["items"]
     response = _create(client, **over)
     assert_problem(response, 422, "VALIDATION_ERROR")
     assert field in _locs(response)
-    assert client.get(ADMIN_PROMOTIONS).json()["items"] == []
+    assert client.get(ADMIN_PROMOTIONS).json()["items"] == before
 
 
 async def test_selected_products_must_exist_and_not_be_deleted(

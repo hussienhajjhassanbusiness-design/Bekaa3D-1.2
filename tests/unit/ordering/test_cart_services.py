@@ -127,7 +127,9 @@ class FakeProducts:
         self.by_id = {p.id: p for p in products}
         self.batches: list[list[UUID]] = []
 
-    async def get_many(self, product_ids: Sequence[UUID]) -> dict[UUID, CartProduct]:
+    async def get_many(
+        self, product_ids: Sequence[UUID], *, for_checkout: bool = False
+    ) -> dict[UUID, CartProduct]:
         self.batches.append(list(product_ids))
         return {i: self.by_id[i] for i in product_ids if i in self.by_id}
 
@@ -146,7 +148,8 @@ def physical(**over: Any) -> CartProduct:
         "max_quantity_per_line": 5,
         "listed": True,
     }
-    return CartProduct(**(values | over))
+    merged = values | over
+    return CartProduct(**({"list_price_cents": merged["price_cents"]} | merged))
 
 
 def stl(**over: Any) -> CartProduct:

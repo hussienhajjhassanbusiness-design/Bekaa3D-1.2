@@ -45,6 +45,9 @@ A synonym must not be introduced when a canonical term already exists.
 | **Cart**                        | The verified customer’s persistent collection of products being considered for checkout.                                                                                       | Order, Wishlist, Payment                                                |
 | **Cart Item**                   | One product selection inside a cart, including quantity and the price observed when it was added.                                                                              | Order Item, Product                                                     |
 | **Price Snapshot**              | The recorded product price at a specific business moment, such as cart addition or order placement.                                                                            | Current catalogue price                                                 |
+| **List Price**                  | A product's own catalogue price (`products.price_cents`), set by the administrator. Offers are bounded by it (BR-090). Order lines snapshot it as `list_price_cents_snapshot`.          | The promotional price, the price charged                                |
+| **Promotion**                   | An administrator-created campaign that lowers the price charged for the products in its scope while active (ADR-051, BR-151). Switched off or ended, never deleted.             | Offer, coupon, discount code, sale, deal                                |
+| **Promotional Price**           | The price charged while a promotion applies: the list price less that promotion's discount, never 0 or below (BR-152). Order lines name the promotion in `promotion_id`.       | List price; an offer's agreed price                                     |
 | **Checkout** | The transactional process that validates a cart and creates an order, order items and consent record, plus a pending payment for an online order. | Payment verification, Order fulfillment |
 | **Idempotency Key**             | A client-supplied identifier ensuring that repeating the same protected request does not create a duplicate result.                                                            | Order number, payment-provider event ID                                 |
 | **Order**                       | The commercial record created from a successful checkout or accepted-offer checkout, containing monetary totals, customer snapshots, fulfillment information, and order items. | Cart, Payment, Shipment                                                 |
@@ -253,6 +256,7 @@ Use explicit snapshot names on order records:
 ```text
 product_name_snapshot
 unit_price_cents
+list_price_cents_snapshot
 image_url_snapshot
 address_snapshot
 contact_phone_snapshot

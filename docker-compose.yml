@@ -74,15 +74,10 @@ services:
       redis:
         condition: service_healthy
 
-  # Local development only: serves storage/media_public (product images, the
-  # homepage hero image) read-only at http://localhost:8001, which is where the
-  # frontend's dev `/media/*` rewrite points (MEDIA_PROXY_TARGET). The API does
-  # not serve /media itself; in production the web server serves the same
-  # root-relative /media/... URLs. It runs the api service's image (built by
-  # `docker compose up`), so nothing extra is built or pulled.
+  # Local development only (ADR-053): serves storage/media_public read-only on :8001,
+  # where the frontend's dev `/media/*` rewrite points. Production serves /media from nginx.
   media:
-    image: bekaa3d-backend-api
-    pull_policy: never
+    build: .
     depends_on:
       - api
     restart: unless-stopped
@@ -108,12 +103,8 @@ services:
     # Trade-off: worker code changes need `docker compose restart worker`.
     command: ["python", "-m", "app.worker"]
     healthcheck:
-      # arq's own check: reads the heartbeat the worker writes to Redis each
-      # poll and fails if it has gone stale, so a stalled-but-running worker
-      # shows as unhealthy instead of looking fine. Run through
-      # app.worker_health rather than `arq app.worker.WorkerSettings --check`:
-      # that imports the whole app, which over the ./src bind mount on a
-      # Windows host takes longer than the timeout, so the probe always failed.
+      # arq's heartbeat check, through the import-light app.worker_health: importing
+      # the whole app over a Windows bind mount outlasted the timeout (ADR-053).
       test: ["CMD", "python", "-m", "app.worker_health"]
       interval: 30s
       timeout: 10s

@@ -1,20 +1,8 @@
-"""Seasonal promotions (Eid, Ramadan, Christmas...): administrator-created price campaigns.
+"""Seasonal promotions: administrator-created price campaigns (ADR-051, SRS 3.13).
+The only place a promotional price is worked out; cart, checkout and the storefront read it
+through the catalogue. Offers never do: they stay on the list price (BR-090)."""
 
-A promotion is not an offer (a negotiation with one customer) and not a coupon (nothing is
-redeemed). While it is active it lowers the price the shop charges for the products in its
-scope. The rules here are the only place an effective price is worked out; cart, checkout,
-orders, offers and the storefront all read it through the catalogue, never compute it.
-
-Rules (v1):
-- `percentage`: a whole percent from 1 to 100; the discount is rounded half up to a cent.
-- `fixed`: a positive amount in cents, in the shop's one currency.
-- The effective price is never negative: a discount larger than the price makes it 0.
-- A promotion applies only while `active` and `starts_at <= now < ends_at`.
-- No stacking: when several promotions cover a product, the one giving the lowest price
-  applies (ties: the one ending first, then the lowest id), and only that one.
-"""
-
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from enum import StrEnum
 from uuid import UUID
@@ -25,7 +13,9 @@ from app.core.text import has_control_characters
 MAX_NAME_LENGTH = 80
 MAX_BADGE_LENGTH = 24
 MAX_SELECTED_PRODUCTS = 200
+MAX_PERCENTAGE = 90  # BR-152: a promotion never gives a product away.
 MAX_FIXED_DISCOUNT_CENTS = 100_000_000  # $1,000,000: a guard against a typo, not a policy.
+CURRENCY = "USD"  # ADR-008: the shop's one currency; a fixed discount names it.
 
 
 class DiscountType(StrEnum):
@@ -62,6 +52,7 @@ class PromotionFields:
     ends_at: datetime
     active: bool
     badge_text: str | None = None
+    currency: str | None = None  # set by `normalized`: CURRENCY for `fixed`, else None
 
 
 @dataclass(frozen=True)
@@ -102,12 +93,19 @@ class AppliedPromotion:
 
 
 def discounted_cents(list_price_cents: int, discount_type: DiscountType, value: int) -> int:
-    """The price after one discount: never below 0, never above the list price."""
+    """The price after one discount, rounded half up to a cent; may be 0 or below."""
     if discount_type is DiscountType.PERCENTAGE:
-        discount = (list_price_cents * value + 50) // 100
-    else:
-        discount = value
-    return max(list_price_cents - min(discount, list_price_cents), 0)
+        return list_price_cents - (list_price_cents * value + 50) // 100
+    return list_price_cents - value
+
+
+def _price_under(promotion: Promotion, list_price_cents: int, currency: str) -> int | None:
+    """The promotional price, or None when this promotion does not apply (BR-152, BR-153)."""
+    f = promotion.fields
+    if f.discount_type is DiscountType.FIXED and f.currency != currency:
+        return None
+    price = discounted_cents(list_price_cents, f.discount_type, f.discount_value)
+    return price if 0 < price < list_price_cents else None
 
 
 def apply_best(
@@ -115,22 +113,22 @@ def apply_best(
     product_id: UUID,
     product_type: ProductType,
     list_price_cents: int,
+    currency: str,
     promotions: list[Promotion],
     now: datetime,
 ) -> AppliedPromotion | None:
-    """The single promotion that applies (no stacking), or None. A promotion that would not
-    lower the price at all (e.g. 1% of 10 cents) does not apply."""
+    """BR-154: the one promotion giving the lowest price (ties: ending first, then lowest
+    id), or None. One that would not lower the price, or would bring it to 0, is skipped."""
     best: tuple[int, datetime, UUID, Promotion] | None = None
     for promotion in promotions:
         if promotion.status(now) is not PromotionStatus.ACTIVE:
             continue
         if not promotion.covers(product_id, product_type):
             continue
-        f = promotion.fields
-        price = discounted_cents(list_price_cents, f.discount_type, f.discount_value)
-        if price >= list_price_cents:
+        price = _price_under(promotion, list_price_cents, currency)
+        if price is None:
             continue
-        key = (price, f.ends_at, promotion.id, promotion)
+        key = (price, promotion.fields.ends_at, promotion.id, promotion)
         if best is None or key[:3] < best[:3]:
             best = key
     if best is None:
@@ -145,18 +143,13 @@ def _clean(text: str | None) -> str | None:
 
 
 def normalized(fields: PromotionFields) -> PromotionFields:
-    """Trimmed text; an empty badge means none."""
-    badge = _clean(fields.badge_text)
-    return PromotionFields(
+    """Trimmed text, an empty badge as none, and the currency a fixed discount is in."""
+    fixed = fields.discount_type is DiscountType.FIXED
+    return replace(
+        fields,
         name=_clean(fields.name) or "",
-        discount_type=fields.discount_type,
-        discount_value=fields.discount_value,
-        scope=fields.scope,
-        product_ids=fields.product_ids,
-        starts_at=fields.starts_at,
-        ends_at=fields.ends_at,
-        active=fields.active,
-        badge_text=badge or None,
+        badge_text=_clean(fields.badge_text) or None,
+        currency=CURRENCY if fixed else None,
     )
 
 
@@ -177,10 +170,14 @@ def validate_promotion(fields: PromotionFields) -> dict[str, str]:
         elif has_control_characters(badge):
             errors["badge_text"] = "must not contain control characters"
     if fields.discount_type is DiscountType.PERCENTAGE:
-        if not 1 <= fields.discount_value <= 100:
-            errors["discount_value"] = "a percentage must be a whole number from 1 to 100"
+        if not 1 <= fields.discount_value <= MAX_PERCENTAGE:
+            errors["discount_value"] = (
+                f"a percentage must be a whole number from 1 to {MAX_PERCENTAGE}"
+            )
     elif not 1 <= fields.discount_value <= MAX_FIXED_DISCOUNT_CENTS:
-        errors["discount_value"] = "a fixed discount must be a positive amount in cents"
+        errors["discount_value"] = (
+            f"a fixed discount must be from 1 to {MAX_FIXED_DISCOUNT_CENTS} cents"
+        )
     if fields.starts_at.tzinfo is None or fields.ends_at.tzinfo is None:
         errors["starts_at"] = "must include a UTC offset"
     elif fields.starts_at >= fields.ends_at:

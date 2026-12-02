@@ -59,11 +59,15 @@ async def test_each_physical_path_takes_its_locks_in_the_plan_order(
     assert response.status_code == 201, response.text
     steps = lock_steps(statements)
     print(f"\n{method}:", *steps, sep="\n  ")
-    expected = {
-        "delivery": ["idempotency_records:lock", "carts:lock", "addresses:share", "advisory"],
-        "pickup": ["idempotency_records:lock", "carts:lock", "advisory"],
-        "online-delivery": ["idempotency_records:lock", "carts:lock", "addresses:share"],
-    }[method]
+    head = ["idempotency_records:lock", "carts:lock", "promotions:share"]  # ADR-051 d9
+    expected = (
+        head
+        + {
+            "delivery": ["addresses:share", "advisory"],
+            "pickup": ["advisory"],
+            "online-delivery": ["addresses:share"],
+        }[method]
+    )
     assert steps == expected
     first_insert = next(i for i, s in enumerate(statements) if s.startswith("INSERT INTO orders"))
     last_lock = max(i for i, s in enumerate(statements) if _LOCK.search(s))
