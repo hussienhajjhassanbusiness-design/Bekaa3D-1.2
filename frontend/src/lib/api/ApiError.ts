@@ -9,7 +9,7 @@
 // in this case.
 export type ApiErrorKind = "http" | "network" | "timeout" | "parse" | "csrf";
 
-// Phase 2 auth/account batch — confirmed by docs/backend-handoff/openapi.json
+// Phase 2 auth/account batch — confirmed by ../docs/frontend-handoff/openapi.json
 // (components.schemas.ValidationError): every field-level validation failure
 // the backend reports has exactly this shape. `loc` is Pydantic's own
 // location path (e.g. ["body", "email"]); per the phase-2 contract note,

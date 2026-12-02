@@ -1,7 +1,7 @@
 // #ARCHITECTURE-PRODUCT-WIRE-CONTRACT
 //
 // Raw wire shapes for the catalogue endpoints, transcribed field-for-field
-// from docs/backend-handoff/openapi.json (components.schemas.ProductListItem/
+// from ../docs/frontend-handoff/openapi.json (components.schemas.ProductListItem/
 // ProductDetail/ProductPage/PublicImage/PriceRead/CategorySummary/
 // FacetSummary/Capabilities/DimensionsRead/ProductType/PurchaseMode) — this
 // is a CONFIRMED, built contract (BACKEND-RESPONSE.md B2/B3), not a

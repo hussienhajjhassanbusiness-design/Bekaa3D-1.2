@@ -877,7 +877,7 @@ Do not guess at any of these — confirm with the backend team and update `docs/
 ## FVS-013/FVS-014/FVS-022 — Real Public Storefront (Catalogue, Product Detail, Home, About)
 
 REAL STOREFRONT INTEGRATION PHASE 1 wires the public storefront against
-the BUILT backend contract (`docs/backend-handoff/openapi.json` + `BACKEND-RESPONSE.md`
+the BUILT backend contract (`../docs/frontend-handoff/openapi.json` + `BACKEND-RESPONSE.md`
 B1–B5), superseding every earlier `NEEDS BACKEND CONFIRMATION` placeholder
 those sections named. This section documents only what is actually
 committed.

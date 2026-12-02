@@ -1,5 +1,5 @@
 // Phase 5B — FVS-023 wire types, transcribed from the current contract:
-// docs/backend-handoff/openapi.json (components.schemas.AddressRead /
+// ../docs/frontend-handoff/openapi.json (components.schemas.AddressRead /
 // AddressList / AddressCreate / AddressUpdate / Governorate), checked
 // equal to the running backend 2dfb27b /openapi.json and to the backend
 // repo's own docs/frontend-handoff/openapi.json. Field names, required-

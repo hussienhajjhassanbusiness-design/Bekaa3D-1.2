@@ -1,7 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api/apiClient";
 
-// Phase 2 auth/account batch — confirmed contract (docs/backend-handoff/
+// Phase 2 auth/account batch — confirmed contract (../docs/frontend-handoff/
 // openapi.json): POST /api/v1/auth/password-reset/request, body {email},
 // HTTP 202 always ("Always, whether or not the address is known"), public
 // (no cookie, no CSRF header — BACKEND-RESPONSE.md §1.2/P2-6). The

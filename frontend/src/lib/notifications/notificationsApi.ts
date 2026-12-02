@@ -4,7 +4,7 @@ import type { NotificationPageDTO, NotificationReadDTO, NotificationsQueryParams
 
 // #ARCHITECTURE-NOTIFICATIONS-QUERY-ADAPTER
 //
-// Confirmed wire contract (docs/backend-handoff/openapi.json,
+// Confirmed wire contract (../docs/frontend-handoff/openapi.json,
 // paths./api/v1/me/notifications.get) — every key below is a direct quote
 // of a real query parameter name. A parameter is included only when
 // actually set, same omit-when-unset rule productsApi.ts already follows.

@@ -1,4 +1,4 @@
-// Phase 2 auth/account batch — confirmed wire contract (docs/backend-
+// Phase 2 auth/account batch — confirmed wire contract (../docs/frontend-
 // handoff/openapi.json: components.schemas.NotificationRead/NotificationPage/
 // NotificationUpdate). `type` is the NotificationType enum
 // (see below); the specific event lives

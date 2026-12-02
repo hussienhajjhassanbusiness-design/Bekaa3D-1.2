@@ -19,7 +19,7 @@ function readOptionalNumber(record: Record<string, unknown>, key: string): numbe
   return typeof value === "number" ? value : undefined;
 }
 
-// Phase 2 — confirmed by docs/backend-handoff/openapi.json
+// Phase 2 — confirmed by ../docs/frontend-handoff/openapi.json
 // (components.schemas.ValidationError): loc is a non-empty array of
 // string/number segments, msg and type are strings. An item failing any
 // part of this shape makes the whole array rejected (never partially

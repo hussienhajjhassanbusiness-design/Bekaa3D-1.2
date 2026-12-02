@@ -1,12 +1,12 @@
 # Backend response to the frontend unlock request
 
-> **Authority notice (2026-11-09, Phase 5A).** This file is a **historical** snapshot from backend commit `d1c1cf1` (2026-10-12) and is **no longer the primary authority**. Several sections are stale. In particular, its "nothing after VS-016 exists" statements about cart, checkout, orders, payments, refunds, addresses, contact and Bring Your Idea are wrong for the current backend, and so is "no captcha on register/resend". The current authority, in order, is: (1) the running backend `/openapi.json`; (2) [`openapi.json`](openapi.json) in this folder, now synced to backend commit **`2dfb27b`** and verified schema-equal to the running API; (3) backend implementation/runtime evidence. See [`CURRENT-BACKEND-DRIFT-AUDIT.md`](CURRENT-BACKEND-DRIFT-AUDIT.md) and [`REAL-BACKEND-ACCEPTANCE.md`](REAL-BACKEND-ACCEPTANCE.md).
+> **Authority notice (2026-11-09, Phase 5A).** This file is a **historical** snapshot from backend commit `d1c1cf1` (2026-10-12) and is **no longer the primary authority**. Several sections are stale. In particular, its "nothing after VS-016 exists" statements about cart, checkout, orders, payments, refunds, addresses, contact and Bring Your Idea are wrong for the current backend, and so is "no captcha on register/resend". The current authority, in order, is: (1) the running backend `/openapi.json`; (2) the backend's [`docs/frontend-handoff/openapi.json`](../../../docs/frontend-handoff/openapi.json), regenerated with every API change and pinned by the backend's snapshot test; (3) backend implementation/runtime evidence. See [`CURRENT-BACKEND-DRIFT-AUDIT.md`](CURRENT-BACKEND-DRIFT-AUDIT.md) and [`REAL-BACKEND-ACCEPTANCE.md`](REAL-BACKEND-ACCEPTANCE.md).
 
 Answers every item in [`../frontend-requests/BACKEND-UNLOCK-HANDOFF.md`](../frontend-requests/BACKEND-UNLOCK-HANDOFF.md)
 by its ID, in the field order of [`../frontend-requests/BACKEND-RESPONSE-TEMPLATE.md`](../frontend-requests/BACKEND-RESPONSE-TEMPLATE.md).
 
 - **Backend state:** slices VS-001 to VS-016 are built. Nothing after them exists yet: no cart, checkout, order, payment, refund, address, contact or Bring Your Idea route.
-- **Schemas are not retyped here.** Field lists live in [`openapi.json`](openapi.json), generated from the code and checked by a test. A block names the schema; open it at `components.schemas.<Name>`.
+- **Schemas are not retyped here.** Field lists live in [`openapi.json`](../../../docs/frontend-handoff/openapi.json), generated from the code and checked by a test. A block names the schema; open it at `components.schemas.<Name>`.
 - **Every example below is real**, captured from the application running against a database filled by [`scripts/dev_seed.py`](../../scripts/dev_seed.py). IDs and timestamps will differ on your machine.
 
 ## Contents
@@ -96,7 +96,7 @@ Rate-limited routes send `RateLimit-Limit`, `RateLimit-Remaining` and `RateLimit
 
 **Request schema:** none.
 
-**Response schema:** an OpenAPI 3.1 document. A snapshot is committed at [`openapi.json`](openapi.json): 57 operations, 80 schemas.
+**Response schema:** an OpenAPI 3.1 document. A snapshot is committed at [`openapi.json`](../../../docs/frontend-handoff/openapi.json): 57 operations, 80 schemas.
 
 **Enums/statuses/actions:** every enum is in the document as `components.schemas.<Name>.enum`: `ProductType`, `PurchaseMode`, `UserRole`, `NotificationType`, `SettingType`. No response has an "available actions" list today.
 
@@ -112,7 +112,7 @@ Rate-limited routes send `RateLimit-Limit`, `RateLimit-Remaining` and `RateLimit
 
 **Fixture/test account:** none.
 
-**Authoritative source/OpenAPI file:** [`openapi.json`](openapi.json). `tests/unit/test_openapi_snapshot.py` fails when the file and the code disagree, so the file is never stale on `main`. Regenerate with `python scripts/export_openapi.py`.
+**Authoritative source/OpenAPI file:** [`openapi.json`](../../../docs/frontend-handoff/openapi.json). `tests/unit/test_openapi_snapshot.py` fails when the file and the code disagree, so the file is never stale on `main`. Regenerate with `python scripts/export_openapi.py`.
 
 **Notes:**
 - The document covers only what is built. Anything in section 3 or 4 of this file is not in it.
@@ -297,7 +297,7 @@ Never `FLUSHALL`: the same Redis holds MFA challenges and the job queue.
 
 **Fixture/test account:** the seed sets `accepting_orders`; pass `--whatsapp-number` to set the number, or `PATCH /api/v1/admin/settings/whatsapp_number` as the seed administrator.
 
-**Authoritative source/OpenAPI file:** [`openapi.json`](openapi.json); rules in [`../settings-registry.md`](../settings-registry.md).
+**Authoritative source/OpenAPI file:** [`openapi.json`](../../../docs/frontend-handoff/openapi.json); rules in [`../settings-registry.md`](../settings-registry.md).
 
 **Notes:** the three names you asked for:
 
@@ -415,7 +415,7 @@ Never `FLUSHALL`: the same Redis holds MFA challenges and the job queue.
 
 **Fixture/test account:** the seeded catalogue: 9 visible products across 3 categories, 3 materials, 3 colours and both types.
 
-**Authoritative source/OpenAPI file:** [`openapi.json`](openapi.json); behaviour in [`../storefront-catalogue.md`](../storefront-catalogue.md).
+**Authoritative source/OpenAPI file:** [`openapi.json`](../../../docs/frontend-handoff/openapi.json); behaviour in [`../storefront-catalogue.md`](../storefront-catalogue.md).
 
 **Notes:**
 - **Wire names differ from your URL keys.** Your URL uses `category`, `material`, `colour`; the API takes `category_id`, `material_id`, `colour_id`, and they are UUIDs, not names or slugs. Map your URL value to an id through the three reference lists. Unknown parameters are ignored silently, so `?category=...` returns the unfiltered list rather than an error.
@@ -593,7 +593,7 @@ An STL product, `GET /api/v1/products/dragon-stl`
 
 **Fixture/test account:** seeded slugs: `dragon` (two images), `name-sign` (WhatsApp only), `knight` and `low-poly-vase-stl` (unavailable), `dragon-stl`.
 
-**Authoritative source/OpenAPI file:** [`openapi.json`](openapi.json); [`../storefront-catalogue.md`](../storefront-catalogue.md); ADR-022.
+**Authoritative source/OpenAPI file:** [`openapi.json`](../../../docs/frontend-handoff/openapi.json); [`../storefront-catalogue.md`](../storefront-catalogue.md); ADR-022.
 
 **Notes:**
 - **No stock.** Products are made to order; there is no quantity in stock anywhere. Availability is the single boolean `is_available`.
@@ -716,7 +716,7 @@ An STL product, `GET /api/v1/products/dragon-stl`
 
 **Fixture/test account:** the seeded catalogue.
 
-**Authoritative source/OpenAPI file:** [`openapi.json`](openapi.json); [`../storefront-catalogue.md`](../storefront-catalogue.md); ADR-023.
+**Authoritative source/OpenAPI file:** [`openapi.json`](../../../docs/frontend-handoff/openapi.json); [`../storefront-catalogue.md`](../storefront-catalogue.md); ADR-023.
 
 **Notes:**
 - **Debounce about 300 ms** after the last keystroke, and drop a response that arrives after a newer request was sent.
@@ -910,7 +910,7 @@ A body that is not JSON:
 
 **Fixture/test account:** none.
 
-**Authoritative source/OpenAPI file:** [`openapi.json`](openapi.json); [`../requirments/api-endpoints.md`](../requirments/api-endpoints.md) section 2.1.
+**Authoritative source/OpenAPI file:** [`openapi.json`](../../../docs/frontend-handoff/openapi.json); [`../requirments/api-endpoints.md`](../requirments/api-endpoints.md) section 2.1.
 
 **Notes:**
 - **There is no `has_more` field.** `next_cursor: null` means this was the last page.
@@ -969,7 +969,7 @@ A body that is not JSON:
 
 **Fixture/test account:** `seed-admin@example.com` and `seed-customer@example.com`.
 
-**Authoritative source/OpenAPI file:** [`openapi.json`](openapi.json); [`../admin-mfa.md`](../admin-mfa.md); ADR-017.
+**Authoritative source/OpenAPI file:** [`openapi.json`](../../../docs/frontend-handoff/openapi.json); [`../admin-mfa.md`](../admin-mfa.md); ADR-017.
 
 **Notes:** this is how `AdminProtectedRoute` should decide.
 
@@ -1048,7 +1048,7 @@ Set-Cookie: csrf_token=<redacted>; Max-Age=2592000; Path=/; SameSite=lax
 
 **Fixture/test account:** the seeded administrator is already enrolled, so `setup` and `confirm` answer `409` for it. To test the enrolment screens you need an administrator without MFA; there is no API to create one (administrators are created in the database), so ask the backend owner for one when you reach FVS-005.
 
-**Authoritative source/OpenAPI file:** [`openapi.json`](openapi.json); [`../admin-mfa.md`](../admin-mfa.md); ADR-017.
+**Authoritative source/OpenAPI file:** [`openapi.json`](../../../docs/frontend-handoff/openapi.json); [`../admin-mfa.md`](../admin-mfa.md); ADR-017.
 
 **Notes:**
 - **Is `challenge_id` safe to hold in frontend state? Yes, in memory only.** It is a random single-use value that is useless without the second factor and dies after 5 minutes or one attempt. Do not put it in a URL, `localStorage` or `sessionStorage`. Losing it on a page reload is fine: the user signs in again.
@@ -1150,7 +1150,7 @@ Set-Cookie: csrf_token=<redacted>; Max-Age=2592000; Path=/; SameSite=lax
 
 **Fixture/test account:** the seeded administrator. A fresh database has twelve settings.
 
-**Authoritative source/OpenAPI file:** [`openapi.json`](openapi.json). **The authoritative key registry is [`../settings-registry.md`](../settings-registry.md)** (code: `src/app/platform/domain/settings_registry.py`).
+**Authoritative source/OpenAPI file:** [`openapi.json`](../../../docs/frontend-handoff/openapi.json). **The authoritative key registry is [`../settings-registry.md`](../settings-registry.md)** (code: `src/app/platform/domain/settings_registry.py`).
 
 **Notes:**
 - Build the editor from the list response. Each row tells you its control: `boolean` is a switch, `integer` and `duration` are numbers within `minimum`/`maximum` (`duration` is in seconds), `string` is text, `money` is `{"amount_cents": int, "currency": "USD"}`. Where `nullable` is true, `null` means "not set".
@@ -1216,7 +1216,7 @@ Set-Cookie: csrf_token=<redacted>; Max-Age=2592000; Path=/; SameSite=lax
 
 **Fixture/test account:** the seeded administrator and customer.
 
-**Authoritative source/OpenAPI file:** [`openapi.json`](openapi.json).
+**Authoritative source/OpenAPI file:** [`openapi.json`](../../../docs/frontend-handoff/openapi.json).
 
 **Notes:** your two questions.
 
@@ -1300,7 +1300,7 @@ Set-Cookie: csrf_token=<redacted>; Max-Age=2592000; Path=/; SameSite=lax
 
 **Fixture/test account:** the seeded reference data; `seasonal` is seeded disabled.
 
-**Authoritative source/OpenAPI file:** [`openapi.json`](openapi.json); [`../reference-data.md`](../reference-data.md).
+**Authoritative source/OpenAPI file:** [`openapi.json`](../../../docs/frontend-handoff/openapi.json); [`../reference-data.md`](../reference-data.md).
 
 **Notes:** your two questions.
 
@@ -1440,7 +1440,7 @@ Set-Cookie: csrf_token=<redacted>; Max-Age=2592000; Path=/; SameSite=lax
 
 **Fixture/test account:** the seeded catalogue (11 products, including one hidden and one in a disabled category).
 
-**Authoritative source/OpenAPI file:** [`openapi.json`](openapi.json); [`../products.md`](../products.md); ADR-020.
+**Authoritative source/OpenAPI file:** [`openapi.json`](../../../docs/frontend-handoff/openapi.json); [`../products.md`](../products.md); ADR-020.
 
 **Notes:** the field matrix you asked for.
 
@@ -1532,7 +1532,7 @@ Set-Cookie: csrf_token=<redacted>; Max-Age=2592000; Path=/; SameSite=lax
 
 **Fixture/test account:** the seeded products and administrator.
 
-**Authoritative source/OpenAPI file:** [`openapi.json`](openapi.json); [`../product-images.md`](../product-images.md); ADR-021.
+**Authoritative source/OpenAPI file:** [`openapi.json`](../../../docs/frontend-handoff/openapi.json); [`../product-images.md`](../product-images.md); ADR-021.
 
 **Notes:**
 - One file per request. Upload several by sending several requests, one after another (they lock the product).
@@ -1599,7 +1599,7 @@ Set-Cookie: csrf_token=<redacted>; Max-Age=2592000; Path=/; SameSite=lax
 
 **Fixture/test account:** the seeded customer has two unread notifications.
 
-**Authoritative source/OpenAPI file:** [`openapi.json`](openapi.json); [`../notification-contract.md`](../notification-contract.md).
+**Authoritative source/OpenAPI file:** [`openapi.json`](../../../docs/frontend-handoff/openapi.json); [`../notification-contract.md`](../notification-contract.md).
 
 **Notes:**
 - Pagination is [C2](#domain--item-c2--cursor-pagination-response-shape); newest first.
@@ -1658,7 +1658,7 @@ Set-Cookie: csrf_token=<redacted>; Max-Age=2592000; Path=/; SameSite=lax
 
 **Fixture/test account:** the seeded customer; read the link from `email_outbox` ([A3](#domain--item-a3--test-account-and-fixture-provisioning)).
 
-**Authoritative source/OpenAPI file:** [`openapi.json`](openapi.json); [`../../README.md`](../../README.md) "Password reset (VS-004)".
+**Authoritative source/OpenAPI file:** [`openapi.json`](../../../docs/frontend-handoff/openapi.json); [`../../README.md`](../../README.md) "Password reset (VS-004)".
 
 **Notes:**
 - **Password policy is the same as registration:** 8 to 256 characters counted as Unicode code points, no composition rules, no control characters, not trimmed. Details in [`../frontend-contract-vs002.md`](../frontend-contract-vs002.md) section 3.2.
@@ -2506,7 +2506,7 @@ Build order on the backend: VS-020 (staging) or VS-022 (cart) next, then VS-023 
 
 **Fixture/test account:** none.
 
-**Authoritative source/OpenAPI file:** [`openapi.json`](openapi.json).
+**Authoritative source/OpenAPI file:** [`openapi.json`](../../../docs/frontend-handoff/openapi.json).
 
 **Notes:**
 - The request says Turnstile is "already confirmed for register/resend". **It is not.** Nothing in the backend verifies a captcha, and no slice in the plan adds one to registration, resend or password reset. Those routes are protected by rate limits and by identical, slowed responses.

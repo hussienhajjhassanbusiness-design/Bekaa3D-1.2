@@ -1,6 +1,6 @@
 // #ARCHITECTURE-PUBLIC-SETTINGS-ADAPTER
 //
-// Current backend contract: docs/backend-handoff/openapi.json
+// Current backend contract: ../docs/frontend-handoff/openapi.json
 // `PublicSettingsRead` (backend commit 2dfb27b). A fixed, flat object with
 // exactly six REQUIRED keys:
 //   accepting_orders: boolean

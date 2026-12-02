@@ -7,7 +7,7 @@ import type { PriceRead, ProductType } from "@/lib/catalog/productTypes";
 // CheckoutRequest, AcceptedPriceIn, CheckoutRead, CheckoutOrderRead,
 // CheckoutLineRead, CheckoutAddressRead, CheckoutPaymentRead,
 // DroppedLineRead, PaymentMethod, FulfillmentMethod, OrderStatus,
-// OrderItemStatus, OrderSource; identical to docs/backend-handoff/
+// OrderItemStatus, OrderSource; identical to ../docs/frontend-handoff/
 // openapi.json) and the implementation (src/app/ordering/api/
 // checkout_schemas.py, domain/fulfillment.py, docs/checkout.md).
 // snake_case on purpose: only checkoutPayload.ts / checkoutModel.ts touch

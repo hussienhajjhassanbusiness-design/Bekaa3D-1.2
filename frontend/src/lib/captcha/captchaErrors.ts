@@ -1,6 +1,6 @@
 import type { ApiError } from "@/lib/api/ApiError";
 
-// Current backend contract (docs/backend-handoff/openapi.json, backend
+// Current backend contract (../docs/frontend-handoff/openapi.json, backend
 // 2dfb27b, ADR-025/026; backend src/app/api/captcha.py) for the three
 // captcha-gated auth routes (register, resend-verification,
 // password-reset/request) and the guest forms:

@@ -7,7 +7,7 @@
 
 | Label | Source | Operations | Schemas |
 |---|---|---|---|
-| **A** | `bekaa3D/docs/backend-handoff/openapi.json` (frontend's stored snapshot) | 57 | 80 |
+| **A** | `bekaa3D/../docs/frontend-handoff/openapi.json` (frontend's stored snapshot) | 57 | 80 |
 | **B** | `Bekaa3D-backend/docs/frontend-handoff/openapi.json` (backend repo snapshot, written by `scripts/export_openapi.py`) | 129 | 211 |
 | **C** | `GET http://localhost:8000/openapi.json` (running backend) | 129 | 211 |
 
@@ -211,7 +211,7 @@ Old class from `FRONTEND-BACKEND-RECONCILIATION.md` §2. New class follows the s
 
 **Batch 0: contract refresh and auth repair (do first, small, unblocks acceptance):**
 
-1. Replace `docs/backend-handoff/openapi.json` and `BACKEND-RESPONSE.md` with the backend's current copies (B), and mark `FRONTEND-BACKEND-RECONCILIATION.md` as superseded by this audit where they conflict.
+1. Replace `../docs/frontend-handoff/openapi.json` and `BACKEND-RESPONSE.md` with the backend's current copies (B), and mark `FRONTEND-BACKEND-RECONCILIATION.md` as superseded by this audit where they conflict.
 2. Fix the **three broken mounted flows**: add a Cloudflare Turnstile widget and `captcha_token` to register, resend verification, and password-reset request. Map `400 CAPTCHA_INVALID` (reset widget, retry) and `503` + `Retry-After`. Use the test site key `1x00000000000000000000AA` locally against `CAPTCHA_PROVIDER=fake`.
 3. Correct the `PublicSettingsRead` type (drop `free_shipping_threshold`, add `cash_payment_enabled`, `cash_max_order_total`) and its fixtures; add `custom_request` to `NotificationType`.
 4. Then run the pending **real-backend acceptance** (Steps 2–9 of `REAL-BACKEND-ACCEPTANCE.md`) for the already-mounted batches 1 to 3.

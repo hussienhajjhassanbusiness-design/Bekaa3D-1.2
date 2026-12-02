@@ -4,7 +4,7 @@ import type { ProductDetail, ProductListItem } from "./productTypes";
 
 // REAL STOREFRONT INTEGRATION — PHASE 1. Adapter tests written before/with
 // the adapter (TDD) against the CONFIRMED wire contract transcribed in
-// productTypes.ts (docs/backend-handoff/openapi.json — ProductListItem/
+// productTypes.ts (../docs/frontend-handoff/openapi.json — ProductListItem/
 // ProductDetail; BACKEND-RESPONSE.md B2/B3 real captured examples). These
 // fixtures mirror the backend's own real examples (dragon / dragon-stl)
 // field-for-field — never an invented field.

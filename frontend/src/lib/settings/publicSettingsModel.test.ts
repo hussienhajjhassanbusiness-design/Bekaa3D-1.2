@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { toPublicSettingsModel, type PublicSettingsRead } from "./publicSettingsModel";
 
-// Current backend contract: docs/backend-handoff/openapi.json
+// Current backend contract: ../docs/frontend-handoff/openapi.json
 // `PublicSettingsRead` at backend commit 2dfb27b. Exactly six required
 // keys; `free_shipping_threshold` was removed by VS-028 (ADR-024);
 // `cash_max_order_total` is a required, non-nullable MoneyRead. The three

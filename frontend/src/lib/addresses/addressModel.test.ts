@@ -3,7 +3,7 @@ import { adaptAddress, governorateLabel, GOVERNORATES } from "./addressModel";
 import type { AddressReadDTO } from "./addressTypes";
 
 // Phase 5B — FVS-023 against the real contract. AddressRead
-// (docs/backend-handoff/openapi.json, components.schemas.AddressRead,
+// (../docs/frontend-handoff/openapi.json, components.schemas.AddressRead,
 // identical to the running backend 2dfb27b): id, label, recipient_name,
 // phone (E.164), governorate (enum), city, area|null, street|null,
 // landmark_notes, is_default, created_at, updated_at — all required.

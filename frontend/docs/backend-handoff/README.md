@@ -1,13 +1,15 @@
 # Frontend handoff pack
 
-> **Authority notice (2026-11-09, Phase 5A).** This file is a **historical** snapshot from backend commit `d1c1cf1` (2026-10-12) and is **no longer the primary authority**. Several sections are stale. In particular, its "nothing after VS-016 exists" statements about cart, checkout, orders, payments, refunds, addresses, contact and Bring Your Idea are wrong for the current backend, and so is "no captcha on register/resend". The current authority, in order, is: (1) the running backend `/openapi.json`; (2) [`openapi.json`](openapi.json) in this folder, now synced to backend commit **`2dfb27b`** and verified schema-equal to the running API; (3) backend implementation/runtime evidence. See [`CURRENT-BACKEND-DRIFT-AUDIT.md`](CURRENT-BACKEND-DRIFT-AUDIT.md) and [`REAL-BACKEND-ACCEPTANCE.md`](REAL-BACKEND-ACCEPTANCE.md).
+> **OpenAPI.** This folder no longer keeps its own `openapi.json`. The one source is the backend's [`docs/frontend-handoff/openapi.json`](../../../docs/frontend-handoff/openapi.json) in this repository: `scripts/export_openapi.py` regenerates it and the backend's `tests/unit/test_openapi_snapshot.py` fails when it drifts from the code. Every `openapi.json` mentioned in the frontend means that file.
+
+> **Authority notice (2026-11-09, Phase 5A).** This file is a **historical** snapshot from backend commit `d1c1cf1` (2026-10-12) and is **no longer the primary authority**. Several sections are stale. In particular, its "nothing after VS-016 exists" statements about cart, checkout, orders, payments, refunds, addresses, contact and Bring Your Idea are wrong for the current backend, and so is "no captcha on register/resend". The current authority, in order, is: (1) the running backend `/openapi.json`; (2) the backend's [`docs/frontend-handoff/openapi.json`](../../../docs/frontend-handoff/openapi.json), regenerated with every API change and pinned by the backend's snapshot test; (3) backend implementation/runtime evidence. See [`CURRENT-BACKEND-DRIFT-AUDIT.md`](CURRENT-BACKEND-DRIFT-AUDIT.md) and [`REAL-BACKEND-ACCEPTANCE.md`](REAL-BACKEND-ACCEPTANCE.md).
 
 The backend's answer to the three frontend request files in [`../frontend-requests/`](../frontend-requests/).
 
 | File | What it is |
 |---|---|
 | [`BACKEND-RESPONSE.md`](BACKEND-RESPONSE.md) | Every item of `docs/frontend-requests/BACKEND-UNLOCK-HANDOFF.md` answered by its ID, in the format of `docs/frontend-requests/BACKEND-RESPONSE-TEMPLATE.md` |
-| [`openapi.json`](openapi.json) | The OpenAPI 3.1 document for everything that is built, generated from the code |
+| [`openapi.json`](../../../docs/frontend-handoff/openapi.json) | The OpenAPI 3.1 document for everything that is built, generated from the code |
 | [`../../scripts/dev_seed.py`](../../scripts/dev_seed.py) | The development seed: an administrator with MFA, a verified customer, a small catalogue |
 | [`../../scripts/export_openapi.py`](../../scripts/export_openapi.py) | Regenerates `openapi.json` |
 

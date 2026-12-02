@@ -7,7 +7,7 @@ import type { PriceRead, ProductType } from "@/lib/catalog/productTypes";
 // (`GET /openapi.json` components.schemas OrderPage, OrderSummaryRead,
 // OrderDetailRead, OrderLineRead, OrderPaymentRead, StatusHistoryRead,
 // OrderRefundRead, DeliveryAddressRead; canonically identical to
-// docs/backend-handoff/openapi.json) and the implementation
+// ../docs/frontend-handoff/openapi.json) and the implementation
 // (src/app/ordering/api/orders.py, order_schemas.py, docs/order-history.md).
 // snake_case on purpose: only orderModel.ts reads these.
 //
