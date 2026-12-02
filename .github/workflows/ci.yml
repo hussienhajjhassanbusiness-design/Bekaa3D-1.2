@@ -15,25 +15,30 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       code: ${{ steps.filter.outputs.code }}
+      frontend: ${{ steps.filter.outputs.frontend }}
     steps:
       # Depth 2: a PR checks out its merge commit, whose first parent is the base.
       - uses: actions/checkout@v7
         with:
           fetch-depth: 2
 
-      # Tests are skipped only for a PR touching nothing but docs/** and *.md;
-      # the OpenAPI snapshot is checked by tests, so it still counts as code.
+      # code: backend tests run, skipped for a PR touching only docs/**, *.md or
+      # frontend/**. frontend: the frontend job runs, for frontend/** and the
+      # OpenAPI snapshot both sides read. A push to main runs everything.
       - name: Detect code changes
         id: filter
         run: |
           code=true
+          frontend=true
           if [ "${{ github.event_name }}" = pull_request ]; then
             changed=$(git diff --name-only HEAD^1 HEAD)
             if [ -n "$changed" ]; then
               code=false
+              frontend=false
               while IFS= read -r path; do
                 case "$path" in
-                  docs/frontend-handoff/openapi.json) code=true ;;
+                  frontend/*) frontend=true ;;
+                  docs/frontend-handoff/openapi.json) code=true; frontend=true ;;
                   docs/*|*.md) ;;
                   *) code=true ;;
                 esac
@@ -41,7 +46,8 @@ jobs:
             fi
           fi
           echo "code=$code" >> "$GITHUB_OUTPUT"
-          echo "Run tests: $code"
+          echo "frontend=$frontend" >> "$GITHUB_OUTPUT"
+          echo "Backend tests: $code, frontend: $frontend"
 
   lint:
     runs-on: ubuntu-latest
@@ -126,10 +132,41 @@ jobs:
       - name: Pytest
         run: pytest ${{ matrix.paths }}
 
-  # The one check that says the PR is green: every job passed, or tests were
-  # skipped because the PR changed only docs.
+  frontend:
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests (vitest)
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+  # The one check that says the PR is green: every job passed, or a job was
+  # skipped because the PR changed nothing it covers.
   ci-ok:
-    needs: [changes, lint, test]
+    needs: [changes, lint, test, frontend]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -137,10 +174,16 @@ jobs:
         run: |
           echo "changes=${{ needs.changes.result }} lint=${{ needs.lint.result }}"
           echo "test=${{ needs.test.result }} code=${{ needs.changes.outputs.code }}"
+          echo "frontend=${{ needs.frontend.result }} wanted=${{ needs.changes.outputs.frontend }}"
           [ "${{ needs.changes.result }}" = success ] || exit 1
           [ "${{ needs.lint.result }}" = success ] || exit 1
           case "${{ needs.test.result }}" in
             success) ;;
             skipped) [ "${{ needs.changes.outputs.code }}" = false ] || exit 1 ;;
+            *) exit 1 ;;
+          esac
+          case "${{ needs.frontend.result }}" in
+            success) ;;
+            skipped) [ "${{ needs.changes.outputs.frontend }}" = false ] || exit 1 ;;
             *) exit 1 ;;
           esac
