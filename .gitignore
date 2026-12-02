@@ -26,6 +26,8 @@ coverage.xml
 .env
 .env.*
 !.env.example
+# The frontend's template of variable names (no values); its real files stay ignored.
+!frontend/.env.local.example
 
 # ---- Alembic (migrations themselves are tracked) ----
 # (no ignore here on purpose — migrations/versions/*.py must be committed)
@@ -55,6 +57,8 @@ storage/media_public/*
 .DS_Store
 Thumbs.db
 
-# Claude Code (local only)
+# Claude Code (local only), the backend's and the frontend's
 .claude/
 CLAUDE.md
+frontend/.claude/
+frontend/CLAUDE.md
