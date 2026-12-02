@@ -7,6 +7,7 @@ import { AdminPaymentView } from "./AdminPaymentView";
 import { CreateRefund } from "./CreateRefund";
 import { RefundView } from "./RefundView";
 import { adminPaymentsApi } from "@/lib/admin/payments/adminPaymentsApi";
+import { adminOrdersApi } from "@/lib/admin/orders/adminOrdersApi";
 import { ADMIN_PAYMENT_MESSAGES } from "@/lib/admin/payments/adminPaymentPresentation";
 import { paymentDetailDTO, paymentDTO, refundDTO } from "@/lib/admin/payments/adminPaymentFixtures";
 import { adminDetailDTO, adminLineDTO, ADMIN_LINE_ID, ADMIN_ORDER_ID } from "@/lib/admin/orders/adminOrderFixtures";
@@ -171,7 +172,11 @@ describe("AdminPaymentView", () => {
   it("confirm (provider without a status API): validates and sends the exact body", async () => {
     const user = userEvent.setup();
     const spy = vi.spyOn(adminPaymentsApi, "confirmPayment").mockRejectedValue(http(422, "PAYMENT_AMOUNT_MISMATCH", { expected_amount_cents: 3600, currency: "USD" }));
-    wrap(<AdminPaymentView detail={paymentDetailDTO({ available_actions: ["confirm"] })} />);
+    wrap(
+      <AdminPaymentView
+        detail={paymentDetailDTO({ payment: paymentDTO({ status: "pending", verified_at: null }), available_actions: ["confirm"] })}
+      />
+    );
     await user.click(screen.getByRole("button", { name: "Confirm by hand" }));
     const dialog = screen.getByRole("dialog");
     await user.click(within(dialog).getByRole("button", { name: "Confirm payment" }));
@@ -184,5 +189,50 @@ describe("AdminPaymentView", () => {
       expect(spy).toHaveBeenCalledWith(paymentDTO().id, { provider_reference: "PROV-1", verified_amount_cents: 3500, verified_currency: "USD", reason: "Seen in dashboard" })
     );
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(ADMIN_PAYMENT_MESSAGES.amountMismatch);
+  });
+});
+
+describe("AdminPaymentView: manual transfer (ADR-049)", () => {
+  const manualPending = () =>
+    paymentDetailDTO({
+      payment: paymentDTO({ provider: "manual", status: "pending", verified_at: null, provider_payment_id: null }),
+      available_actions: ["confirm"],
+    });
+
+  it("names the provider, shows the order's contact phone and asks about the received transfer", async () => {
+    const user = userEvent.setup();
+    const getOrder = vi.spyOn(adminOrdersApi, "getOrder").mockResolvedValue(adminDetailDTO({ contact_phone: "+96170999888" }));
+    wrap(<AdminPaymentView detail={manualPending()} />);
+    expect(screen.getByRole("region", { name: "Payment" })).toHaveTextContent("Manual transfer");
+    const order = screen.getByRole("region", { name: "Order" });
+    expect(await within(order).findByRole("link", { name: "+96170999888" })).toHaveAttribute("href", "tel:+96170999888");
+    expect(getOrder).toHaveBeenCalledWith(paymentDetailDTO().order.id);
+
+    await user.click(screen.getByRole("button", { name: "Confirm by hand" }));
+    const dialog = screen.getByRole("dialog", { name: "Confirm this transfer by hand?" });
+    expect(dialog).toHaveTextContent("checked the transfer arrived (Whish or OMT)");
+    expect(dialog).not.toHaveTextContent(/dashboard/i);
+    expect(within(dialog).getByLabelText("Transfer reference (Whish or OMT)")).toBeInTheDocument();
+    expect(within(dialog).getByLabelText(/Amount received/)).toBeInTheDocument();
+  });
+
+  it("hides Confirm by hand once the payment is paid, even if the server still offers it", () => {
+    vi.spyOn(adminOrdersApi, "getOrder").mockResolvedValue(adminDetailDTO());
+    for (const status of ["paid", "partially_refunded", "refunded"] as const) {
+      const { unmount } = wrap(
+        <AdminPaymentView
+          detail={paymentDetailDTO({ payment: paymentDTO({ provider: "manual", status }), available_actions: ["confirm"] })}
+        />
+      );
+      expect(screen.queryByRole("button", { name: "Confirm by hand" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("region", { name: "Payment actions" })).not.toBeInTheDocument();
+      unmount();
+    }
+  });
+
+  it("does not fetch the order for a non-manual provider", () => {
+    const getOrder = vi.spyOn(adminOrdersApi, "getOrder");
+    wrap(<AdminPaymentView detail={paymentDetailDTO()} />);
+    expect(getOrder).not.toHaveBeenCalled();
   });
 });

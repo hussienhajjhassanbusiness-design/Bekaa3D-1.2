@@ -85,11 +85,12 @@ export function describeAdminRefundStatus(status: string): StatusDescriptor {
   return lookup(REFUND_STATUS, status) ?? UNKNOWN;
 }
 
-// backend PaymentProvider: `cash` (recorded by an administrator) and
-// `mock` (the only online provider until VS-032). Any other value is a
-// future online provider.
+// backend PaymentProvider: `cash` (recorded by an administrator), `manual`
+// (a Whish/OMT transfer the administrator arranges, ADR-049) and `mock`.
+// Any other value is a future online provider.
 export function describePaymentProvider(provider: string): string {
   if (provider === "cash") return "Cash";
+  if (provider === "manual") return "Manual transfer";
   if (provider === "mock") return "Online (mock provider)";
   return "Online";
 }

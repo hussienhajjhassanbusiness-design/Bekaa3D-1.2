@@ -310,7 +310,7 @@ test.describe("Offers (Phase 6C)", () => {
     fake.failNext.set("checkout", problem(500, "INTERNAL_ERROR"));
     await panel.getByLabel(/terms of sale/).check();
     await panel.getByLabel(/final sale/).check();
-    await panel.getByRole("button", { name: "Check out and pay" }).click();
+    await panel.getByRole("button", { name: "Place order — pay by transfer" }).click();
     await expect(panel.getByRole("heading", { name: "Checking your order" })).toBeVisible();
     await panel.getByRole("button", { name: "Try again" }).click();
     await expect(page).toHaveURL(/__e2e-mock-pay$/);

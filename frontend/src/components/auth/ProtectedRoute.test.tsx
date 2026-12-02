@@ -224,3 +224,26 @@ describe("ProtectedRoute", () => {
     expect(mockReplace).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("ProtectedRoute: a flow-chosen sign-out destination", () => {
+  it("goes where the flow asked (account deletion -> home) once, then back to the login redirect", async () => {
+    const { leaveAfterSignOut } = await import("@/lib/auth/signOutDestination");
+    mockedUseAuth.mockReturnValue(authState({}));
+    mockPathname = "/account/profile";
+    leaveAfterSignOut("/");
+    const { unmount } = render(
+      <ProtectedRoute>
+        <div>secret</div>
+      </ProtectedRoute>
+    );
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/"));
+    unmount();
+    mockReplace.mockReset();
+    render(
+      <ProtectedRoute>
+        <div>secret</div>
+      </ProtectedRoute>
+    );
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/login?returnTo=%2Faccount%2Fprofile"));
+  });
+});

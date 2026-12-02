@@ -8,6 +8,7 @@ import { ACCOUNT_MESSAGES, accountApi, describeDeleteAccountError, describeExpor
 import { apiClient } from "@/lib/api/apiClient";
 import type { ApiError } from "@/lib/api/ApiError";
 import { AUTH_SESSION_QUERY_KEY } from "@/lib/auth/authSession";
+import { takeSignOutDestination } from "@/lib/auth/signOutDestination";
 import { AccountPrivacySection } from "./AccountPrivacySection";
 
 const replace = vi.fn();
@@ -110,6 +111,8 @@ describe("AccountPrivacySection: account deletion", () => {
     await user.click(within(dialog).getByRole("button", { name: "Delete my account" }));
 
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/"));
+    // The account guard, woken by the cleared session, is sent home too.
+    expect(takeSignOutDestination()).toBe("/");
     expect(remove).toHaveBeenCalledWith("s3cret");
     expect(client.getQueryData(AUTH_SESSION_QUERY_KEY)).toBeNull();
     expect(client.getQueryData(["orders", "list"])).toBeUndefined();
@@ -128,6 +131,7 @@ describe("AccountPrivacySection: account deletion", () => {
     expect(await within(section).findByText(ACCOUNT_MESSAGES.wrongPassword)).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(replace).not.toHaveBeenCalled();
+    expect(takeSignOutDestination()).toBeNull();
     expect(client.getQueryData(AUTH_SESSION_QUERY_KEY)).toEqual({ id: "u-1" });
   });
 

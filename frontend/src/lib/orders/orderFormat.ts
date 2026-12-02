@@ -19,6 +19,6 @@ export function fulfillmentLabel(method: string | null): string {
 
 export function paymentMethodLabel(method: string): string {
   if (method === "cash") return "Cash";
-  if (method === "online") return "Online payment";
+  if (method === "online") return "Pay by transfer";
   return "Payment method unavailable";
 }

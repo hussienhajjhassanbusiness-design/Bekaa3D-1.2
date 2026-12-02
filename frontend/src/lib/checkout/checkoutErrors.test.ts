@@ -194,7 +194,7 @@ describe("describeCheckoutError", () => {
       describeCheckoutError(http(422, "CASH_PAYMENT_LIMIT_REACHED", { reason: "order_total" }), {
         cashMaxOrderTotal: { amountCents: 10000, currency: "USD" },
       }).message
-    ).toBe("This order is above the $100.00 limit for cash payment. Please pay online.");
+    ).toBe("This order is above the $100.00 limit for cash payment. You can pay by transfer instead.");
     expect(describeCheckoutError(http(422, "CASH_PAYMENT_LIMIT_REACHED", { reason: "order_total" })).message).toBe(
       CHECKOUT_MESSAGES.cashLimit
     );

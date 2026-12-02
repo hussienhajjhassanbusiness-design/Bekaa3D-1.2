@@ -86,7 +86,7 @@ describe("OrderDetailView", () => {
     it("shows a pending online order as awaiting payment, never paid, with its hold time", () => {
       renderOrder(pendingOnlineDetailDTO());
       const payment = section("Payment");
-      expect(payment).toHaveTextContent("Online payment");
+      expect(payment).toHaveTextContent("Pay by transfer");
       expect(within(payment).getByText("Awaiting payment")).toBeInTheDocument();
       expect(payment).toHaveTextContent(/hasn't been confirmed as paid/i);
       expect(payment).toHaveTextContent(/may be released after 10 november 2026/i);

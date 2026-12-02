@@ -281,11 +281,11 @@ describe("CustomerOfferView", () => {
     const panel = await screen.findByRole("region", { name: "Check out at the agreed price" });
     expect(panel).toHaveTextContent("$15.00");
     expect(panel).toHaveTextContent("If the shop's price is lower when you check out, you pay the lower price.");
-    await user.click(within(panel).getByRole("button", { name: "Check out and pay" }));
+    await user.click(within(panel).getByRole("button", { name: "Place order — pay by transfer" }));
     expect(within(panel).getByText("Please accept the terms of sale to check out.")).toBeInTheDocument();
     expect(checkout).not.toHaveBeenCalled();
     for (const box of within(panel).getAllByRole("checkbox")) await user.click(box);
-    await user.click(within(panel).getByRole("button", { name: "Check out and pay" }));
+    await user.click(within(panel).getByRole("button", { name: "Place order — pay by transfer" }));
     expect(await within(panel).findByRole("heading", { name: "Checking your order" })).toBeInTheDocument();
     await user.click(within(panel).getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(mockedRedirect).toHaveBeenCalledWith("http://localhost:8000/mock-pay/p-1"));
@@ -575,7 +575,7 @@ describe("OfferCheckoutPanel: manual provider (VS-050)", () => {
     for (const box of within(panel).getAllByRole("checkbox")) {
       if (!(box as HTMLInputElement).checked) await user.click(box);
     }
-    await user.click(within(panel).getByRole("button", { name: "Check out and pay" }));
+    await user.click(within(panel).getByRole("button", { name: "Place order — pay by transfer" }));
   }
 
   it("asks for a contact phone after CONTACT_PHONE_REQUIRED and sends it with a new key", async () => {
@@ -592,12 +592,12 @@ describe("OfferCheckoutPanel: manual provider (VS-050)", () => {
 
     const phone = await within(panel).findByLabelText(/Contact phone/);
     expect(checkout.mock.calls[0]?.[2]).toEqual({ accept_terms: true, accept_digital_final_sale: true });
-    await user.click(within(panel).getByRole("button", { name: "Check out and pay" }));
+    await user.click(within(panel).getByRole("button", { name: "Place order — pay by transfer" }));
     expect(checkout).toHaveBeenCalledTimes(1);
     expect(within(panel).getByText("Enter a phone number so we can contact you to arrange payment.")).toBeInTheDocument();
 
     await user.type(phone, "03 123 456");
-    await user.click(within(panel).getByRole("button", { name: "Check out and pay" }));
+    await user.click(within(panel).getByRole("button", { name: "Place order — pay by transfer" }));
     await waitFor(() => expect(checkout).toHaveBeenCalledTimes(2));
     expect(checkout.mock.calls[1]?.[2]).toEqual({
       accept_terms: true,

@@ -76,7 +76,7 @@ describe("OrderHistoryList", () => {
     });
     const item = screen.getByRole("listitem");
     expect(item).toHaveTextContent("Awaiting payment");
-    expect(item).toHaveTextContent("Online payment");
+    expect(item).toHaveTextContent("Pay by transfer");
     expect(item).not.toHaveTextContent(/payment due/i);
     expect(item).not.toHaveTextContent(/\bpaid\b/i);
   });
