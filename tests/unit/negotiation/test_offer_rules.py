@@ -29,6 +29,7 @@ from app.negotiation.domain.offers import (
     OfferRefusal,
     check_amount,
     check_cooldown,
+    check_negotiable,
     check_offerable,
     expire,
     is_overdue,
@@ -47,6 +48,7 @@ _BASE = CartProduct(
     name="Dragon",
     slug="dragon",
     price_cents=1000,
+    list_price_cents=1000,
     currency="USD",
     purchase_mode=None,
     is_available=True,
@@ -184,6 +186,37 @@ def test_open_offer_is_the_admins_turn_with_a_submitted_round() -> None:
         OfferAction.SUBMITTED,
     )
     assert (first.amount_cents, first.currency, first.message) == (800, "USD", "hi")
+
+
+@pytest.mark.parametrize(("amount", "allowed"), [(699, False), (700, True), (1000, True)])
+def test_open_offer_is_bounded_by_the_list_price_not_a_promotion(
+    amount: int, allowed: bool
+) -> None:
+    """BR-090, ADR-051 d6: a 50 % promotion moves neither the 70 % floor nor the ceiling."""
+    promoted = _product(price_cents=500, list_price_cents=1000, promotion_id=uuid.uuid4())
+
+    def submit() -> None:
+        open_offer(
+            promoted,
+            user_id=uuid.uuid4(),
+            amount_cents=amount,
+            message=None,
+            percentage=70,
+            response_window_seconds=3600,
+            now=NOW,
+        )
+
+    if allowed:
+        submit()
+        return
+    with pytest.raises(OfferBelowMinimumError):
+        submit()
+
+
+def test_a_zero_list_price_is_not_negotiable() -> None:
+    free = _product(price_cents=0, list_price_cents=0)
+    with pytest.raises(OfferNotAllowedError):
+        check_negotiable(free, free.id)
 
 
 def test_open_offer_checks_the_amount() -> None:

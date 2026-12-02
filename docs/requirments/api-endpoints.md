@@ -1716,7 +1716,7 @@ These SRS features do not require separate backend CRUD APIs:
 
 | Feature | V1 Handling |
 |---|---|
-| Home hero / why-choose-us / footer | Frontend/static composition using public catalogue/settings data |
+| Why-choose-us / footer, and the hero's text | Frontend/static composition using public catalogue/settings data. The hero's image is the one exception: `GET /api/v1/home/hero-image` (ADR-052, §35.1) |
 | About Us content/gallery | Frontend/static content unless a future CMS requirement is added |
 | Floating WhatsApp button | Frontend uses allowlisted public WhatsApp setting |
 | WhatsApp product contact | Frontend constructs link with product context; no order is created |
@@ -1767,7 +1767,9 @@ This section verifies that every V1 feature in the SRS has an API or an intentio
 
 | Feature | Endpoint / Implementation |
 |---|---|
-| F-001 Home | frontend composition + `GET /products`, `/categories`, `/settings/public`; no invented CMS |
+| F-001 Home | frontend composition + `GET /products`, `/categories`, `/settings/public`, `/home/hero-image` (ADR-052), `/promotions` (banner, ADR-051); no invented CMS |
+| F-139 Promotions (storefront) | `GET /promotions` (active now); `GET /products` and `/products/{slug}` return `price` (charged now), `list_price` and `promotion`; `GET /products?promotion_id=` lists an active promotion's products. Details: [`docs/promotions.md`](../promotions.md) |
+| F-140 Hero image | `PUT /admin/home/hero-image` (administrator + MFA, CSRF, multipart, ADR-021 pipeline); `GET /home/hero-image` (public, rate limited) |
 | F-002 WhatsApp button | `GET /settings/public` + frontend |
 | F-003 About Us | static/frontend; no CMS requirement |
 | F-004 Physical catalogue | `GET /products?type=physical` |
@@ -1894,6 +1896,7 @@ This section verifies that every V1 feature in the SRS has an API or an intentio
 | F-116 User management | admin users |
 | F-117 Audit viewer | admin audit logs |
 | F-118 Admin MFA | auth MFA endpoints |
+| F-139 Promotions (admin) | `GET`/`POST /admin/promotions`, `GET`/`PATCH /admin/promotions/{id}` (administrator + MFA; CSRF on writes; audited; no delete, ADR-051 d10) |
 
 ## 35.10 Analytics
 

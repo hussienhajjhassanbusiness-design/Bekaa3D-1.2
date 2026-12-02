@@ -148,14 +148,17 @@ async def seed_physical_order(
         snapshot = (
             ("", "")
             if before_vs049
-            else (", accepted_payment_methods_snapshot", ", 'online_or_cash'")
+            else (
+                ", accepted_payment_methods_snapshot, list_price_cents_snapshot",
+                ", 'online_or_cash', :t",
+            )
         )
         await db.execute(
             text(
                 "INSERT INTO order_items (id, order_id, user_id, product_id, product_type,"
-                " product_name_snapshot, unit_price_cents, quantity, line_total_cents,"
-                " fulfillment_status, payment_method, lead_time_days_snapshot,"
-                f" batch_size_snapshot, cancelled_at{snapshot[0]})"
+                " product_name_snapshot, unit_price_cents,"
+                " quantity, line_total_cents, fulfillment_status, payment_method,"
+                f" lead_time_days_snapshot, batch_size_snapshot, cancelled_at{snapshot[0]})"
                 " VALUES (:id, :o, :u, :p, 'physical', 'Lamp', :t, 1, :t,"
                 " CAST(:s AS order_item_status), CAST(:pm AS payment_method), 3, 2,"
                 f" :c{snapshot[1]})"
@@ -205,9 +208,9 @@ async def _seed_stl_line(
     await db.execute(
         text(
             "INSERT INTO order_items (order_id, user_id, product_id, product_type,"
-            " product_name_snapshot, unit_price_cents, quantity, line_total_cents,"
-            " fulfillment_status, payment_method, fulfilled_at, delivered_by)"
-            " VALUES (:o, :u, :p, 'stl', 'Model', :t, 1, :t, CAST(:s AS order_item_status),"
+            " product_name_snapshot, unit_price_cents, list_price_cents_snapshot, quantity,"
+            " line_total_cents, fulfillment_status, payment_method, fulfilled_at, delivered_by)"
+            " VALUES (:o, :u, :p, 'stl', 'Model', :t, :t, 1, :t, CAST(:s AS order_item_status),"
             " 'online', :f, :by)"
         ),
         {

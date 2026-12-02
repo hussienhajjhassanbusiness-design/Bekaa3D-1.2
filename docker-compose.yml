@@ -77,6 +77,22 @@ services:
       redis:
         condition: service_healthy
 
+  # Local development only (ADR-053): serves storage/media_public read-only on :8001,
+  # where the frontend's dev `/media/*` rewrite points. Production serves /media from nginx.
+  media:
+    build: .
+    depends_on:
+      - api
+    restart: unless-stopped
+    command: ["python", "-m", "http.server", "8001", "--bind", "0.0.0.0", "--directory", "/data/media_public"]
+    # The image's HEALTHCHECK probes the API on :8000, which this container does not run.
+    healthcheck:
+      disable: true
+    ports:
+      - "127.0.0.1:8001:8001"
+    volumes:
+      - ./storage/media_public:/data/media_public:ro
+
   worker:
     build: .
     restart: unless-stopped
@@ -90,10 +106,9 @@ services:
     # Trade-off: worker code changes need `docker compose restart worker`.
     command: ["python", "-m", "app.worker"]
     healthcheck:
-      # arq's own check: reads the heartbeat the worker writes to Redis each
-      # poll and fails if it has gone stale, so a stalled-but-running worker
-      # shows as unhealthy instead of looking fine.
-      test: ["CMD", "arq", "app.worker.WorkerSettings", "--check"]
+      # arq's heartbeat check, through the import-light app.worker_health: importing
+      # the whole app over a Windows bind mount outlasted the timeout (ADR-053).
+      test: ["CMD", "python", "-m", "app.worker_health"]
       interval: 30s
       timeout: 10s
       retries: 3

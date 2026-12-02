@@ -25,6 +25,7 @@ STL = CartProduct(
     name="Dragon",
     slug="dragon",
     price_cents=1000,
+    list_price_cents=1000,
     currency="USD",
     purchase_mode=None,
     is_available=True,
@@ -145,7 +146,9 @@ class FakeInFlight:
 class FakeProducts:
     products: dict[UUID, CartProduct]
 
-    async def get_many(self, product_ids: Sequence[UUID]) -> dict[UUID, CartProduct]:
+    async def get_many(
+        self, product_ids: Sequence[UUID], *, for_checkout: bool = False
+    ) -> dict[UUID, CartProduct]:
         return {p: self.products[p] for p in product_ids if p in self.products}
 
 

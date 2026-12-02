@@ -29,6 +29,7 @@ from app.negotiation.application.services.respond_to_offer import (
 from app.negotiation.domain.enums import OfferAction, OfferActor, OfferStatus, OfferTurn
 from app.negotiation.domain.exceptions import (
     OfferAmountChangedError,
+    OfferBelowMinimumError,
     OfferExpiredError,
     OfferInvalidTransitionError,
     OfferNotAllowedError,
@@ -145,11 +146,40 @@ async def test_accept_always_emails_the_customer(who: Responder) -> None:
 
 
 async def test_accept_uses_todays_lowered_list_price() -> None:
-    world = World(products=FakeProducts({STL.id: replace(STL, price_cents=650)}))
+    lowered = replace(STL, price_cents=650, list_price_cents=650)
+    world = World(products=FakeProducts({STL.id: lowered}))
     offer = world.seed()
     accepted = await accept_offer(world.deps, ADMIN, offer_id=offer.id, expected_amount_cents=800)
     assert accepted.agreed_amount_cents == 650
     assert world.store.rounds_by_offer[offer.id][0].amount_cents == 650
+
+
+async def test_a_promotion_never_lowers_the_accept_cap() -> None:
+    """BR-090, ADR-051 d6: the cap is the list price; offer checkout applies the promotion."""
+    promoted = replace(STL, price_cents=500, list_price_cents=1000, promotion_id=uuid.uuid4())
+    world = World(products=FakeProducts({STL.id: promoted}))
+    offer = world.seed()
+    accepted = await accept_offer(world.deps, ADMIN, offer_id=offer.id, expected_amount_cents=800)
+    assert accepted.agreed_amount_cents == 800
+
+
+@pytest.mark.parametrize(("amount", "allowed"), [(699, False), (700, True), (1000, True)])
+async def test_a_customer_counter_is_bounded_by_the_list_price_not_a_promotion(
+    amount: int, allowed: bool
+) -> None:
+    """BR-090: 70 % of the $10 list price, never of the $5 promotional price, up to $10."""
+    promoted = replace(STL, price_cents=500, list_price_cents=1000, promotion_id=uuid.uuid4())
+    world = World(products=FakeProducts({STL.id: promoted}))
+    offer = world.seed(status=OfferStatus.AWAITING_CUSTOMER, turn=OfferTurn.CUSTOMER)
+    if allowed:
+        await counter_offer(
+            world.deps, CUSTOMER, offer_id=offer.id, amount_cents=amount, message=None
+        )
+        return
+    with pytest.raises(OfferBelowMinimumError):
+        await counter_offer(
+            world.deps, CUSTOMER, offer_id=offer.id, amount_cents=amount, message=None
+        )
 
 
 async def test_reject_emails_the_customer_with_the_cooldown() -> None:

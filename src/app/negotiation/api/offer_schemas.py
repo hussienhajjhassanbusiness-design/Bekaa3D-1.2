@@ -30,7 +30,7 @@ class OfferCreate(BaseModel):
 
     product_id: UUID
     amount_cents: AmountCents = Field(
-        description="At least minimum_offer_percentage of the list price, at most the price."
+        description="At least minimum_offer_percentage of the list price, at most the list price."
     )
     currency: Literal["USD"]
     message: MultilineStr | None = Field(default=None, max_length=MAX_MESSAGE_LENGTH)

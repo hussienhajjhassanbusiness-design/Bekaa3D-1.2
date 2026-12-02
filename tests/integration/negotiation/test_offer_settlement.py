@@ -274,9 +274,9 @@ async def test_one_cart_payment_closes_the_live_offers_on_each_of_its_stls(
         await conn.execute(
             text(
                 "INSERT INTO order_items (order_id, user_id, payment_method, product_id,"
-                " product_type, product_name_snapshot, unit_price_cents, quantity,"
-                " line_total_cents, fulfillment_status)"
-                " VALUES (:o, :u, 'online', :p, 'stl', 'Second', 0, 1, 0, 'pending')"
+                " product_type, product_name_snapshot, unit_price_cents,"
+                " list_price_cents_snapshot, quantity, line_total_cents, fulfillment_status)"
+                " VALUES (:o, :u, 'online', :p, 'stl', 'Second', 0, 0, 1, 0, 'pending')"
             ),
             {"o": order, "u": user, "p": second},
         )

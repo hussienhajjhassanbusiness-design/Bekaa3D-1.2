@@ -17,8 +17,8 @@ SMOKE_ELSEWHERE: dict[str, list[str]] = {
         "tests/integration/negotiation/test_offer_checkout_e2e.py"
         "::test_negotiate_accept_pay_and_close_the_offer_as_paid"
     ],
-    "the agreed price is charged whatever the list price": [
-        f"{_API}::test_checkout_charges_the_agreed_price_whatever_the_list_price"
+    "the lower of the agreed and today's price is charged (ADR-051 d7)": [
+        f"{_API}::test_checkout_charges_the_lower_of_the_agreed_and_todays_price"
     ],
     "after the checkout window: 410": [f"{_API}::test_the_window_closes_at_its_deadline"],
     "a paused shop refuses offer checkout with 503": [

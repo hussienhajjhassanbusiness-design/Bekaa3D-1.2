@@ -2,7 +2,8 @@
 on these, never on `app.catalog.infrastructure` (CLAUDE.md, architecture rules;
 BUG-41). `value_admin` declares its own generic `_ValueRepository` port."""
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
+from datetime import datetime
 from typing import Protocol
 from uuid import UUID
 
@@ -13,6 +14,7 @@ from app.catalog.domain.enums import PurchaseMode as PurchaseMode  # re-exported
 from app.catalog.domain.product import Product as Product  # re-exported (VS-038)
 from app.catalog.domain.product import ProductDraft
 from app.catalog.domain.product_image import ProductImage as ProductImage  # re-exported
+from app.catalog.domain.promotions import Promotion, PromotionFields
 from app.catalog.domain.reviewable import ReviewableProduct as ReviewableProduct  # VS-036
 from app.catalog.domain.storefront import CartProduct as CartProduct  # re-exported (VS-022)
 from app.catalog.domain.storefront import PurchaseRefusal as PurchaseRefusal  # re-exported
@@ -79,6 +81,22 @@ class ProductImageStore(Protocol):
 
 
 class CartProductReader(Protocol):
-    async def get_many(self, product_ids: Sequence[UUID]) -> dict[UUID, CartProduct]:
-        """One query; unknown ids are simply absent. No visibility filter: `listed` says it."""
+    async def get_many(
+        self, product_ids: Sequence[UUID], *, for_checkout: bool = False
+    ) -> dict[UUID, CartProduct]:
+        """Absent ids are skipped; `for_checkout` share-locks the promotions (ADR-051 d9)."""
         ...
+
+
+class PromotionStore(Protocol):
+    async def get(self, promotion_id: UUID, *, for_update: bool = False) -> Promotion | None: ...
+
+    async def live_product_ids(self, product_ids: Iterable[UUID]) -> set[UUID]:
+        """The ids, among these, of products that exist and are not deleted."""
+        ...
+
+    async def create(self, fields: PromotionFields, now: datetime) -> Promotion: ...
+
+    async def update(
+        self, current: Promotion, fields: PromotionFields, now: datetime
+    ) -> Promotion: ...

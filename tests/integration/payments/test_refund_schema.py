@@ -609,9 +609,9 @@ async def _line_values(engine: AsyncEngine, line_id: uuid.UUID) -> dict[str, Any
             await conn.execute(
                 text(
                     "SELECT order_id, user_id, product_id, product_type, product_name_snapshot,"
-                    " unit_price_cents, quantity, line_total_cents, fulfillment_status,"
-                    " payment_method, lead_time_days_snapshot, batch_size_snapshot,"
-                    " accepted_payment_methods_snapshot"
+                    " unit_price_cents, list_price_cents_snapshot, quantity, line_total_cents,"
+                    " fulfillment_status, payment_method, lead_time_days_snapshot,"
+                    " batch_size_snapshot, accepted_payment_methods_snapshot"
                     " FROM order_items WHERE id = :i"
                 ),
                 {"i": line_id},

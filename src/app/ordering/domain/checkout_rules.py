@@ -116,7 +116,8 @@ def price_changes(
 def price_lines(
     lines: Sequence[CartLine], products: Mapping[UUID, CartProduct]
 ) -> tuple[NewOrderLine, ...]:
-    """Order lines at the live price, with name, cover and accepted-methods snapshots."""
+    """Order lines at the live price, with name, cover, list price, promotion and
+    accepted-methods snapshots."""
     priced: list[NewOrderLine] = []
     for line in lines:
         product = products[line.product_id]
@@ -133,6 +134,8 @@ def price_lines(
                 quantity=line.quantity,
                 line_total_cents=product.price_cents * line.quantity,
                 currency=product.currency,
+                list_price_cents_snapshot=product.list_price_cents,
+                promotion_id=product.promotion_id,
                 lead_time_days_snapshot=lead,
                 batch_size_snapshot=batch,
                 accepted_payment_methods_snapshot=product.accepted_payment_methods

@@ -104,8 +104,8 @@ async def place_order(
     now: datetime,
     number: Callable[[], str] | None = None,
 ) -> PlacedOrder:
-    """Locks, in order: the cart row, the address row FOR SHARE (delivery), the cash phone
-    or the customer's manual-cap advisory lock. Then reads and INSERTs; no `orders` row lock."""
+    """Locks, in order: the cart row, the active promotions and the address row FOR SHARE,
+    the cash phone or manual-cap advisory lock. Then reads and INSERTs; no `orders` lock."""
     online = command.payment_method is PaymentMethod.ONLINE
     if not await settings.get_bool("accepting_orders"):
         raise OrdersPausedError("Checkout is paused.")
@@ -117,7 +117,7 @@ async def place_order(
         raise CustomerAccountClosedError()
     if locked is None or not locked.lines:
         raise CartEmptyError()
-    found = await products.get_many([line.product_id for line in locked.lines])
+    found = await products.get_many([line.product_id for line in locked.lines], for_checkout=True)
     collect_refusals(locked.lines, found)
     stl_ids = [line.product_id for line in locked.lines if line.product_type is ProductType.STL]
     kept, dropped = split_owned(

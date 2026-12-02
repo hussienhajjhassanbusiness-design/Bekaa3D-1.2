@@ -212,6 +212,7 @@ async def test_a_physical_line_cannot_carry_an_offer(db_session: AsyncSession) -
             "product_type": "physical",
             "product_name_snapshot": "Lamp",
             "unit_price_cents": 800,
+            "list_price_cents_snapshot": 800,
             "quantity": 1,
             "line_total_cents": 800,
             "fulfillment_status": "pending",

@@ -1,6 +1,6 @@
-"""`POST /api/v1/me/offers/{id}/checkout` (VS-041, F-094, BR-085, BR-086; ADR-037): the
-agreed price, the window at its boundary, every refusal code, and that a refusal writes
-nothing (no order, line, payment or claim; the offer untouched)."""
+"""`POST /api/v1/me/offers/{id}/checkout` (VS-041, F-094, BR-085, BR-086; ADR-037, ADR-051 d7):
+min(agreed, today's price), the window at its boundary, every refusal code, and that a
+refusal writes nothing (no order, line, payment or claim; the offer untouched)."""
 
 import uuid
 from collections.abc import Iterator
@@ -27,6 +27,8 @@ from tests.integration.ordering.checkout_support import (
     set_price,
     shop_open,  # noqa: F401
 )
+from tests.integration.ordering.test_cash_checkout_lock_order import lock_steps
+from tests.integration.ordering.test_lock_order import captured
 from tests.integration.payments.support import seed_online_order
 
 pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("configured_app", "shop_open")]
@@ -91,9 +93,13 @@ async def test_the_thirty_first_offer_checkout_in_an_hour_is_429_shared_with_the
 # ------------------------------------------------------------------- happy path
 
 
-@pytest.mark.parametrize("list_price", [500, 1000, 2000])
-async def test_checkout_charges_the_agreed_price_whatever_the_list_price(
-    client: TestClient, db_session: AsyncSession, db_engine: AsyncEngine, list_price: int
+@pytest.mark.parametrize(("list_price", "charged"), [(500, 500), (1000, 700), (2000, 700)])
+async def test_checkout_charges_the_lower_of_the_agreed_and_todays_price(
+    client: TestClient,
+    db_session: AsyncSession,
+    db_engine: AsyncEngine,
+    list_price: int,
+    charged: int,
 ) -> None:
     user, product, offer = await _accepted(client, db_session)
     await set_price(db_session, product, list_price)
@@ -101,7 +107,7 @@ async def test_checkout_charges_the_agreed_price_whatever_the_list_price(
 
     assert response.status_code == 201, response.text
     body = response.json()
-    agreed = {"amount_cents": 700, "currency": "USD"}
+    agreed = {"amount_cents": charged, "currency": "USD"}
     order = body["order"]
     assert (order["source"], order["status"], order["payment_method"]) == (
         "offer",
@@ -118,6 +124,7 @@ async def test_checkout_charges_the_agreed_price_whatever_the_list_price(
             await conn.execute(
                 text(
                     "SELECT i.offer_id, p.amount_cents, o.digital_terms_version,"
+                    " i.list_price_cents_snapshot, i.promotion_id,"
                     " a.after_data->>'offer_id' AS audited"
                     " FROM order_items i JOIN payments p ON p.order_id = i.order_id"
                     " JOIN orders o ON o.id = i.order_id"
@@ -127,10 +134,34 @@ async def test_checkout_charges_the_agreed_price_whatever_the_list_price(
                 {"u": user},
             )
         ).one()
-    assert (stored.offer_id, stored.amount_cents, stored.audited) == (offer, 700, str(offer))
+    assert (stored.offer_id, stored.amount_cents, stored.audited) == (offer, charged, str(offer))
+    assert (stored.list_price_cents_snapshot, stored.promotion_id) == (list_price, None)
     assert stored.digital_terms_version is not None
     # Paid, not checkout: the offer stays accepted until the payment is verified.
     assert (await offer_state(db_engine, offer))["status"] == "accepted"
+
+
+async def test_a_list_price_set_to_0_after_acceptance_is_422_zero_total(
+    client: TestClient, db_session: AsyncSession, db_engine: AsyncEngine
+) -> None:
+    user, product, offer = await _accepted(client, db_session)
+    await set_price(db_session, product, 0)
+    response = checkout(client, offer)
+    assert_problem(response, 422, "PAYMENT_METHOD_NOT_ALLOWED")
+    assert response.json()["reason"] == "zero_total"
+    assert await rows(db_engine, user) == NOTHING
+
+
+async def test_offer_checkout_share_locks_the_promotions_before_any_insert(
+    client: TestClient, db_session: AsyncSession
+) -> None:
+    _, _, offer = await _accepted(client, db_session)
+    with captured(main_app.state.db_engine.sync_engine) as statements:
+        response = checkout(client, offer)
+    assert response.status_code == 201, response.text
+    assert "promotions:share" in lock_steps(statements)  # ADR-051 d9
+    shared = next(i for i, s in enumerate(statements) if "promotions" in s and "FOR SHARE" in s)
+    assert shared < next(i for i, s in enumerate(statements) if s.startswith("INSERT INTO orders"))
 
 
 async def test_the_same_key_replays_and_a_different_body_conflicts(

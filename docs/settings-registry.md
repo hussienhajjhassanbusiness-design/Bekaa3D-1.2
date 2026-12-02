@@ -26,7 +26,7 @@ rather than inferred from the specification. Changing one is a migration if you
 want the new value to apply to a fresh deployment, or a `PATCH` if you want it
 to apply now.
 
-## The eighteen settings
+## The nineteen settings
 
 | Key | Type | Unit | Default | Range | Public |
 |---|---|---|---|---|:-:|
@@ -48,6 +48,7 @@ to apply now.
 | `security_token_retention_period` | duration | seconds | `604800` (7 d) | 86 400 – 7 776 000 | ❌ |
 | `session_retention_period` | duration | seconds | `2592000` (30 d) | 86 400 – 7 776 000 | ❌ |
 | `custom_request_attachment_retention` | duration | seconds | `7776000` (90 d) | 86 400 – 31 536 000 | ❌ |
+| `homepage_hero_image` | string | storage key | `null` (default visual) | `home/hero/<32 hex>.<jpg\|png\|webp>`, ≤ 64 chars | ❌ — set only by `PUT /api/v1/admin/home/hero-image`; the generic `PATCH` accepts only `null`; the storefront reads the URL from `GET /api/v1/home/hero-image` (ADR-052) |
 
 ### Notes on individual settings
 
@@ -135,7 +136,7 @@ VS-028 changed the allowlist this way (ADR-024): `free_shipping_threshold` left 
 `cash_payment_enabled` and `cash_max_order_total` joined it, through the registry and
 `PublicSettingsRead` together, as described above.
 
-Of today's eighteen seeded keys, the twelve not in the six-key list are internal. `daily_download_cap` was deleted by VS-023b (ADR-019: no files are downloaded).
+Of today's nineteen seeded keys, the thirteen not in the six-key list are internal. `daily_download_cap` was deleted by VS-023b (ADR-019: no files are downloaded).
 Its migration, `7a1c3e9b5d24`, re-seeds it on downgrade.
 
 ## Validation

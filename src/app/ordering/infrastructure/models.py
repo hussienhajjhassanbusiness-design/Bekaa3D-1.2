@@ -292,6 +292,11 @@ class OrderItemModel(Base):
     product_name_snapshot: Mapped[str] = mapped_column(Text, nullable=False)
     image_snapshot: Mapped[str | None] = mapped_column(Text)
     unit_price_cents: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    # ADR-051 d8: the product's own price at checkout, and the promotion that lowered it.
+    list_price_cents_snapshot: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    promotion_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("promotions.id", ondelete="RESTRICT")
+    )
     quantity: Mapped[int] = mapped_column(Integer, nullable=False)
     line_total_cents: Mapped[int] = mapped_column(BigInteger, nullable=False)
     currency: Mapped[str] = mapped_column(CHAR(3), nullable=False, server_default="USD")
@@ -376,6 +381,20 @@ class OrderItemModel(Base):
             "unit_price_cents >= 0 AND line_total_cents >= 0 AND quantity > 0 "
             "AND line_total_cents = unit_price_cents * quantity AND currency = 'USD'",
             name="ck_order_items_money",
+        ),
+        # ADR-051 d8: never charged above the list price; a promotion line was discounted.
+        CheckConstraint(
+            "list_price_cents_snapshot >= unit_price_cents",
+            name="ck_order_items_list_price",
+        ),
+        CheckConstraint(
+            "promotion_id IS NULL OR unit_price_cents < list_price_cents_snapshot",
+            name="ck_order_items_promotion_discounts",
+        ),
+        Index(
+            "ix_order_items_promotion",
+            "promotion_id",
+            postgresql_where=text("promotion_id IS NOT NULL"),
         ),
         CheckConstraint(
             "product_type <> 'stl' OR quantity = 1", name="ck_order_items_stl_quantity_one"

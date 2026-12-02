@@ -144,3 +144,17 @@ class CoverDeletionBlockedError(CatalogDomainError):
     def __init__(self, image_id: object) -> None:
         super().__init__(f"Image {image_id!r} is the cover; set another cover first.")
         self.image_id = image_id
+
+
+class PromotionNotFoundError(CatalogDomainError):
+    def __init__(self, promotion_id: object) -> None:
+        super().__init__(f"Promotion {promotion_id} not found.")
+        self.promotion_id = promotion_id
+
+
+class PromotionValidationError(CatalogDomainError):
+    """Broken promotion rules, keyed by field name (ADR-051)."""
+
+    def __init__(self, errors: dict[str, str]) -> None:
+        super().__init__("; ".join(f"{field}: {reason}" for field, reason in errors.items()))
+        self.errors = errors

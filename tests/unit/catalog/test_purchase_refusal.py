@@ -33,6 +33,7 @@ def _product(
         name="Vase",
         slug="vase",
         price_cents=1000,
+        list_price_cents=1000,
         currency="USD",
         purchase_mode=mode,
         is_available=available,

@@ -56,7 +56,7 @@ async def test_negotiate_accept_pay_and_close_the_offer_as_paid(
     )
     assert accepted.json()["agreed_amount"]["amount_cents"] == 850
 
-    await set_price(db_session, product, 600)  # SRS 11.3: a later change is ignored
+    await set_price(db_session, product, 1200)  # a later rise is ignored (ADR-051 d7)
     url = f"/api/v1/me/offers/{offer}/checkout"
     body = {"accept_terms": True, "accept_digital_final_sale": True}
     placed = _as(
