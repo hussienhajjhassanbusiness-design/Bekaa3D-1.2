@@ -318,3 +318,33 @@ async def test_a_cash_order_line_reopens_and_the_payment_reads_paid(
         "delivered",
     )
     assert await statuses(db_engine, order.order_id) == ("completed", "paid")
+
+
+async def test_the_reopen_uses_the_lines_latest_refund_not_its_first(
+    db_engine: AsyncEngine, db_session: AsyncSession
+) -> None:
+    order = await paid_online(db_session, stl="awaiting_delivery", physical=())
+    assert order.stl is not None
+    with client_for(main_app) as client:
+        admin = await _admin(client, db_session)
+        first = ok(create(client, order.order_id, [(order.stl, 500)]), 201)["id"]
+        ok(act(client, first, "void", VOID))
+        assert await line_state(db_engine, order.stl) == "awaiting_delivery"
+        # The administrator emails the file (VS-023b's writer stands in).
+        await db_session.execute(
+            text(
+                "UPDATE order_items SET fulfillment_status = 'delivered', fulfilled_at = now(),"
+                " delivered_by = :a WHERE id = :i"
+            ),
+            {"a": admin, "i": order.stl},
+        )
+        await db_session.commit()
+        second = ok(create(client, order.order_id, [(order.stl, 500)]), 201)["id"]
+        ok(act(client, second, "void", VOID))
+    assert await line_state(db_engine, order.stl) == "delivered"
+    assert [h[0] for h in await _history(db_engine, order.stl)] == [
+        "awaiting_delivery",
+        "refunded",
+        "delivered",
+        "refunded",
+    ]

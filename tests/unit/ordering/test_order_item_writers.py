@@ -19,6 +19,8 @@ KNOWN_WRITERS = {
     # VS-029b: timestamps only, never a state.
     ("ordering/infrastructure/orders.py", "stamp_receipt_confirmed"): "only under the orders lock",
     ("ordering/infrastructure/orders.py", "stamp_problem_reported"): "only under the orders lock",
+    # NV-01: a void's `refunded` lines back to their prior state.
+    ("ordering/infrastructure/orders.py", "restore_refunded_lines"): "only under the orders lock",
 }
 # Callers of `set_line_status`: each must hold `lock_order_for_change`'s locks.
 KNOWN_LINE_STATUS_CALLERS = {
@@ -172,6 +174,7 @@ STATE_WRITERS = {
     ("ordering/infrastructure/orders.py", "set_line_delivered"),
     ("ordering/infrastructure/orders.py", "move_line"),
     ("ordering/infrastructure/orders.py", "cancel_order_lines"),
+    ("ordering/infrastructure/orders.py", "restore_refunded_lines"),  # NV-01
 }
 # The one exemption: new rows are `pending`, which never earns the badge.
 STATE_WRITER_EXEMPT = {("ordering/infrastructure/orders.py", "insert_lines")}
@@ -185,6 +188,7 @@ BADGE_HOOKED_CALLERS = {
     ("ordering/public.py", "refund_lines"),  # W6
     ("ordering/public.py", "cancel_lines_for_chargeback"),  # W7
     ("ordering/public.py", "release_unpaid_order"),  # W8
+    ("ordering/public.py", "reopen_refunded_lines"),  # W9, NV-01
 }
 BADGE_HOOK = "_refresh_review_badges"
 

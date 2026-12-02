@@ -488,3 +488,24 @@ async def test_r16_a_reopening_void_racing_a_refund_of_the_freed_balance(
         assert (await _line_and_order(db_engine, order.order_id))[0] == state
         out, paid = await money(db_engine, order.order_id)
         assert out == (1000 if state == "refunded" else 200) <= paid
+
+
+@pytest.mark.parametrize(("a", "b"), [("void", "fail"), ("fail", "void")])
+async def test_r17_a_reopening_void_racing_fail_has_one_winner(
+    a: str, b: str, world: World, db_engine: AsyncEngine, db_session: AsyncSession
+) -> None:
+    for _ in range(5):
+        order, twin = await _reissued_twin(world, db_session)
+        first, second = await queued(
+            db_engine, order.order_id, world.action(a, twin), world.action(b, twin)
+        )
+        assert first == f"{a}:{twin}"
+        # A failed twin is owed: it keeps the line closed, so the void is refused.
+        assert second == ("refused:not_pending" if a == "void" else "refused:line_already_refunded")
+        expected = {
+            "void": ("delivered", "partially_refunded"),
+            "fail": ("refunded", "partially_refunded"),
+        }[a]
+        assert await _line_and_order(db_engine, order.order_id) == expected
+        out, paid = await money(db_engine, order.order_id)
+        assert out == {"void": 200, "fail": 1000}[a] <= paid
