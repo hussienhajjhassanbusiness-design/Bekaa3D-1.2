@@ -31,7 +31,7 @@ export const FULFILLMENT_COPY = {
 export const PAYMENT_COPY = {
   onlineLabel: "Pay by transfer — we'll contact you",
   onlineHint:
-    "You'll continue to the payment page after placing your order. Your order counts as paid only once the payment is confirmed.",
+    "After you place your order, we'll contact you by WhatsApp or phone to arrange payment. Your order counts as paid only once we confirm the payment.",
   cashLabel: "Pay in cash",
   cashHint: "Pay the courier on delivery, or pay when you pick up your order.",
   cashNeedsPhysical:
