@@ -2464,7 +2464,7 @@ There is no total: compute one for display if you need it; checkout recomputes i
 
 **Response schema:** `AdminPaymentPage` of `AdminPaymentRead`; `AdminPaymentDetail` (`payment`, `order`, `events`, `history`, `available_actions`); `202 ReconcileQueued`; `200 ManualConfirmRead` (`outcome`, `payment`); `200 OrderReleaseRead`. No response carries a redirect URL, a webhook payload or the customer's email.
 
-**Enums/statuses/actions:** payment status as in [C7](#domain--item-c7--payment-verification). **`available_actions`** on the detail: any of `reconcile`, `confirm`, `release_order`; offer only those. `outcome`: `apply_paid`, `mark_processing`, `mark_failed`, `mark_expired`, `late_capture`, `late_capture_and_fail`, `noop`.
+**Enums/statuses/actions:** payment status as in [C7](#domain--item-c7--payment-verification). **`available_actions`** on the detail: any of `reconcile`, `confirm`, `release_order`; offer only those. `confirm` is not listed once the payment reached paid (`paid`, `partially_refunded`, `refunded`). `outcome`: `apply_paid`, `mark_processing`, `mark_failed`, `mark_expired`, `late_capture`, `late_capture_and_fail`, `noop`.
 
 **Errors:**
 - confirm: `409 MANUAL_CONFIRMATION_NOT_ALLOWED` (a provider with a status API: reconcile instead), `422 PAYMENT_REFERENCE_REQUIRED`, `422 PAYMENT_AMOUNT_MISMATCH` with `expected_amount_cents` (nothing written), `409 PAYMENT_REFERENCE_MISMATCH`, `409 PAYMENT_ALREADY_PAID_OTHER_REFERENCE` (see the 2026-11-02 note in [C6](#domain--item-c6--checkout-contract)).
