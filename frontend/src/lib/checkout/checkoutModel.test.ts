@@ -111,6 +111,7 @@ describe("adaptCheckoutRead", () => {
       status: "pending",
       provider: "mock",
       redirectUrl: "http://localhost:3000/checkout/return?order=B3D-2026-000123",
+      holdExpiresAt: null,
     });
     expect(model.droppedProductIds).toEqual(["p-owned"]);
     expect(model.amountDue).toBeNull();
@@ -143,5 +144,28 @@ describe("isFollowableRedirect", () => {
     expect(isFollowableRedirect("data:text/html,hi")).toBe(false);
     expect(isFollowableRedirect("/relative")).toBe(false);
     expect(isFollowableRedirect("")).toBe(false);
+  });
+});
+
+describe("adaptCheckoutRead: next_step (VS-050)", () => {
+  it("await_admin_contact is its own next step, with hold_expires_at, and is never a redirect", () => {
+    const model = adaptCheckoutRead({
+      ...ONLINE,
+      dropped_lines: [],
+      payment: {
+        ...ONLINE.payment!,
+        provider: "manual",
+        redirect_url: "http://localhost:3000/should-not-be-followed",
+        next_step: "await_admin_contact",
+        hold_expires_at: "2026-11-18T10:00:00Z",
+      },
+    });
+    expect(model.next).toBe("online-await-contact");
+    expect(model.payment?.holdExpiresAt).toBe("2026-11-18T10:00:00Z");
+  });
+
+  it("next_step redirect keeps the existing redirect behaviour", () => {
+    const model = adaptCheckoutRead({ ...ONLINE, payment: { ...ONLINE.payment!, next_step: "redirect" } });
+    expect(model.next).toBe("online-redirect");
   });
 });

@@ -330,3 +330,36 @@ describe("validateCheckoutForm (UX only)", () => {
     );
   });
 });
+
+describe("STL-only contact phone on the manual provider (VS-050)", () => {
+  const filled: CheckoutFormState = {
+    ...EMPTY_CHECKOUT_FORM,
+    paymentMethod: "online",
+    acceptTerms: true,
+    acceptDigitalFinalSale: true,
+  };
+
+  it("never asks for or sends a phone until the server required one", () => {
+    expect(validateCheckoutForm({ ...filled, contactPhone: "70 123 456" }, STL, CASH_ON)).toEqual({});
+    expect(buildCheckoutRequest({ ...filled, contactPhone: "70 123 456" }, STL, [])).not.toHaveProperty("contact_phone");
+  });
+
+  it("once required, a blank phone is a field error and a filled one is sent trimmed", () => {
+    const required = { ...filled, stlPhoneRequired: true };
+    expect(validateCheckoutForm(required, STL, CASH_ON)).toEqual({ contactPhone: PAYLOAD_MESSAGES.stlPhoneRequired });
+    expect(validateCheckoutForm({ ...required, contactPhone: "x".repeat(33) }, STL, CASH_ON)).toEqual({
+      contactPhone: PAYLOAD_MESSAGES.phoneTooLong,
+    });
+    expect(buildCheckoutRequest({ ...required, contactPhone: " 70 123 456 " }, STL, [])).toEqual({
+      payment_method: "online",
+      accept_terms: true,
+      accept_digital_final_sale: true,
+      contact_phone: "70 123 456",
+    });
+  });
+
+  it("a physical cart keeps its own phone rules: the flag never adds a phone to delivery", () => {
+    const delivery = { ...filled, stlPhoneRequired: true, fulfillment: "delivery" as const, addressId: "a-1", contactPhone: "70" };
+    expect(buildCheckoutRequest(delivery, MIXED, [])).not.toHaveProperty("contact_phone");
+  });
+});

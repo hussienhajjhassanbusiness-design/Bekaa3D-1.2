@@ -55,7 +55,12 @@ describe("adaptOrderDetail", () => {
   it("maps a pending online order's payment row exactly as given", () => {
     const model = adaptOrderDetail(pendingOnlineDetailDTO());
     expect(model.status).toBe("pending_payment");
-    expect(model.payment).toEqual({ status: "pending", provider: "mock", amount: { amountCents: 2500, currency: "USD" } });
+    expect(model.payment).toEqual({
+      status: "pending",
+      provider: "mock",
+      amount: { amountCents: 2500, currency: "USD" },
+      awaitsAdminContact: false,
+    });
     expect(model.holdExpiresAt).toBe("2026-11-10T10:00:00Z");
   });
 

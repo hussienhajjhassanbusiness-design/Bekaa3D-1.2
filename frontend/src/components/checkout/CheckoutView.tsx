@@ -7,6 +7,7 @@ import { Alert } from "@/components/feedback/Alert";
 import { EmptyState } from "@/components/feedback/EmptyState";
 import { Button, buttonLinkClassName } from "@/components/forms/Button";
 import { TextAreaField } from "@/components/forms/TextAreaField";
+import { TextField } from "@/components/forms/TextField";
 import { Container } from "@/components/ui/Container";
 import { Icon } from "@/components/ui/Icon";
 import { addressKeys } from "@/lib/addresses/addressKeys";
@@ -24,6 +25,7 @@ import { useCheckoutAttemptTracker } from "@/lib/checkout/checkoutIdempotency";
 import { adaptCheckoutRead, type CheckoutResultModel } from "@/lib/checkout/checkoutModel";
 import {
   EMPTY_CHECKOUT_FORM,
+  MAX_CONTACT_PHONE,
   MAX_CUSTOMER_NOTE,
   buildCheckoutRequest,
   mergeAcceptedPrices,
@@ -172,6 +174,10 @@ export function CheckoutView() {
         setPhase({ kind: "editing" });
         setProblem(outcome);
         if (outcome.kind === "fields") setFieldErrors(outcome.fieldErrors);
+        if (outcome.kind === "contact-phone-required") {
+          update({ stlPhoneRequired: true });
+          setFieldErrors(outcome.fieldErrors);
+        }
         if (outcome.kind === "price-changed") setPriceAccepted(false);
       }
     } finally {
@@ -515,6 +521,22 @@ export function CheckoutView() {
               <Icon name="mail" className="mt-px h-5 w-5 text-primary" />
               <span>{FULFILLMENT_COPY.digitalOnly}</span>
             </p>
+            {form.stlPhoneRequired && (
+              <div className="mt-6">
+                <TextField
+                  label="Contact phone"
+                  hint="A Lebanese number, for example 70 123 456. We'll contact you on it to arrange payment."
+                  type="tel"
+                  autoComplete="tel"
+                  inputMode="tel"
+                  maxLength={MAX_CONTACT_PHONE}
+                  value={form.contactPhone}
+                  onChange={(event) => update({ contactPhone: event.target.value })}
+                  error={fieldErrors.contactPhone}
+                  disabled={submitting}
+                />
+              </div>
+            )}
           </section>
         )}
 

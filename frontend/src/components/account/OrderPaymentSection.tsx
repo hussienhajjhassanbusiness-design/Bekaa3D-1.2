@@ -100,6 +100,10 @@ const UNPAID_COPY: Readonly<Partial<Record<OnlinePaymentState, string>>> = {
   expired: "Your last payment attempt expired before it was completed. This order hasn't been paid.",
 };
 
+// Manual provider (ADR-049): no payment page, so none is mentioned.
+const AWAIT_CONTACT_COPY =
+  "We'll contact you by WhatsApp or phone to arrange payment. This order hasn't been paid yet, and there's nothing more you need to do for now.";
+
 const UNPAID_FALLBACK =
   "This order hasn't been confirmed as paid. We only mark an order paid once our payment provider confirms it to us.";
 
@@ -113,6 +117,7 @@ const SETTLED_COPY: Readonly<Partial<Record<OnlinePaymentState, string>>> = {
 
 function OnlinePayment({ order, controls }: { order: OrderDetailModel; controls?: OrderPaymentControls }) {
   const state = onlinePaymentState(order.payment?.status);
+  const awaitContact = order.payment?.awaitsAdminContact === true;
   const unpaid = order.status === "pending_payment" && order.cancelledAt === null;
   const retry = controls?.retry;
   const showRetry = Boolean(retry) && (order.canRetryPayment || (retry && retry.state.kind !== "idle"));
@@ -137,11 +142,13 @@ function OnlinePayment({ order, controls }: { order: OrderDetailModel; controls?
       <div className={`${CALLOUT} border-warning-outline bg-warning-container text-on-warning-container`}>
         <Icon name="schedule" className="mt-0.5 h-5 w-5 shrink-0" />
         <div className="flex min-w-0 flex-col gap-2">
-          <p>{UNPAID_COPY[state] ?? UNPAID_FALLBACK}</p>
+          <p>{awaitContact ? AWAIT_CONTACT_COPY : (UNPAID_COPY[state] ?? UNPAID_FALLBACK)}</p>
           {order.holdExpiresAt && (
             <>
               <p>
-                If it&apos;s still unpaid, this order may be released after {formatOrderDateTime(order.holdExpiresAt)}.
+                {awaitContact
+                  ? `If it's still unpaid, this order will be cancelled after ${formatOrderDateTime(order.holdExpiresAt)}.`
+                  : `If it's still unpaid, this order may be released after ${formatOrderDateTime(order.holdExpiresAt)}.`}
               </p>
               {controls && (
                 <HoldCountdown
@@ -227,7 +234,9 @@ function RetryOutcome({
       >
         <Icon name="check-circle" className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
         <span className="min-w-0">
-          Your new payment was started. This order updates once our payment provider confirms it.
+          {state.awaitAdminContact
+            ? "We'll contact you by WhatsApp or phone to arrange payment."
+            : "Your new payment was started. This order updates once our payment provider confirms it."}
         </span>
       </p>
     );

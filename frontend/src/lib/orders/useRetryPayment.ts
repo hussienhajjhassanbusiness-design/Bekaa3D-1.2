@@ -31,7 +31,7 @@ export type RetryPaymentState =
   | { kind: "idle" }
   | { kind: "sending" }
   | { kind: "redirecting" }
-  | { kind: "started" }
+  | { kind: "started"; awaitAdminContact: boolean }
   | { kind: "error"; outcome: PaymentRetryErrorOutcome };
 
 export function useRetryPayment(orderId: string) {
@@ -56,14 +56,15 @@ export function useRetryPayment(orderId: string) {
       tracker.retire();
       void queryClient.invalidateQueries({ queryKey: orderKeys.root });
       const url = read.payment.redirect_url;
+      const awaitAdminContact = read.payment.next_step === "await_admin_contact";
       // Phase 6F: never the mock provider's page in a production build.
-      if (isFollowableRedirect(url) && isPaymentProviderAllowed(read.payment.provider)) {
+      if (!awaitAdminContact && isFollowableRedirect(url) && isPaymentProviderAllowed(read.payment.provider)) {
         setState({ kind: "redirecting" });
         followPaymentRedirect(url);
         // Stay locked: the browser is leaving for the provider.
         return;
       }
-      setState({ kind: "started" });
+      setState({ kind: "started", awaitAdminContact });
     } catch (error) {
       const outcome = describePaymentRetryError(error);
       if (!outcome.uncertain) {

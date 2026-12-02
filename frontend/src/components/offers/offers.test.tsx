@@ -544,3 +544,71 @@ describe("CustomerOfferView: store counter-offer", () => {
     expect(within(screen.getByRole("region", { name: "Your reply" })).getAllByRole("button").length).toBe(3);
   });
 });
+
+describe("OfferCheckoutPanel: manual provider (VS-050)", () => {
+  function acceptedOffer() {
+    viewer("verified");
+    vi.spyOn(offersApi, "getMyOffer").mockResolvedValue(
+      offerDetail({
+        status: "accepted",
+        turn: null,
+        agreed_amount: { amount_cents: 1500, currency: "USD" },
+        responds_by: null,
+        checkout_expires_at: "2026-11-13T10:00:00Z",
+        allowed_actions: [],
+      })
+    );
+  }
+  const MANUAL = {
+    ...CHECKOUT,
+    payment: {
+      id: "p-1",
+      status: "pending",
+      provider: "manual",
+      redirect_url: null,
+      next_step: "await_admin_contact",
+      hold_expires_at: "2026-11-19T11:00:00Z",
+    },
+  } as CheckoutReadDTO;
+
+  async function consentAndSubmit(panel: HTMLElement, user: ReturnType<typeof userEvent.setup>) {
+    for (const box of within(panel).getAllByRole("checkbox")) {
+      if (!(box as HTMLInputElement).checked) await user.click(box);
+    }
+    await user.click(within(panel).getByRole("button", { name: "Check out and pay" }));
+  }
+
+  it("asks for a contact phone after CONTACT_PHONE_REQUIRED and sends it with a new key", async () => {
+    acceptedOffer();
+    const checkout = vi
+      .spyOn(offersApi, "checkoutOffer")
+      .mockRejectedValueOnce(http(422, "CONTACT_PHONE_REQUIRED"))
+      .mockResolvedValueOnce(MANUAL);
+    renderWithQuery(<CustomerOfferView offerId={OFFER_ID} />);
+    const user = userEvent.setup();
+    const panel = await screen.findByRole("region", { name: "Check out at the agreed price" });
+    expect(within(panel).queryByLabelText(/Contact phone/)).toBeNull();
+    await consentAndSubmit(panel, user);
+
+    const phone = await within(panel).findByLabelText(/Contact phone/);
+    expect(checkout.mock.calls[0]?.[2]).toEqual({ accept_terms: true, accept_digital_final_sale: true });
+    await user.click(within(panel).getByRole("button", { name: "Check out and pay" }));
+    expect(checkout).toHaveBeenCalledTimes(1);
+    expect(within(panel).getByText("Enter a phone number so we can contact you to arrange payment.")).toBeInTheDocument();
+
+    await user.type(phone, "03 123 456");
+    await user.click(within(panel).getByRole("button", { name: "Check out and pay" }));
+    await waitFor(() => expect(checkout).toHaveBeenCalledTimes(2));
+    expect(checkout.mock.calls[1]?.[2]).toEqual({
+      accept_terms: true,
+      accept_digital_final_sale: true,
+      contact_phone: "03 123 456",
+    });
+    expect(checkout.mock.calls[1]?.[1]).not.toBe(checkout.mock.calls[0]?.[1]);
+
+    expect(await within(panel).findByText(/We'll contact you by WhatsApp or phone to arrange payment/)).toBeInTheDocument();
+    expect(within(panel).getByText(/this order will be cancelled after/)).toBeInTheDocument();
+    expect(within(panel).queryByText(/payment page/i)).toBeNull();
+    expect(mockedRedirect).not.toHaveBeenCalled();
+  });
+});

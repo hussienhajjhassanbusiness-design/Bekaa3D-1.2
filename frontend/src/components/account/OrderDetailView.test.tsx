@@ -404,7 +404,7 @@ describe("OrderDetailView", () => {
     it("cash: no retry, countdown, polling or redirect even with stray flags and controls", () => {
       renderWithControls(
         detailDTO({ can_retry_payment: true, hold_expires_at: "2999-01-01T00:00:00Z", status: "pending_payment" }),
-        controls({ polling: true, timedOut: true }, { kind: "started" })
+        controls({ polling: true, timedOut: true }, { kind: "started", awaitAdminContact: false })
       );
       const payment = section("Payment");
       expect(within(payment).queryByRole("button")).not.toBeInTheDocument();
@@ -453,5 +453,26 @@ describe("OrderDetailView", () => {
       expect(screen.queryByRole("status")).toBeNull();
       vi.useRealTimers();
     });
+  });
+});
+
+describe("OrderDetailView: manual payment (VS-050)", () => {
+  const manual = () =>
+    pendingOnlineDetailDTO({
+      payment: { status: "pending", provider: "manual", amount: usd(2500), next_step: "await_admin_contact" },
+    });
+
+  it("says the administrator will make contact, shows hold_expires_at, and never mentions a payment page or provider", () => {
+    renderWithControls(manual());
+    const payment = section("Payment");
+    expect(within(payment).getByText(/We'll contact you by WhatsApp or phone to arrange payment/)).toBeInTheDocument();
+    expect(within(payment).getByText(/this order will be cancelled after/)).toHaveTextContent("10 November 2026");
+    expect(within(payment).queryByText(/payment page|payment provider/i)).toBeNull();
+  });
+
+  it("a retry that lands on the manual provider says so instead of claiming a provider confirmation", () => {
+    renderWithControls(manual(), controls({}, { kind: "started", awaitAdminContact: true }));
+    const payment = section("Payment");
+    expect(within(payment).getByRole("status")).toHaveTextContent("We'll contact you by WhatsApp or phone to arrange payment.");
   });
 });

@@ -26,6 +26,10 @@ function formatDate(iso: string): string {
   return new Intl.DateTimeFormat("en-GB", { dateStyle: "long" }).format(new Date(iso));
 }
 
+function formatDateTime(iso: string): string {
+  return new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeStyle: "short" }).format(new Date(iso));
+}
+
 // #FVS026-CHECKOUT-RESULT
 //
 // Shows only what the 201 CheckoutRead says. A cash order is placed and
@@ -51,6 +55,7 @@ export function CheckoutConfirmation({
   headingRef,
 }: CheckoutConfirmationProps) {
   const cash = result.paymentMethod === "cash";
+  const awaitContact = result.next === "online-await-contact";
   const dropped = result.droppedProductIds.map((productId) => ({
     productId,
     name: names[productId] ?? UNKNOWN_PRODUCT,
@@ -66,7 +71,7 @@ export function CheckoutConfirmation({
               cash ? "bg-secondary-container text-on-secondary-container" : "bg-surface-container text-primary"
             }`}
           >
-            <Icon name={cash ? "check-circle" : "open-in-new"} className="h-6 w-6" />
+            <Icon name={cash ? "check-circle" : awaitContact ? "schedule" : "open-in-new"} className="h-6 w-6" />
           </span>
           <div className="flex min-w-0 flex-col gap-1">
             <h2
@@ -158,7 +163,34 @@ function CashDue({ result }: { result: CheckoutResultModel }) {
   );
 }
 
+// Manual provider (ADR-049): no payment page exists, so none is mentioned.
+export function AwaitAdminContactNotice({ holdExpiresAt }: { holdExpiresAt: string | null }) {
+  return (
+    <div
+      role="status"
+      className="flex flex-col gap-2 rounded-card border border-info-outline bg-info-container p-4 text-sm text-on-info-container"
+    >
+      <p>
+        We&apos;ll contact you by WhatsApp or phone to arrange payment. Nothing has been paid yet, and there&apos;s
+        nothing more you need to do for now.
+      </p>
+      {holdExpiresAt && (
+        <p>
+          If it&apos;s still unpaid, this order will be cancelled after{" "}
+          <time dateTime={holdExpiresAt} className="font-semibold">
+            {formatDateTime(holdExpiresAt)}
+          </time>
+          .
+        </p>
+      )}
+    </div>
+  );
+}
+
 function OnlineDue({ result, onContinueToPayment }: { result: CheckoutResultModel; onContinueToPayment: () => void }) {
+  if (result.next === "online-await-contact") {
+    return <AwaitAdminContactNotice holdExpiresAt={result.payment?.holdExpiresAt ?? null} />;
+  }
   if (result.next === "online-redirect") {
     return (
       <div className="flex flex-col items-start gap-3">

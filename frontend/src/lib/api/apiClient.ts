@@ -42,6 +42,8 @@ export interface ApiClientPostOptions extends ApiClientRequestOptions {
 // pre-serialized query string.
 export interface ApiClientDeleteOptions extends ApiClientRequestOptions {
   query?: Record<string, string | number>;
+  // A JSON body, e.g. DELETE /api/v1/me's {current_password}.
+  body?: unknown;
 }
 
 function appendQuery(path: string, query?: Record<string, string | number>): string {
@@ -273,6 +275,9 @@ async function del<T = unknown>(path: string, options: ApiClientDeleteOptions = 
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
 
   const headers: Record<string, string> = {};
+  if (options.body !== undefined) {
+    headers["Content-Type"] = "application/json";
+  }
   if (options.csrf) {
     const csrfToken = readCsrfToken();
     if (csrfToken === undefined) {
@@ -282,7 +287,11 @@ async function del<T = unknown>(path: string, options: ApiClientDeleteOptions = 
   }
 
   const hasHeaders = Object.keys(headers).length > 0;
-  const init: RequestInit = { method: "DELETE", ...(hasHeaders ? { headers } : {}) };
+  const init: RequestInit = {
+    method: "DELETE",
+    ...(hasHeaders ? { headers } : {}),
+    ...(options.body !== undefined ? { body: JSON.stringify(options.body) } : {}),
+  };
   return request<T>(appendQuery(path, options.query), init, timeoutMs);
 }
 
@@ -357,12 +366,24 @@ function filenameFromDisposition(header: string | null): string | null {
 async function getBlob(path: string, options: ApiClientRequestOptions = {}): Promise<BinaryResponse> {
   assertApiPath(path);
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  // GET /api/v1/me/export is the one GET that needs X-CSRF-Token.
+  const headers: Record<string, string> = {};
+  if (options.csrf) {
+    const csrfToken = readCsrfToken();
+    if (csrfToken === undefined) {
+      throw missingCsrfError();
+    }
+    headers[CSRF_HEADER_NAME] = csrfToken;
+  }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     let response: Response;
     try {
-      response = await fetch(path, { signal: controller.signal });
+      response = await fetch(path, {
+        signal: controller.signal,
+        ...(Object.keys(headers).length > 0 ? { headers } : {}),
+      });
     } catch {
       throw controller.signal.aborted ? timeoutError() : networkError();
     }
@@ -376,6 +397,10 @@ async function getBlob(path: string, options: ApiClientRequestOptions = {}): Pro
     const apiError: ApiError = { ...parsed, message: fallbackHttpMessage(response.status) };
     if (apiError.kind === "http") {
       apiError.status = response.status;
+    }
+    const retryAfterSeconds = parseRetryAfterSeconds(response.headers);
+    if (retryAfterSeconds !== undefined) {
+      apiError.retryAfterSeconds = retryAfterSeconds;
     }
     throw apiError;
   } finally {

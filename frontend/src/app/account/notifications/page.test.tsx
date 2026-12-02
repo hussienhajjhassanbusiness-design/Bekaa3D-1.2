@@ -74,7 +74,8 @@ describe("AccountNotificationsPage (/account/notifications)", () => {
     );
     render(<AccountNotificationsPage />);
 
-    expect(await screen.findByText(/account update: some_unregistered_future_event/i)).toBeInTheDocument();
+    expect(await screen.findByText("You have a new account notification.")).toBeInTheDocument();
+    expect(screen.queryByText(/some_unregistered_future_event/)).toBeNull();
     expect(screen.getByText(/unread/i)).toBeInTheDocument();
   });
 

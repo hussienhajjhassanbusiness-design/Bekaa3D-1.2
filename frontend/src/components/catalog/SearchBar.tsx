@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { Icon } from "@/components/ui/Icon";
 
 export interface SearchSuggestion {
@@ -48,9 +48,14 @@ export function SearchBar({
   hideLabel = false,
 }: SearchBarProps) {
   const inputId = useId();
+  // The query the dropdown was closed for (submit, pick, Escape); typing a
+  // different query opens it again.
+  const [dismissedFor, setDismissedFor] = useState<string | null>(null);
+  const open = dismissedFor !== value;
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
+    setDismissedFor(value);
     onSubmit?.(value);
   }
 
@@ -74,6 +79,9 @@ export function SearchBar({
             type="search"
             value={value}
             onChange={(event) => onChange(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") setDismissedFor(value);
+            }}
             placeholder="Search by product name"
             className="min-h-11 min-w-0 flex-1 rounded-control bg-transparent px-2 font-body text-body-md text-on-surface placeholder:text-on-surface-variant/70 focus:outline-none"
           />
@@ -96,7 +104,7 @@ export function SearchBar({
         </div>
       </form>
 
-      {isLoadingSuggestions && (
+      {open && isLoadingSuggestions && (
         <p
           role="status"
           aria-live="polite"
@@ -106,19 +114,22 @@ export function SearchBar({
         </p>
       )}
 
-      {!isLoadingSuggestions && suggestions && suggestions.length === 0 && (
+      {open && !isLoadingSuggestions && suggestions && suggestions.length === 0 && (
         <p className="mt-2 rounded-card bg-surface-container-lowest px-4 py-3 font-body text-sm text-on-surface-variant shadow-lg">
           No suggestions found.
         </p>
       )}
 
-      {!isLoadingSuggestions && suggestions && suggestions.length > 0 && (
+      {open && !isLoadingSuggestions && suggestions && suggestions.length > 0 && (
         <ul className="mt-2 rounded-card border border-outline-variant/30 bg-surface-container-lowest p-2 text-left shadow-xl">
           {suggestions.map((suggestion, index) => (
             <li key={index}>
               <button
                 type="button"
-                onClick={() => onSelectSuggestion?.(suggestion)}
+                onClick={() => {
+                  setDismissedFor(value);
+                  onSelectSuggestion?.(suggestion);
+                }}
                 className="flex min-h-11 w-full items-center gap-3 rounded-control px-3 text-left font-body text-body-md text-on-surface transition-colors duration-200 hover:bg-surface-container-low"
               >
                 <Icon name="search" className="h-4 w-4 text-on-surface-variant" />

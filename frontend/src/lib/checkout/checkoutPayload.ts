@@ -18,6 +18,9 @@ export interface CheckoutFormState {
   acceptDigitalFinalSale: boolean;
   acceptCashTerms: boolean;
   customerNote: string;
+  // Set after 422 CONTACT_PHONE_REQUIRED: an STL-only order on the manual
+  // provider needs the phone the administrator will call.
+  stlPhoneRequired: boolean;
 }
 
 // Every consent starts unticked; nothing is pre-chosen except what the
@@ -31,6 +34,7 @@ export const EMPTY_CHECKOUT_FORM: CheckoutFormState = {
   acceptDigitalFinalSale: false,
   acceptCashTerms: false,
   customerNote: "",
+  stlPhoneRequired: false,
 };
 
 export interface CheckoutCartShape {
@@ -65,6 +69,7 @@ export const PAYLOAD_MESSAGES = {
   pickupUnavailable: "Pickup isn't available right now. Please choose delivery.",
   addressRequired: "Choose a delivery address.",
   phoneRequired: "Enter a phone number we can reach you on for pickup.",
+  stlPhoneRequired: "Enter a phone number so we can contact you to arrange payment.",
   phoneTooLong: "That phone number is too long.",
   paymentRequired: "Choose how you'd like to pay.",
   cashUnavailable: "Cash payment isn't available right now. Please pay online.",
@@ -96,6 +101,13 @@ export function validateCheckoutForm(
       } else if (phone.length > MAX_CONTACT_PHONE) {
         errors.contactPhone = PAYLOAD_MESSAGES.phoneTooLong;
       }
+    }
+  } else if (form.stlPhoneRequired) {
+    const phone = form.contactPhone.trim();
+    if (phone === "") {
+      errors.contactPhone = PAYLOAD_MESSAGES.stlPhoneRequired;
+    } else if (phone.length > MAX_CONTACT_PHONE) {
+      errors.contactPhone = PAYLOAD_MESSAGES.phoneTooLong;
     }
   }
 
@@ -166,6 +178,8 @@ export function buildCheckoutRequest(
     if (form.fulfillment === "pickup") {
       body.contact_phone = form.contactPhone.trim();
     }
+  } else if (form.stlPhoneRequired) {
+    body.contact_phone = form.contactPhone.trim();
   }
 
   const note = form.customerNote.trim();

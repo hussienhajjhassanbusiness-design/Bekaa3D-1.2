@@ -275,3 +275,24 @@ describe("describeCheckoutError", () => {
     expect(describeCheckoutError(new Error("boom")).message).toBe(CHECKOUT_MESSAGES.generic);
   });
 });
+
+describe("manual provider errors (VS-050)", () => {
+  it("422 CONTACT_PHONE_REQUIRED asks for the phone on its field", () => {
+    const outcome = describeCheckoutError(http(422, "CONTACT_PHONE_REQUIRED"));
+    expect(outcome).toMatchObject({
+      kind: "contact-phone-required",
+      fieldErrors: { contactPhone: CHECKOUT_MESSAGES.contactPhoneRequired },
+      uncertain: false,
+      retireKey: false,
+    });
+  });
+
+  it("422 MANUAL_ORDER_LIMIT_REACHED names max_open_orders, with a generic fallback", () => {
+    expect(describeCheckoutError(http(422, "MANUAL_ORDER_LIMIT_REACHED", { max_open_orders: 1 })).message).toBe(
+      "You already have 1 order waiting for payment. Complete or cancel one of them before placing another."
+    );
+    expect(describeCheckoutError(http(422, "MANUAL_ORDER_LIMIT_REACHED")).message).toBe(
+      CHECKOUT_MESSAGES.manualOrderLimit
+    );
+  });
+});

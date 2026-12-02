@@ -1,5 +1,5 @@
 import type { ApiError } from "@/lib/api/ApiError";
-import { readProblemArray, readProblemString } from "@/lib/api/problemExtensions";
+import { readProblemArray, readProblemInteger, readProblemString } from "@/lib/api/problemExtensions";
 import type { CheckoutFieldErrors, CheckoutFieldKey } from "./checkoutPayload";
 import type { Money } from "./checkoutModel";
 
@@ -35,6 +35,8 @@ export const CHECKOUT_MESSAGES = {
   cartEmptyOwned: "Every STL file in your cart is one you already own, so there was nothing left to order.",
   invalidDetails: "Some of your checkout details are invalid. Please review them and try again.",
   invalidPhone: "Enter a valid Lebanese phone number.",
+  contactPhoneRequired:
+    "We'll contact you by WhatsApp or phone to arrange payment. Enter a phone number, then place your order again.",
   addressRequired: "Choose a delivery address.",
   fulfillmentRequired: "Choose delivery or pickup.",
   paymentRequired: "Choose how you'd like to pay.",
@@ -62,6 +64,8 @@ export const CHECKOUT_MESSAGES = {
   csrf: "Unable to verify your session. Please refresh the page and try again.",
   sessionExpired: "Your session has expired. Please log in again to place your order.",
   rateLimited: "Too many checkout attempts. Please wait a while and try again.",
+  manualOrderLimit:
+    "You already have the most orders allowed waiting for payment. Complete or cancel one of them before placing another.",
   paymentNotStarted: "Your order was created, but its payment couldn't be started, so nothing has been charged.",
 } as const;
 
@@ -97,6 +101,7 @@ export type CheckoutErrorOutcome = OutcomeFlags &
     | { kind: "already-owned"; productIds: string[] }
     | { kind: "cart-empty"; droppedProductIds: string[] }
     | { kind: "fields"; fieldErrors: CheckoutFieldErrors }
+    | { kind: "contact-phone-required"; fieldErrors: CheckoutFieldErrors }
     | { kind: "payment-not-started"; orderId: string | null; orderNumber: string | null }
     | { kind: "verify-email" }
     | { kind: "session-expired" }
@@ -316,6 +321,20 @@ export function describeCheckoutError(error: unknown, context: CheckoutErrorCont
         fieldErrors: fields,
         ...flags(CHECKOUT_MESSAGES.invalidDetails),
       };
+    }
+    case "422 CONTACT_PHONE_REQUIRED":
+      return {
+        kind: "contact-phone-required",
+        fieldErrors: { contactPhone: CHECKOUT_MESSAGES.contactPhoneRequired },
+        ...flags(CHECKOUT_MESSAGES.contactPhoneRequired),
+      };
+    case "422 MANUAL_ORDER_LIMIT_REACHED": {
+      const max = readProblemInteger(error, "max_open_orders");
+      const message =
+        max !== undefined
+          ? `You already have ${max} order${max === 1 ? "" : "s"} waiting for payment. Complete or cancel one of them before placing another.`
+          : CHECKOUT_MESSAGES.manualOrderLimit;
+      return { kind: "message", ...flags(message) };
     }
     case "422 INVALID_FULFILLMENT":
       return {

@@ -1,5 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api/apiClient";
+import { CSRF_HEADER_NAME, readCsrfToken } from "@/lib/auth/csrf";
 
 // #FVS-CONTACT (phase 6B-1) — POST /api/v1/contact-messages (backend 2dfb27b,
 // engagement/api/contact_messages.py, contact_message_schemas.py; VS-033,
@@ -58,8 +59,15 @@ export function toContactPayload(values: ContactFormValues, captchaToken: string
   };
 }
 
+// Public, but a signed-in caller must send X-CSRF-Token (BACKEND-RESPONSE
+// 1.2, P2-3). The csrf_token cookie exists exactly while a session does.
 export function submitContactMessage(body: ContactMessageCreateDTO): Promise<ContactMessageReceiptDTO> {
-  return apiClient.post<ContactMessageReceiptDTO>("/api/v1/contact-messages", body);
+  const csrfToken = readCsrfToken();
+  return apiClient.post<ContactMessageReceiptDTO>(
+    "/api/v1/contact-messages",
+    body,
+    csrfToken === undefined ? {} : { headers: { [CSRF_HEADER_NAME]: csrfToken } }
+  );
 }
 
 // A write never auto-retries: each attempt spends a single-use captcha token.

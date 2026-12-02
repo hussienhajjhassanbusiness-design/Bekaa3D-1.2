@@ -61,3 +61,12 @@ describe("PAYMENT_POLLING", () => {
     expect(PAYMENT_POLLING.fastPhaseMs).toBeLessThan(PAYMENT_POLLING.maxDurationMs);
   });
 });
+
+describe("isPaymentTransient: manual provider (VS-050)", () => {
+  it("is false for await_admin_contact: the payment is confirmed by hand, so nothing is polled", () => {
+    const order = pendingOnlineDetailDTO();
+    expect(
+      isPaymentTransient({ ...order, payment: { ...order.payment!, provider: "manual", next_step: "await_admin_contact" } })
+    ).toBe(false);
+  });
+});

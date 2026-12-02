@@ -18,9 +18,10 @@ describe("toContactPayload", () => {
 describe("submitContactMessage", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    document.cookie = "csrf_token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/";
   });
 
-  it("POSTs JSON to /api/v1/contact-messages without a CSRF header", async () => {
+  it("POSTs JSON to /api/v1/contact-messages without a CSRF header when signed out", async () => {
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(JSON.stringify({ id: "m-1", created_at: "2026-11-11T10:00:00Z" }), { status: 201, headers: { "Content-Type": "application/json" } })
     );
@@ -31,5 +32,16 @@ describe("submitContactMessage", () => {
     expect(init?.method).toBe("POST");
     expect(new Headers(init?.headers).get("X-CSRF-Token")).toBeNull();
     expect(JSON.parse(String(init?.body))).toEqual({ name: "R", email: "r@example.com", message: "Hi", captcha_token: "tok" });
+  });
+
+  it("sends X-CSRF-Token when signed in (the csrf_token cookie exists), as the backend requires", async () => {
+    document.cookie = "csrf_token=tok-123; path=/";
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ id: "m-1", created_at: "2026-11-11T10:00:00Z" }), { status: 201 })
+    );
+    await submitContactMessage({ name: "R", email: "r@example.com", message: "Hi", captcha_token: "tok" });
+    const [, init] = fetchMock.mock.calls[0]!;
+    expect(new Headers(init?.headers).get("X-CSRF-Token")).toBe("tok-123");
+    expect(new Headers(init?.headers).get("Content-Type")).toBe("application/json");
   });
 });

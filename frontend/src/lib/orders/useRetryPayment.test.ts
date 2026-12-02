@@ -171,3 +171,15 @@ describe("useRetryPayment", () => {
     });
   });
 });
+
+describe("useRetryPayment: manual provider (VS-050)", () => {
+  it("await_admin_contact never redirects, even with a redirect_url, and reports it", async () => {
+    const manual = read(REDIRECT);
+    manual.payment = { ...manual.payment, provider: "manual", next_step: "await_admin_contact" };
+    vi.spyOn(ordersApi, "retryPayment").mockResolvedValue(manual);
+    const { result } = setup();
+    await act(() => result.current.start());
+    expect(mockedFollow).not.toHaveBeenCalled();
+    expect(result.current.state).toEqual({ kind: "started", awaitAdminContact: true });
+  });
+});
