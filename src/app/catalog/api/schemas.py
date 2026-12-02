@@ -144,6 +144,22 @@ class CategoryUpdate(_RejectEmptyPatch):
     is_active: bool | None = None
 
 
+class CategoryRestore(BaseModel):
+    """ADR-054: an optional new slug, for when a live category took the archived one's."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    slug: ReferenceSlug | None = None
+
+
+class ValueRestore(BaseModel):
+    """ADR-054: an optional new name, for when a live value took the archived one's."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: ReferenceName | None = None
+
+
 class MaterialCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

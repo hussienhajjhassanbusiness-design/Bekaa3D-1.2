@@ -33,11 +33,13 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from app.catalog.application.commands.category_admin import (
     ArchiveCategory,
     CreateCategory,
+    RestoreCategory,
     UpdateCategory,
 )
 from app.catalog.application.commands.value_admin import (
     ArchiveReferenceValue,
     CreateReferenceValue,
+    RestoreReferenceValue,
     UpdateReferenceValue,
 )
 from app.catalog.domain.entities import Colour, Material
@@ -498,3 +500,91 @@ async def test_a_value_archive_audit_row_records_the_state_it_actually_replaced(
         f"{'did' if patch_succeeded else 'did not'} commit first, so it should be {expected!r}"
     )
     assert before["deleted_at"] is None
+
+
+async def _seed_archived(
+    session_factory: async_sessionmaker[AsyncSession], kind: str, actor: uuid.UUID
+) -> uuid.UUID:
+    if kind == "category":
+        value_id, _, _ = await _seed_category(session_factory, actor)
+        async with session_factory() as db, db.begin():
+            await ArchiveCategory(CategoryRepository(db), AuditWriter(db)).execute(
+                category_id=value_id, actor_user_id=actor, request_id=None, ip_hash=None
+            )
+        return value_id
+    value_id, _ = await _seed_value(session_factory, kind, actor)
+    async with session_factory() as db, db.begin():
+        await _archive_value(kind, db).execute(
+            value_id=value_id, actor_user_id=actor, request_id=None, ip_hash=None
+        )
+    return value_id
+
+
+async def _restore(kind: str, db: AsyncSession, value_id: uuid.UUID, actor: uuid.UUID) -> None:
+    if kind == "category":
+        await RestoreCategory(CategoryRepository(db), AuditWriter(db)).execute(
+            category_id=value_id, slug=None, actor_user_id=actor, request_id=None, ip_hash=None
+        )
+        return
+    restore: RestoreReferenceValue[Material] | RestoreReferenceValue[Colour]
+    if kind == "material":
+        restore = RestoreReferenceValue[Material](
+            MaterialRepository(db), AuditWriter(db), entity_type="Material"
+        )
+    else:
+        restore = RestoreReferenceValue[Colour](
+            ColourRepository(db), AuditWriter(db), entity_type="Colour"
+        )
+    await restore.execute(
+        value_id=value_id, name=None, actor_user_id=actor, request_id=None, ip_hash=None
+    )
+
+
+async def _restore_racer(
+    session_factory: async_sessionmaker[AsyncSession],
+    *,
+    kind: str,
+    value_id: uuid.UUID,
+    actor: uuid.UUID,
+    barrier: asyncio.Barrier,
+) -> BaseException | None:
+    try:
+        async with session_factory() as db, db.begin():
+            await db.execute(select(literal(1)))
+            await _hold(barrier)
+            await _restore(kind, db, value_id, actor)
+    except Exception as exc:
+        return exc
+    return None
+
+
+@pytest.mark.integration
+@pytest.mark.concurrency
+@pytest.mark.parametrize("kind", ["category", *_VALUE_KINDS])
+async def test_two_racing_restores_restore_once(db_engine: AsyncEngine, kind: str) -> None:
+    """ADR-054: the row lock makes the loser see the restored row and refuse it."""
+    session_factory = async_sessionmaker(db_engine, expire_on_commit=False)
+    actor = await _admin(session_factory)
+    value_id = await _seed_archived(session_factory, kind, actor)
+
+    barrier = asyncio.Barrier(2)
+    results = await asyncio.gather(
+        *(
+            _restore_racer(
+                session_factory, kind=kind, value_id=value_id, actor=actor, barrier=barrier
+            )
+            for _ in range(2)
+        )
+    )
+
+    assert sorted(type(r).__name__ for r in results) == [
+        "NoneType",
+        "ReferenceValueNotArchivedError",
+    ], results
+    async with session_factory() as db:
+        actions = list(
+            await db.scalars(
+                select(AuditLogModel.action).where(AuditLogModel.entity_id == value_id)
+            )
+        )
+    assert sorted(actions) == [f"{kind}.archived", f"{kind}.created", f"{kind}.restored"]

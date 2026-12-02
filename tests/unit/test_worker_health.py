@@ -73,3 +73,17 @@ def test_compose_runs_this_probe_for_the_worker() -> None:
     services: dict[str, Any] = yaml.safe_load(COMPOSE.read_text(encoding="utf-8"))["services"]
     check = services["worker"]["healthcheck"]
     assert check["test"] == ["CMD", "python", "-m", "app.worker_health"]
+
+
+def _seconds(duration: str) -> int:
+    assert duration.endswith("s"), duration
+    return int(duration[:-1])
+
+
+def test_the_heartbeat_outlives_the_compose_probe_interval() -> None:
+    # NV-02: arq's default refresh was hourly, so a frozen worker stayed healthy for up to 1 h.
+    services: dict[str, Any] = yaml.safe_load(COMPOSE.read_text(encoding="utf-8"))["services"]
+    probe_interval = _seconds(services["worker"]["healthcheck"]["interval"])
+    assert worker.WorkerSettings.health_check_interval == worker.HEALTH_CHECK_INTERVAL_SECONDS
+    assert worker.HEALTH_CHECK_INTERVAL_SECONDS <= 60
+    assert probe_interval <= worker.HEALTH_CHECK_INTERVAL_SECONDS

@@ -1,6 +1,6 @@
 import { apiClient } from "@/lib/api/apiClient";
 import { authenticatedRequest } from "@/lib/auth/authenticatedRequest";
-import type { ProductType } from "@/lib/catalog/productTypes";
+import type { ProductPromotionRead, ProductType } from "@/lib/catalog/productTypes";
 
 // #ARCHITECTURE-WISHLIST-API (phase 6D) — backend 2dfb27b
 // engagement/api/wishlist.py (VS-038):
@@ -23,7 +23,11 @@ export interface WishlistItemDTO {
   name: string;
   slug?: string | null;
   type?: ProductType | null;
+  // CC-02: what the shop charges now (the promotional price while `promotion`
+  // is set), plus the product's own list price, as product reads give them.
   price_cents?: number | null;
+  list_price_cents?: number | null;
+  promotion?: ProductPromotionRead | null;
   currency?: string | null;
 }
 

@@ -27,6 +27,12 @@ export interface ReferenceDataManagerProps {
   // Optional: a caller with no such concept simply omits it, and this
   // row-level action never renders (archive-only behavior, unchanged).
   onToggleActive?: (id: string, nextIsActive: boolean) => void;
+  // NEW-01: restore an archived row (it comes back disabled). Resolves true
+  // when the dialog may close; false keeps it open showing `restoreError`.
+  onRestore?: (id: string, rename?: string) => Promise<boolean>;
+  onRestoreCancel?: () => void;
+  isRestoring?: boolean;
+  restoreError?: string;
   isLoading?: boolean;
   isSaving?: boolean;
   isArchiving?: boolean;
@@ -81,11 +87,17 @@ export function ReferenceDataManager({
   isArchiving = false,
   isTogglingActive = false,
   fieldErrors,
+  onRestore,
+  onRestoreCancel,
+  isRestoring = false,
+  restoreError,
 }: ReferenceDataManagerProps) {
   const [formMode, setFormMode] = useState<FormMode>({ kind: "closed" });
   const [draftName, setDraftName] = useState("");
   const [draftSwatchValue, setDraftSwatchValue] = useState("");
   const [archiveTargetId, setArchiveTargetId] = useState<string | null>(null);
+  const [restoreTargetId, setRestoreTargetId] = useState<string | null>(null);
+  const [restoreRename, setRestoreRename] = useState("");
   const [activeTab, setActiveTab] = useState<ReferenceDataLifecycleTab>("active");
   const tabIdBase = useId();
   const tabRefs = useRef<Record<ReferenceDataLifecycleTab, HTMLButtonElement | null>>({
@@ -98,6 +110,10 @@ export function ReferenceDataManager({
   for (const entry of entries) counts[lifecycleTabOf(entry)] += 1;
   const visibleEntries = lifecycle ? entries.filter((entry) => lifecycleTabOf(entry) === activeTab) : entries;
   const archiveTarget = entries.find((entry) => entry.id === archiveTargetId);
+  const restoreTarget = entries.find((entry) => entry.id === restoreTargetId);
+  const renameLabel = config.hasSwatchField
+    ? `New ${(config.swatchFieldLabel ?? "value").toLowerCase()} (optional)`
+    : "New name (optional)";
 
   // WAI-ARIA tabs: arrow keys, Home and End move between tabs (and select).
   function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
@@ -120,6 +136,24 @@ export function ReferenceDataManager({
   function confirmArchive() {
     if (!archiveTargetId) return;
     void Promise.resolve(onArchive(archiveTargetId)).finally(() => setArchiveTargetId(null));
+  }
+
+  function openRestore(id: string) {
+    setRestoreRename("");
+    setRestoreTargetId(id);
+  }
+
+  function cancelRestore() {
+    setRestoreTargetId(null);
+    onRestoreCancel?.();
+  }
+
+  function confirmRestore() {
+    if (!restoreTargetId || !onRestore) return;
+    const rename = restoreRename.trim() || undefined;
+    void onRestore(restoreTargetId, rename).then((done) => {
+      if (done) setRestoreTargetId(null);
+    });
   }
 
   function openCreate() {
@@ -265,7 +299,21 @@ export function ReferenceDataManager({
                   {entry.isArchived && <StatusBadge label="Archived" tone="neutral" />}
                   {!entry.isArchived && entry.isActive === false && <StatusBadge label="Disabled" tone="warning" />}
                 </div>
-                {lifecycle && entry.isArchived ? null : (
+                {entry.isArchived && onRestore ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="min-h-11"
+                      disabled={isRestoring}
+                      onClick={() => openRestore(entry.id)}
+                      aria-label={`Restore ${entry.name}`}
+                    >
+                      Restore
+                    </Button>
+                  </div>
+                ) : lifecycle && entry.isArchived ? null : (
                   <div className="flex flex-wrap items-center gap-2">
                     <Button
                       type="button"
@@ -318,7 +366,7 @@ export function ReferenceDataManager({
         }
         description={
           lifecycle
-            ? "Archiving is permanent in this version of the admin."
+            ? "You can restore it later from the Archived tab."
             : `This ${config.entityLabelSingular.toLowerCase()} will be archived. It stays visible here but is excluded from public use.`
         }
         details={
@@ -336,6 +384,27 @@ export function ReferenceDataManager({
         onConfirm={confirmArchive}
         onCancel={() => setArchiveTargetId(null)}
       />
+
+      {onRestore && (
+        <ConfirmDialog
+          open={restoreTargetId !== null}
+          title={restoreTarget ? `Restore “${restoreTarget.name}”?` : `Restore ${config.entityLabelSingular}`}
+          description={`It comes back disabled: hidden from the storefront until you enable it.`}
+          details={
+            <TextField
+              label={renameLabel}
+              value={restoreRename}
+              onChange={(event) => setRestoreRename(event.target.value)}
+              error={restoreError}
+              hint={`Only needed if another ${config.entityLabelSingular.toLowerCase()} now uses the old one.`}
+            />
+          }
+          confirmLabel="Restore"
+          isConfirming={isRestoring}
+          onConfirm={confirmRestore}
+          onCancel={cancelRestore}
+        />
+      )}
     </section>
   );
 }

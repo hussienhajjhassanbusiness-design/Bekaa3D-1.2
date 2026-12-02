@@ -63,6 +63,8 @@ _DETAIL_LIMIT = rate_limiter(
     window_seconds=PUBLIC_RATE_WINDOW_SECONDS,
 )
 
+_PRICE_FILTER = "Compared with each item's `price`: the promotional price while one applies."
+
 _LIST_RESPONSES: dict[int | str, dict[str, Any]] = {
     422: {"description": "VALIDATION_ERROR: bad filter, search term, sort, limit or cursor."},
     429: {"description": "RATE_LIMITED."},
@@ -125,23 +127,28 @@ async def list_products(
     category_id: UUID | None = Query(default=None),
     material_id: UUID | None = Query(default=None),
     colour_id: UUID | None = Query(default=None),
-    price_min_cents: int | None = Query(default=None, ge=0, le=PG_BIGINT_MAX),
-    price_max_cents: int | None = Query(default=None, ge=0, le=PG_BIGINT_MAX),
+    price_min_cents: int | None = Query(
+        default=None, ge=0, le=PG_BIGINT_MAX, description=_PRICE_FILTER
+    ),
+    price_max_cents: int | None = Query(
+        default=None, ge=0, le=PG_BIGINT_MAX, description=_PRICE_FILTER
+    ),
     min_rating: Decimal | None = Query(default=None, ge=0, le=float(MAX_RATING)),
     featured: bool | None = Query(default=None),
     q: str | None = Query(
         default=None, description="Search names and descriptions; blank means no search."
     ),
     sort: StorefrontSort | None = Query(
-        default=None, description="`-created_at` by default; `-relevance` by default with `q`."
+        default=None,
+        description="`-created_at` by default; `-relevance` by default with `q`. `price` and "
+        "`-price` order by each item's `price`, the promotional price while one applies.",
     ),
     cursor: str | None = Query(default=None, description="Opaque cursor from a previous page."),
     limit: int = Query(default=DEFAULT_PAGE_SIZE, ge=1, le=MAX_PAGE_SIZE),
     promotion_id: UUID | None = Query(
         default=None,
         description="Only the products an active promotion covers (the homepage campaign's "
-        "link). An unknown, inactive, scheduled or ended promotion lists nothing. Price "
-        "filters and the price sort use the list price.",
+        "link). An unknown, inactive, scheduled or ended promotion lists nothing.",
     ),
     session: AsyncSession = Depends(get_session),
 ) -> ProductPage:
@@ -168,7 +175,7 @@ async def list_products(
         promotion=coverage,
     )
     order = _validated(resolve_sort, sort, term)
-    query = StorefrontProductQuery(session)
+    query = StorefrontProductQuery(session, promotions)
     mode: SearchMode | None = None
     after = None
     if term is None:

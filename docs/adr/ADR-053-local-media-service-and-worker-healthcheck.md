@@ -21,6 +21,7 @@ The worker's healthcheck ran `arq app.worker.WorkerSettings --check`. That impor
    - Directory listing is on. That is accepted for a loopback-only view of public files.
    - Production serves `/media` from nginx (VS-020), never from this service.
 2. **An import-light worker probe.** `python -m app.worker_health` runs arq's own heartbeat check (`async_check_health`) against `REDIS_URL` and the default queue, the same ones `WorkerSettings` uses. It imports only `arq` and the standard library and answers in about a second. Unit tests pin both the import list and the Redis parity.
+3. **The heartbeat refreshes every 60 s** (amendment 2026-12-02, NV-02). arq's default `health_check_interval` is 3600 s, so a frozen worker stayed "healthy" for up to an hour. `WorkerSettings.health_check_interval = 60`; the key expires 61 s after the last refresh, and the compose probe (every 30 s, 3 retries) then marks the worker unhealthy within about 2.5 minutes. A unit test keeps the compose `interval` at or below the heartbeat interval.
 
 ## Consequences
 

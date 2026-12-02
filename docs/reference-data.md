@@ -69,7 +69,8 @@ deleted_at IS NULL  AND NOT is_active    -> disabled  retained, admin-visible,
                                                       hidden publicly, and
                                                       reactivatable via PATCH
 deleted_at IS NOT NULL                   -> archived  admin-readable, publicly
-                                                      invisible, terminal in V1
+                                                      invisible, restorable to
+                                                      disabled (ADR-054)
 ```
 
 Keeping "disabled" distinct from "archived" is what lets an administrator take a
@@ -80,8 +81,16 @@ transaction, so a row can never sit in the contradictory "archived but still
 flagged active" state. The `ck_<table>_archived_not_active` CHECK enforces that
 in the database as well.
 
-**There is no restore endpoint in V1.** Archiving is therefore terminal for the
-ordinary admin surface, and an archived row is not editable through `PATCH` — it
+**Restore (amended 2026-12-02, [ADR-054](adr/ADR-054-restore-archived-reference-values.md)).**
+VS-010 made archiving terminal. `POST /api/v1/admin/{categories,materials,colours}/{id}/restore`
+now brings an archived row back **disabled** (`deleted_at = NULL`, `is_active = false`); the
+administrator enables it with `PATCH {is_active: true}`. If a live row took the slug (or, for
+materials and colours, the name) since the archive, restore answers `409 SLUG_CONFLICT`, and the
+optional body `{"slug": "..."}` (categories) or `{"name": "..."}` (materials, colours) restores it
+under a new one. Restoring a row that is not archived answers `409 INVALID_STATE_TRANSITION`.
+Restore locks the row first, like every other mutation, and is audited as `<type>.restored`.
+
+An archived row is still not editable through `PATCH` — it
 answers `409 INVALID_STATE_TRANSITION`. That is the catalogue's existing generic
 state-machine code rather than a new one; "requested state-machine transition is
 illegal" already describes the situation, and the error catalogue is a contract
@@ -244,9 +253,9 @@ a committed mutation without its audit row is impossible, and a failed mutation
 leaves no audit row behind.
 
 ```
-category.created   category.updated   category.archived
-material.created   material.updated   material.archived
-colour.created     colour.updated     colour.archived
+category.created   category.updated   category.archived   category.restored
+material.created   material.updated   material.archived   material.restored
+colour.created     colour.updated     colour.archived     colour.restored
 ```
 
 `before_data`/`after_data` carry the whole row (`name`, `is_active`,

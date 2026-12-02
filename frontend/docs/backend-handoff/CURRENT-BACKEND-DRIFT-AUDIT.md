@@ -1,6 +1,6 @@
 # Current Backend Contract Drift Audit
 
-**Date:** 2026-11-09
+**Date:** 2026-11-09. **Status update 2026-12-02:** §6 and §9 now say what is built today; the rest is the 2026-11-09 record.
 **Scope:** compare the frontend's stored backend handoff against the real backend as it is today. Audit only: no `src/` change and no new frontend behaviour.
 
 **Inputs compared**
@@ -118,20 +118,15 @@ Login, logout, refresh, verify-email, password-reset confirm, MFA (setup, confir
 
 ## 6. Routes and capabilities still not built
 
-From `docs/vertical-slice-plan.md` ("Not started") and confirmed absent from B and C:
+Updated 2026-12-02. Reviews (VS-036), review moderation (VS-037), business analytics (VS-043), data export (VS-044) and account deletion (VS-045), listed here on 2026-11-09, are all built and have frontend pages (PRs #73, #74). What is left:
 
-| Capability | Slice | Evidence |
+| Capability | Slice | Status |
 |---|---|---|
-| Reviews, Verified Purchase badge | VS-036 | no review path in OpenAPI; runtime `GET /products/x/reviews` → 404 |
-| Review moderation | VS-037 | no path |
-| Business analytics dashboard (beyond the wishlist and BYI funnel endpoints) | VS-043 | only `/admin/analytics/wishlist` and `/admin/analytics/custom-requests/funnel` exist |
-| Customer data export | VS-044 | no path |
-| Account deletion / anonymisation | VS-045 | no path |
-| **Live online payment provider** | **VS-032** | `PaymentProvider` enum = `mock`, `cash` only; `.env.example` `PAYMENT_PROVIDER=mock`; Whish vars present but empty. **Online checkout runs against the mock provider only** |
-| Staging deploy, production email, backups, launch | VS-020, VS-021, VS-047, VS-048 | ops slices |
-| `/media` served by the backend | VS-020 | unchanged from the old handoff (B4 workaround still needed locally) |
+| Live online payment gateway (Whish or a card gateway) | VS-032 | **Deferred** by ADR-049. V1 runs the `manual` provider (VS-050): the administrator arranges payment with the customer and confirms it by hand. `mock` is refused in production |
+| Staging deploy, production email, backups, launch | VS-020, VS-021, VS-047, VS-048 | server phase, paused until a server is available |
+| `/media` in production | VS-020 | nginx. Locally the compose `media` service serves it on `127.0.0.1:8001` (ADR-053), so the B4 workaround is gone |
 
-The payment **return URL / polling contract** (old Q3) is still not a dedicated route. `CheckoutPaymentRead` carries `redirect_url` (nullable) and `status: string`, and the customer reads payment state from `GET /me/orders/{id}` (`payment`, `payment_due`, `can_retry_payment`, `hold_expires_at`). There is no `GET /payments/{id}` customer route. The real provider's return parameters stay undefined until VS-032.
+The payment **return URL / polling contract** (old Q3) is still not a dedicated route. `CheckoutPaymentRead` carries `redirect_url` (nullable) and `status: string`, and the customer reads payment state from `GET /me/orders/{id}` (`payment`, `payment_due`, `can_retry_payment`, `hold_expires_at`). There is no `GET /payments/{id}` customer route. The real provider's return parameters stay undefined until VS-032; the manual provider needs none (`next_step: await_admin_contact`).
 
 ## 7. Removed concepts still removed
 
@@ -202,7 +197,7 @@ Old class from `FRONTEND-BACKEND-RECONCILIATION.md` §2. New class follows the s
 **Beyond FVS-032 (not in the old reconciliation's scope), backend status now:**
 
 - **Built:** FVS-033 to FVS-036 (offers, VS-039/040/041), FVS-039 (wishlist, VS-038), FVS-040 (BYI pipeline and funnel, VS-035), FVS-042 (audit log viewer, VS-012, which was already built in A).
-- **Not built:** FVS-037/038 (reviews, VS-036/037), FVS-041 (analytics, VS-043; only partial endpoints), FVS-043 (export, VS-044), FVS-044 (deletion, VS-045).
+- **Built since (2026-12-02):** FVS-037/038 (reviews, VS-036/037), FVS-041 (analytics, VS-043), FVS-043 (export, VS-044), FVS-044 (deletion, VS-045), all with frontend pages (PRs #73, #74).
 
 **Old count (32 slices):** A 14 · B 1 · C 10 · D 5 · E 2.
 **New count (same 32):** **A 23 · B 4 (FVS-002, 004, 026, 027) · C 0 · D 5 · E 0.**
@@ -226,7 +221,7 @@ After that: admin operations (FVS-030, 028, 032), then guest forms (FVS-016, 015
 
 - **No frontend source changed:** this audit adds one file, `docs/backend-handoff/CURRENT-BACKEND-DRIFT-AUDIT.md`. `git status` before the commit showed only that file.
 - **Every drift is backed by evidence:** D1–D8 come from schema-level comparison of A against C (and B = C). D1–D4 and D6 were also confirmed by runtime probes. New routes come from the operation-set difference and match "Done" rows in the backend `vertical-slice-plan.md`.
-- **No provisional feature is called built:** the live payment provider (VS-032), reviews, analytics, export and deletion are listed as not built, with evidence. Online checkout is described as **mock-provider only**.
+- **No provisional feature is called built:** on 2026-11-09 the live payment provider (VS-032), reviews, analytics, export and deletion were not built. Reviews, analytics, export and deletion have been built since; VS-032 is deferred and the manual provider replaced the mock for V1 (§6).
 - **Probes were non-destructive:** unauthenticated `GET`s, plus two `POST`s that the server rejected at validation (`422`) before any side effect.
 
 ---

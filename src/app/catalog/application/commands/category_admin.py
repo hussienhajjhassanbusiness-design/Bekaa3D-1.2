@@ -11,6 +11,7 @@ from app.catalog.domain.entities import Category
 from app.catalog.domain.exceptions import (
     ArchivedValueNotMutableError,
     ReferenceValueInUseError,
+    ReferenceValueNotArchivedError,
     ReferenceValueNotFoundError,
 )
 from app.catalog.domain.slug import normalise_slug
@@ -97,10 +98,8 @@ class UpdateCategory:
         if category is None:
             raise ReferenceValueNotFoundError(ENTITY_TYPE, category_id)
         if category.is_archived:
-            # Archiving is terminal in V1 - there is no restore endpoint - so an
-            # archived row is not editable through the ordinary PATCH. With the
-            # lock held, a PATCH that lost the race to an archive sees the
-            # committed archived state here and is correctly refused.
+            # An archived row comes back only through restore (ADR-054), never PATCH; with
+            # the lock held, a PATCH that lost the race to an archive is refused here.
             raise ArchivedValueNotMutableError(ENTITY_TYPE, category_id)
 
         before = category.audit_snapshot()
@@ -159,6 +158,48 @@ class ArchiveCategory:
         await self._audit.record(
             actor_user_id=actor_user_id,
             action="category.archived",
+            entity_type=ENTITY_TYPE,
+            entity_id=category.id,
+            before_data=before,
+            after_data=category.audit_snapshot(),
+            request_id=request_id,
+            ip_hash=ip_hash,
+        )
+        return category
+
+
+class RestoreCategory:
+    """ADR-054: archived -> disabled, optionally under a new slug when a live category took
+    the old one. The live-slug index decides conflicts (`SlugConflictError`)."""
+
+    def __init__(self, categories: CategoryStore, audit: AuditWriter) -> None:
+        self._categories = categories
+        self._audit = audit
+
+    async def execute(
+        self,
+        *,
+        category_id: UUID,
+        slug: str | None,
+        actor_user_id: UUID,
+        request_id: str | None,
+        ip_hash: str | None,
+    ) -> Category:
+        category = await self._categories.get_by_id_for_update(category_id)
+        if category is None:
+            raise ReferenceValueNotFoundError(ENTITY_TYPE, category_id)
+        if not category.is_archived:
+            raise ReferenceValueNotArchivedError(ENTITY_TYPE, category_id)
+
+        before = category.audit_snapshot()
+        at = datetime.now(UTC)
+        category.restore(at)
+        if slug is not None:
+            category.apply_update(name=None, slug=normalise_slug(slug), is_active=None, at=at)
+        await self._categories.save(category)
+        await self._audit.record(
+            actor_user_id=actor_user_id,
+            action="category.restored",
             entity_type=ENTITY_TYPE,
             entity_id=category.id,
             before_data=before,

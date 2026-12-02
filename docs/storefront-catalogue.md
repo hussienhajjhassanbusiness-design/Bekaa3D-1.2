@@ -33,11 +33,11 @@ be on a live product (VS-013 in-use guard).
 | --- | --- |
 | `type` | `physical` or `stl` (F-004, F-005); omitted lists both |
 | `category_id`, `material_id`, `colour_id` | exact match. STL products have no material or colour, so those facets only return physical ones |
-| `price_min_cents`, `price_max_cents` | inclusive, integer cents, 0 to 2⁶³−1; min > max is a 422 |
+| `price_min_cents`, `price_max_cents` | inclusive, integer cents, 0 to 2⁶³−1; min > max is a 422. Compared with each item's `price`, the promotional price while a promotion applies ([promotions](promotions.md), CC-01) |
 | `min_rating` | decimal 0 to 5 with at most 2 decimal places (the column's precision), `average_rating >= min_rating` |
 | `featured` | `true` only featured, `false` only non-featured |
 | `q` | search names and descriptions (see [Search](#search)); trimmed, blank means no search, at most 200 characters |
-| `sort` | `-created_at` (default), `price`, `-price`, `-average_rating`; with `q`, also `-relevance` (the default then); anything else is a 422 |
+| `sort` | `-created_at` (default), `price`, `-price`, `-average_rating`; with `q`, also `-relevance` (the default then); anything else is a 422. `price` sorts by the promotional price too |
 | `cursor`, `limit` | opaque cursor from `next_cursor`; `limit` 1 to 100, default 20 |
 
 Facets combine with AND, and with `q`. Unknown query parameters are ignored
@@ -59,9 +59,14 @@ already-existing product repeat or vanish. A new product shows up on later
 pages only if it sorts after the cursor
 (`tests/concurrency/test_storefront_cursor_under_inserts.py`).
 **Limit (accepted):** if a product's own sort key changes while someone is
-browsing (an administrator edits its price, or a review moves its rating), it
+browsing (an administrator edits its price, a promotion starts or ends, or a review moves its rating), it
 can cross the cursor and be seen twice or not at all. Avoiding that would need
 snapshot reads across requests, which keyset cursors don't give.
+
+**Cost (accepted):** while a promotion is active, the price filters and sorts compare an
+expression (`LEAST(...)`), which the browse indexes can't serve, so those pages scan the listed
+products. That's fine at the V1 catalogue size. With no active promotion they use the indexes as
+before (`tests/integration/catalog/test_storefront_scale.py`).
 
 ## Search
 

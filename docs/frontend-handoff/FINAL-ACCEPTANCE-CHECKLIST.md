@@ -43,12 +43,12 @@
 | ID | Item | Owner | Blocks submission? |
 |---|---|---|---|
 | NV-03 | Full backend suite after the merge | Backend | **Yes** |
-| FE-01 | Manual provider `next_step` copy | Frontend | Yes, if online checkout is demonstrated with `PAYMENT_PROVIDER=manual` |
-| BUG-01 | $0 promotional price vs `zero_total` refusal | Backend + product owner | No, if 100 % and over-price fixed promotions are avoided in the demo; document it |
-| FE-02, FE-03, FE-04 | Reviews, moderation, account deletion UI | Frontend | Depends on the submission scope (backend Done) |
+| FE-01 | Manual provider `next_step` copy | Frontend | Done (PR #73) |
+| BUG-01 | $0 promotional price vs `zero_total` refusal | Backend + product owner | Fixed (PR #71, ADR-051 d3–d4) |
+| FE-02, FE-03, FE-04 | Reviews, moderation, account deletion UI | Frontend | Done (PRs #73, #74) |
 | CFG-01 – CFG-06 | Production configuration | Ops | Only for a production launch, not a local demo |
 | NV-01 | Refund void after reissue | Backend + product owner | No |
-| CC-01, CC-02 | Promotion-aware price filter, sort and wishlist | Backend | No (documented limitation) |
+| CC-01, CC-02 | Promotion-aware price filter, sort and wishlist | Backend + frontend | Done (handoff follow-ups PR) |
 
 ## F. Sign-off
 

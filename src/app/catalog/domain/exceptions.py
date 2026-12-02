@@ -56,17 +56,20 @@ class InvalidSlugError(CatalogDomainError):
 
 
 class ArchivedValueNotMutableError(CatalogDomainError):
-    """An archived row cannot be changed through the ordinary update endpoint.
-
-    VS-010 ships no restore operation, so archiving is terminal for the normal
-    admin surface. The route maps this to the catalogue's existing
-    `409 INVALID_STATE_TRANSITION` rather than a new code: "requested
-    state-machine transition is illegal" already describes it exactly, and the
-    error catalogue is a contract rather than a place to add synonyms.
-    """
+    """An archived row is changed only by restore (ADR-054), never by update or archive.
+    Mapped to the existing `409 INVALID_STATE_TRANSITION`, not a new code."""
 
     def __init__(self, entity_type: str, entity_id: object) -> None:
         super().__init__(f"{entity_type} {entity_id!r} is archived and cannot be modified.")
+        self.entity_type = entity_type
+        self.entity_id = entity_id
+
+
+class ReferenceValueNotArchivedError(CatalogDomainError):
+    """Only an archived value can be restored (ADR-054); the route answers 409."""
+
+    def __init__(self, entity_type: str, entity_id: object) -> None:
+        super().__init__(f"{entity_type} {entity_id!r} is not archived.")
         self.entity_type = entity_type
         self.entity_id = entity_id
 

@@ -3,9 +3,8 @@
 // The single registry every /account/* page's nav link comes from.
 // Future account slices (Orders, Offers, Wishlist, Reviews, Addresses)
 // add themselves here as their own routes land — never as a
-// disabled/dead placeholder ahead of time. There is no "Downloads" or
-// "Library" slice: ADR-019 removed STL entitlements/downloads
-// permanently. AccountLayout renders exactly this list; it has no
+// disabled/dead placeholder ahead of time. "My STL files" (FE-07) lists
+// ownership only: ADR-019 removed STL downloads permanently. AccountLayout renders exactly this list; it has no
 // second, hand-maintained copy.
 import type { IconName } from "@/components/ui/Icon";
 
@@ -21,6 +20,7 @@ export const ACCOUNT_NAV_ITEMS: readonly AccountNavItem[] = [
   { label: "Orders", href: "/account/orders", icon: "shopping-bag" },
   { label: "Offers", href: "/account/offers", icon: "sell" },
   { label: "Wishlist", href: "/account/wishlist", icon: "favorite" },
+  { label: "My STL files", href: "/account/stl-files", icon: "deployed-code" },
   { label: "Reviews", href: "/account/reviews", icon: "star" },
   { label: "Addresses", href: "/account/addresses", icon: "location-on" },
   { label: "Notifications", href: "/account/notifications", icon: "notifications" },

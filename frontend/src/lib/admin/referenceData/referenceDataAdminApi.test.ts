@@ -87,3 +87,19 @@ describe("referenceDataAdminApi.archive", () => {
     expect(apiClient.del).toHaveBeenCalledWith("/api/v1/admin/colours/co1", { csrf: true });
   });
 });
+
+describe("referenceDataAdminApi.restore", () => {
+  it("POSTs an empty body with CSRF when nothing is renamed", async () => {
+    vi.mocked(apiClient.post).mockResolvedValue({});
+    await referenceDataAdminApi.restore("categories", "c 1");
+    expect(apiClient.post).toHaveBeenCalledWith("/api/v1/admin/categories/c%201/restore", {}, { csrf: true });
+  });
+
+  it("sends the rename as slug for categories and as name for materials/colours", async () => {
+    vi.mocked(apiClient.post).mockResolvedValue({});
+    await referenceDataAdminApi.restore("categories", "c1", "toys-2");
+    await referenceDataAdminApi.restore("colours", "co1", "Red (old)");
+    expect(apiClient.post).toHaveBeenCalledWith("/api/v1/admin/categories/c1/restore", { slug: "toys-2" }, { csrf: true });
+    expect(apiClient.post).toHaveBeenCalledWith("/api/v1/admin/colours/co1/restore", { name: "Red (old)" }, { csrf: true });
+  });
+});

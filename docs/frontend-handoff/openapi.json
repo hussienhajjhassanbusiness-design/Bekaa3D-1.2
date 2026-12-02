@@ -4301,6 +4301,27 @@
         "title": "CategoryRead",
         "type": "object"
       },
+      "CategoryRestore": {
+        "additionalProperties": false,
+        "description": "ADR-054: an optional new slug, for when a live category took the archived one's.",
+        "properties": {
+          "slug": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slug"
+          }
+        },
+        "title": "CategoryRestore",
+        "type": "object"
+      },
       "CategorySummary": {
         "properties": {
           "id": {
@@ -11967,6 +11988,27 @@
         "title": "ValidationError",
         "type": "object"
       },
+      "ValueRestore": {
+        "additionalProperties": false,
+        "description": "ADR-054: an optional new name, for when a live value took the archived one's.",
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "title": "ValueRestore",
+        "type": "object"
+      },
       "VerifyEmailRequest": {
         "additionalProperties": false,
         "properties": {
@@ -12068,6 +12110,18 @@
             ],
             "title": "Currency"
           },
+          "list_price_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The product's own price; above `price_cents` on promotion.",
+            "title": "List Price Cents"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -12081,12 +12135,23 @@
                 "type": "null"
               }
             ],
+            "description": "What the shop charges now: the promotional price while `promotion` is set, else the list price (the product's own `price`).",
             "title": "Price Cents"
           },
           "product_id": {
             "format": "uuid",
             "title": "Product Id",
             "type": "string"
+          },
+          "promotion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProductPromotionRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "slug": {
             "anyOf": [
@@ -14431,6 +14496,144 @@
         ]
       }
     },
+    "/api/v1/admin/categories/{category_id}/restore": {
+      "post": {
+        "description": "Brings an archived value back **disabled** (`is_active = false`, ADR-054); enable it with PATCH. Audited as `<type>.restored`.",
+        "operationId": "admin_restore_category_api_v1_admin_categories__category_id__restore_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "category_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Category Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/CategoryRestore"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "MALFORMED_REQUEST: the body is not valid JSON."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No session, or MFA not completed."
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "CSRF_INVALID, or a role/verification requirement unmet."
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unknown id, or caller is not an administrator."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "INVALID_STATE_TRANSITION (not archived), or SLUG_CONFLICT (a live category took the slug; send a new `slug`)."
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "INTERNAL_ERROR: unexpected fault; details are logged, never returned."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "SERVICE_UNAVAILABLE: the database or Redis is unreachable; retry later."
+          }
+        },
+        "security": [
+          {
+            "csrfToken": [],
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Restore an archived category",
+        "tags": [
+          "admin",
+          "admin"
+        ]
+      }
+    },
     "/api/v1/admin/chargebacks/{chargeback_id}": {
       "get": {
         "operationId": "get_chargeback_api_v1_admin_chargebacks__chargeback_id__get",
@@ -15075,6 +15278,144 @@
           }
         ],
         "summary": "Update a colour",
+        "tags": [
+          "admin",
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/colours/{colour_id}/restore": {
+      "post": {
+        "description": "Brings an archived value back **disabled** (`is_active = false`, ADR-054); enable it with PATCH. Audited as `<type>.restored`.",
+        "operationId": "admin_restore_colour_api_v1_admin_colours__colour_id__restore_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "colour_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Colour Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ValueRestore"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ColourDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "MALFORMED_REQUEST: the body is not valid JSON."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No session, or MFA not completed."
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "CSRF_INVALID, or a role/verification requirement unmet."
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unknown id, or caller is not an administrator."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "INVALID_STATE_TRANSITION (not archived), or SLUG_CONFLICT (a live value took the name; send a new `name`)."
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "INTERNAL_ERROR: unexpected fault; details are logged, never returned."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "SERVICE_UNAVAILABLE: the database or Redis is unreachable; retry later."
+          }
+        },
+        "security": [
+          {
+            "csrfToken": [],
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Restore an archived colour",
         "tags": [
           "admin",
           "admin"
@@ -16753,6 +17094,144 @@
           }
         ],
         "summary": "Update a material",
+        "tags": [
+          "admin",
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/materials/{material_id}/restore": {
+      "post": {
+        "description": "Brings an archived value back **disabled** (`is_active = false`, ADR-054); enable it with PATCH. Audited as `<type>.restored`.",
+        "operationId": "admin_restore_material_api_v1_admin_materials__material_id__restore_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "material_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Material Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ValueRestore"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaterialDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "MALFORMED_REQUEST: the body is not valid JSON."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No session, or MFA not completed."
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "CSRF_INVALID, or a role/verification requirement unmet."
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unknown id, or caller is not an administrator."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "INVALID_STATE_TRANSITION (not archived), or SLUG_CONFLICT (a live value took the name; send a new `name`)."
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "INTERNAL_ERROR: unexpected fault; details are logged, never returned."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "SERVICE_UNAVAILABLE: the database or Redis is unreachable; retry later."
+          }
+        },
+        "security": [
+          {
+            "csrfToken": [],
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Restore an archived material",
         "tags": [
           "admin",
           "admin"
@@ -29256,6 +29735,7 @@
             }
           },
           {
+            "description": "Compared with each item's `price`: the promotional price while one applies.",
             "in": "query",
             "name": "price_min_cents",
             "required": false,
@@ -29270,10 +29750,12 @@
                   "type": "null"
                 }
               ],
+              "description": "Compared with each item's `price`: the promotional price while one applies.",
               "title": "Price Min Cents"
             }
           },
           {
+            "description": "Compared with each item's `price`: the promotional price while one applies.",
             "in": "query",
             "name": "price_max_cents",
             "required": false,
@@ -29288,6 +29770,7 @@
                   "type": "null"
                 }
               ],
+              "description": "Compared with each item's `price`: the promotional price while one applies.",
               "title": "Price Max Cents"
             }
           },
@@ -29348,7 +29831,7 @@
             }
           },
           {
-            "description": "`-created_at` by default; `-relevance` by default with `q`.",
+            "description": "`-created_at` by default; `-relevance` by default with `q`. `price` and `-price` order by each item's `price`, the promotional price while one applies.",
             "in": "query",
             "name": "sort",
             "required": false,
@@ -29368,7 +29851,7 @@
                   "type": "null"
                 }
               ],
-              "description": "`-created_at` by default; `-relevance` by default with `q`.",
+              "description": "`-created_at` by default; `-relevance` by default with `q`. `price` and `-price` order by each item's `price`, the promotional price while one applies.",
               "title": "Sort"
             }
           },
@@ -29403,7 +29886,7 @@
             }
           },
           {
-            "description": "Only the products an active promotion covers (the homepage campaign's link). An unknown, inactive, scheduled or ended promotion lists nothing. Price filters and the price sort use the list price.",
+            "description": "Only the products an active promotion covers (the homepage campaign's link). An unknown, inactive, scheduled or ended promotion lists nothing.",
             "in": "query",
             "name": "promotion_id",
             "required": false,
@@ -29417,7 +29900,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Only the products an active promotion covers (the homepage campaign's link). An unknown, inactive, scheduled or ended promotion lists nothing. Price filters and the price sort use the list price.",
+              "description": "Only the products an active promotion covers (the homepage campaign's link). An unknown, inactive, scheduled or ended promotion lists nothing.",
               "title": "Promotion Id"
             }
           }

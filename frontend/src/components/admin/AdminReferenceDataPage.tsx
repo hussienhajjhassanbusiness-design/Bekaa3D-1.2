@@ -9,6 +9,7 @@ import {
   useReferenceDataList,
   useReferenceDataUpdate,
   useReferenceDataArchive,
+  useReferenceDataRestore,
 } from "@/lib/admin/referenceData/useReferenceData";
 import { describeReferenceDataError, toCreateInput } from "@/lib/admin/referenceData/referenceDataAdapter";
 import type { ReferenceDataResource } from "@/lib/admin/referenceData/referenceDataAdminTypes";
@@ -28,6 +29,9 @@ export function AdminReferenceDataPage({ resource, config }: AdminReferenceDataP
   const createMutation = useReferenceDataCreate(resource);
   const updateMutation = useReferenceDataUpdate(resource);
   const archiveMutation = useReferenceDataArchive(resource);
+  const restoreMutation = useReferenceDataRestore(resource);
+  // A taken slug/name on restore is shown on the dialog's rename field.
+  const [restoreError, setRestoreError] = useState<string | undefined>(undefined);
 
   const [fieldErrors, setFieldErrors] = useState<ReferenceDataFieldErrors | undefined>(undefined);
   const [bannerMessage, setBannerMessage] = useState<string | null>(null);
@@ -80,6 +84,28 @@ export function AdminReferenceDataPage({ resource, config }: AdminReferenceDataP
     }
   }
 
+  // Resolves true when the dialog may close: restored, or refused for a reason
+  // the banner reports. A taken slug/name keeps it open for a new one.
+  async function handleRestore(id: string, rename?: string): Promise<boolean> {
+    const name = nameOf(id);
+    resetFeedback();
+    setRestoreError(undefined);
+    try {
+      await restoreMutation.mutateAsync({ id, rename });
+      announce(`“${name}” was restored. It's in the Disabled tab: enable it to show it on the storefront.`);
+      return true;
+    } catch (error) {
+      const result = describeReferenceDataError(resource, error);
+      const fieldError = result.fieldErrors && Object.values(result.fieldErrors)[0];
+      if (fieldError) {
+        setRestoreError(fieldError);
+        return false;
+      }
+      setBannerMessage(result.bannerMessage ?? null);
+      return true;
+    }
+  }
+
   async function handleToggleActive(id: string, nextIsActive: boolean) {
     const name = nameOf(id);
     resetFeedback();
@@ -123,6 +149,10 @@ export function AdminReferenceDataPage({ resource, config }: AdminReferenceDataP
         fieldErrors={fieldErrors}
         onSave={(draft, editingId) => void handleSave(draft, editingId)}
         onArchive={(id) => handleArchive(id)}
+        onRestore={(id, rename) => handleRestore(id, rename)}
+        isRestoring={restoreMutation.isPending}
+        restoreError={restoreError}
+        onRestoreCancel={() => setRestoreError(undefined)}
         onToggleActive={(id, nextIsActive) => void handleToggleActive(id, nextIsActive)}
       />
     </>

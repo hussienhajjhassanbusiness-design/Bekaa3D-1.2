@@ -37,6 +37,10 @@ promotional price while a promotion applies. That's intended: the list price mov
 
 ## 3. Summary of findings
 
+Status 2026-12-02: BUG-01, NEW-01, CC-01, CC-02, FE-01 to FE-08, NV-02 and OPT-03 are done
+(PRs #71, #73, #74 and the handoff follow-ups PR); the audit's §3 has a Status column. Open:
+NV-01, NV-03 (closed once the follow-ups PR is green), NV-04, CFG-01 to CFG-06.
+
 | Classification | Count | IDs |
 |---|---|---|
 | CONFIRMED BACKEND BUG | 1 | BUG-01 (P2) |
@@ -55,25 +59,27 @@ promotional price while a promotion applies. That's intended: the list price mov
 | Area | Status | ID |
 |---|---|---|
 | Seasonal promotions | Implemented; limitations below | — |
-| Promotion-aware price filter and sort | Contract change | CC-01 |
-| Wishlist promotional price | Contract change | CC-02 |
-| Zero-price promotional checkout | Bug | BUG-01 |
+| Promotion-aware price filter and sort | Done | CC-01 |
+| Wishlist promotional price | Done | CC-02 |
+| Zero-price promotional checkout | Fixed (percentage ≤ 90, never to 0) | BUG-01 |
 | Promotions pagination | Optional | OPT-01 |
 | Category-based promotions | Optional | OPT-02 |
 | Homepage hero image | Implemented | — |
 | Public media serving | Local: resolved. Production: configuration | RES-01, CFG-02 |
-| Worker health | Resolved; heartbeat interval to verify | RES-02, NV-02 |
-| Manual payment provider | Backend done; frontend copy wrong | FE-01 |
+| Worker health | Resolved; heartbeat every 60 s | RES-02, NV-02 |
+| Manual payment provider | Done on both sides | FE-01 |
 | Product accepted payment methods, cart eligibility | Implemented | — |
 | Admin-initiated offers | Optional (customer-submitted by design) | OPT-04 |
 | Order-number search | Implemented (exact match) | — |
-| Reviews and moderation | Backend done; no frontend UI | FE-02, FE-03 |
-| Analytics | Backend done; no dashboard | FE-06 |
-| Account export and deletion | Backend done; no frontend UI | FE-05, FE-04 |
+| Reviews and moderation | Done on both sides | FE-02, FE-03 |
+| Analytics | Done on both sides | FE-06 |
+| Account export and deletion | Done on both sides | FE-05, FE-04 |
 | Notifications | Implemented | — |
+| My STL files (ownership, no downloads) | Done | FE-07 |
+| Audit log viewer | Done | FE-08 |
 | Production configuration | Email adapter missing; media, payments, captcha, secrets, ops | CFG-01 – CFG-06 |
 | Refund void after reissue | Decision needed | NV-01 |
-| Category archiving | Frontend tabs done; restore not supported (V1 terminal by design) | NEW-01 |
+| Category, material and colour archiving | Done, with restore to disabled (ADR-054) | NEW-01 |
 
 ## 5. Recommended implementation order
 

@@ -39,6 +39,14 @@ export function useReferenceDataUpdate(resource: ReferenceDataResource) {
   });
 }
 
+export function useReferenceDataRestore(resource: ReferenceDataResource) {
+  const invalidate = useInvalidateReferenceData(resource);
+  return useMutation({
+    mutationFn: ({ id, rename }: { id: string; rename?: string }) => referenceDataAdminApi.restore(resource, id, rename),
+    onSuccess: invalidate,
+  });
+}
+
 export function useReferenceDataArchive(resource: ReferenceDataResource) {
   const invalidate = useInvalidateReferenceData(resource);
   return useMutation({

@@ -12,10 +12,9 @@ from uuid import UUID
 #                                               administrators, hidden publicly,
 #                                               and reactivatable via PATCH
 #   deleted_at IS NOT NULL                   -> archived: admin-readable,
-#                                               publicly invisible, terminal in
-#                                               V1 (there is no restore
-#                                               endpoint), and its slug is
-#                                               released for reuse
+#                                               publicly invisible, and its slug
+#                                               is released; `restore` brings it
+#                                               back disabled (ADR-054)
 #
 # Keeping "disabled" distinct from "archived" is what lets an administrator take
 # a category off the storefront temporarily without burning its slug.
@@ -77,6 +76,12 @@ class _ReferenceValue:
         other would be a latent bug waiting for a query that checks only one.
         """
         self.deleted_at = at
+        self.is_active = False
+        self.updated_at = at
+
+    def restore(self, at: datetime) -> None:
+        """Archived -> disabled (ADR-054): enabling it stays an explicit, separate PATCH."""
+        self.deleted_at = None
         self.is_active = False
         self.updated_at = at
 
