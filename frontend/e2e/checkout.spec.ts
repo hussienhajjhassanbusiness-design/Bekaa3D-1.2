@@ -537,7 +537,7 @@ test.describe("Checkout (Phase 5D / FVS-026)", () => {
     await page.getByRole("checkbox", { name: /pay the full amount in cash/ }).check();
     await page.getByRole("button", { name: "Place order" }).click();
 
-    await expect(page.getByText("This order is above the $50.00 limit for cash payment. Please pay online.")).toBeVisible();
+    await expect(page.getByText("This order is above the $50.00 limit for cash payment. You can pay by transfer instead.")).toBeVisible();
     await expect(page.getByRole("button", { name: "Place order" })).toBeEnabled();
     expect(backend.lines).toHaveLength(1);
     await expect(header(page).getByRole("link", { name: "Cart, 4 items" })).toBeVisible();

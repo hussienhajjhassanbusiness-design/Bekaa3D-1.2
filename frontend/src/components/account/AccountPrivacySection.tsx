@@ -17,6 +17,7 @@ import {
 } from "@/lib/account/accountApi";
 import { AUTH_SESSION_QUERY_KEY } from "@/lib/auth/authSession";
 import { createCrossTabSignal } from "@/lib/auth/crossTabSignal";
+import { leaveAfterSignOut } from "@/lib/auth/signOutDestination";
 import { clearUserScopedQueries } from "@/lib/auth/userScopedQueries";
 import { AccountSection } from "./accountUi";
 
@@ -93,6 +94,8 @@ function DeleteAccount() {
     try {
       await accountApi.deleteAccount(password);
       // 204 cleared the auth cookies: the user is signed out everywhere.
+      // Clearing the session wakes the account guard, so tell it to go home.
+      leaveAfterSignOut("/");
       queryClient.setQueryData(AUTH_SESSION_QUERY_KEY, null);
       clearUserScopedQueries(queryClient);
       const signal = createCrossTabSignal();

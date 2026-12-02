@@ -104,7 +104,7 @@ export function CheckoutView() {
   const focusRef = useRef<HTMLHeadingElement>(null);
   const problemRef = useRef<HTMLDivElement>(null);
 
-  const [form, setForm] = useState<CheckoutFormState>(EMPTY_CHECKOUT_FORM);
+  const [chosen, setForm] = useState<CheckoutFormState>(EMPTY_CHECKOUT_FORM);
   const [fieldErrors, setFieldErrors] = useState<CheckoutFieldErrors>({});
   const [validationFailed, setValidationFailed] = useState(false);
   const [acceptedPrices, setAcceptedPrices] = useState<AcceptedPrice[]>([]);
@@ -117,6 +117,12 @@ export function CheckoutView() {
   const pickup = pickupOption(settings);
   const cart = cartQuery.data ?? null;
   const names = { ...submittedNames, ...(cart ? cartNames(cart) : {}) };
+
+  // Transfer is the only choice left when cash isn't: preselect it, once the
+  // settings are known (before that cashOption reads as "not offered").
+  const onlyTransfer = settings !== undefined && cart !== null && !cashOption(cart, settings).eligible;
+  const form: CheckoutFormState =
+    chosen.paymentMethod === null && onlyTransfer ? { ...chosen, paymentMethod: "online" } : chosen;
 
   // Move focus to whatever replaced the form, or to the new problem.
   useEffect(() => {

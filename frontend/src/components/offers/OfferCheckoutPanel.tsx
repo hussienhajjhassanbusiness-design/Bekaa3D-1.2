@@ -292,7 +292,7 @@ export function OfferCheckoutPanel({ offer }: { offer: OfferDetailReadDTO }) {
         />
         <div>
           <Button type="submit" size="lg" isLoading={submitting} disabled={submitting}>
-            Check out and pay
+            Place order — pay by transfer
           </Button>
         </div>
       </form>

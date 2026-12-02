@@ -47,17 +47,18 @@ export const CHECKOUT_MESSAGES = {
   invalidFulfillment:
     "The delivery or pickup details don't fit this order. Please choose your delivery address or pickup again.",
   cashNeedsPhysical: "Cash is only available when every item in your order is a physical product.",
-  cashDisabled: "Cash payment isn't available right now. Please pay online.",
+  cashDisabled: "Cash payment isn't available right now. You can pay by transfer instead.",
   zeroTotal: "This order can't be placed with this payment method. Please contact us for help.",
   paymentNotAllowed: "This payment method can't be used for this order.",
   // ADR-048: each physical product names the methods it accepts.
   onlineNotAccepted: "An item in your order can only be paid in cash. Please choose Pay in cash.",
-  cashNotAccepted: "An item in your order can't be paid in cash. Please pay online.",
+  cashNotAccepted: "An item in your order can't be paid in cash. You can pay by transfer instead.",
   noCommonPaymentMethod:
     "The items in your cart can't be paid the same way. Please order them separately. Your cart has been kept.",
-  cashLimit: "This order is above the limit for cash payment. Please pay online.",
-  cashNotAvailable: "Cash on delivery isn't available for this order. Please pay online.",
-  onlineUnavailable: "Online payment isn't available right now. Your cart has been kept.",
+  cashLimit: "This order is above the limit for cash payment. You can pay by transfer instead.",
+  cashNotAvailable:
+    "Cash isn't available for this order. You can pay by transfer instead: choose \"Pay by transfer\" and we'll contact you to arrange payment.",
+  onlineUnavailable: "Paying by transfer isn't available right now. Your cart has been kept.",
   ordersPaused: "The shop isn't accepting orders right now. Your cart has been kept.",
   keyConflict: "Your order details changed while it was being placed. Please review your order and place it again.",
   verifyEmail: "Verify your email address before placing an order.",
@@ -355,7 +356,7 @@ export function describeCheckoutError(error: unknown, context: CheckoutErrorCont
     case "422 CASH_PAYMENT_LIMIT_REACHED": {
       const max = context.cashMaxOrderTotal;
       const message = max
-        ? `This order is above the ${formatMoney(max)} limit for cash payment. Please pay online.`
+        ? `This order is above the ${formatMoney(max)} limit for cash payment. You can pay by transfer instead.`
         : CHECKOUT_MESSAGES.cashLimit;
       return { kind: "message", ...flags(message, { refetchSettings: true }) };
     }

@@ -38,8 +38,9 @@ export interface PaymentMethodSectionProps {
 //
 // Redesign Batch 6: Stitch payment option cards (COMPONENT-SPECS §34) as a
 // radio group. No card fields, no provider names or logos (the online
-// provider is a mock in development/staging); the online option's icon is
-// the generic "continues on another page" glyph. An ineligible cash option
+// provider is a mock in development/staging); the online option is a
+// transfer we arrange by phone (ADR-049), so its icon is a phone, never an
+// "opens another page" glyph. An ineligible cash option
 // stays legible, is disabled, and says why in text ("Not available" plus
 // the reason), never by fading alone.
 export function PaymentMethodSection({
@@ -70,7 +71,7 @@ export function PaymentMethodSection({
             <span className={CHOICE_TITLE_CLASSES}>{PAYMENT_COPY.onlineLabel}</span>
             <span className={CHOICE_HINT_CLASSES}>{PAYMENT_COPY.onlineHint}</span>
           </span>
-          <Icon name="open-in-new" className="h-6 w-6 text-primary" />
+          <Icon name="call" className="h-6 w-6 text-primary" />
         </label>
 
         {cash.offered && (

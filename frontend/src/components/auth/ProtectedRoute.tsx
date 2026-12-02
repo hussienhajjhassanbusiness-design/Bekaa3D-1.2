@@ -32,6 +32,7 @@ import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { LoadingSpinner } from "@/components/feedback/LoadingSpinner";
 import { buildLoginRedirectPath } from "@/lib/auth/returnTo";
+import { takeSignOutDestination } from "@/lib/auth/signOutDestination";
 
 // useSearchParams() opts any page using it out of static prerendering
 // unless wrapped in Suspense (Next.js App Router requirement) — wrapped
@@ -61,7 +62,7 @@ function ProtectedRouteInner({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (confirmedAnonymous) {
-      router.replace(buildLoginRedirectPath(currentPath));
+      router.replace(takeSignOutDestination() ?? buildLoginRedirectPath(currentPath));
     }
   }, [confirmedAnonymous, currentPath, router]);
 

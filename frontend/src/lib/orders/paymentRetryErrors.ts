@@ -39,7 +39,7 @@ export const PAYMENT_RETRY_MESSAGES = {
   offerExpired: "The checkout window for your accepted offer has ended, so this order can no longer be paid.",
   providerUnavailable: "Your payment couldn't be started, so nothing has been charged. Please try again.",
   keyConflict: "Something changed while your payment was being started. Please try again.",
-  onlineUnavailable: "Online payment isn't available right now. Please try again later.",
+  onlineUnavailable: "Paying by transfer isn't available right now. Please try again later.",
   methodNotAllowed: "This payment method can't be used for this order.",
   csrf: "Unable to verify your session. Please refresh the page and try again.",
   verifyEmail: "Verify your email address before paying for this order.",

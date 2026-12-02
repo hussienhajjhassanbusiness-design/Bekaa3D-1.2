@@ -49,6 +49,14 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
     items: [
       { label: "Contact messages", href: "/admin/contact-messages", icon: "notifications" },
       { label: "Bring Your Idea", href: "/admin/custom-requests", icon: "lightbulb" },
+      { label: "Reviews", href: "/admin/reviews", icon: "star" },
+    ],
+  },
+  {
+    label: "Insights",
+    items: [
+      { label: "Analytics", href: "/admin/analytics", icon: "bar-chart" },
+      { label: "Audit log", href: "/admin/audit-log", icon: "history" },
     ],
   },
   {

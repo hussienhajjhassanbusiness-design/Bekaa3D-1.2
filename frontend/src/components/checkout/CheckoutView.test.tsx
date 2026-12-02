@@ -537,7 +537,7 @@ describe("CheckoutView submission", () => {
     await u.click(screen.getByRole("checkbox", { name: CONSENT_COPY.cashTerms }));
     await u.click(screen.getByRole("button", { name: "Place order" }));
     expect(
-      await screen.findByText("This order is above the $100.00 limit for cash payment. Please pay online.")
+      await screen.findByText("This order is above the $100.00 limit for cash payment. You can pay by transfer instead.")
     ).toBeInTheDocument();
   });
 
@@ -789,5 +789,45 @@ describe("CheckoutView: manual provider (VS-050, ADR-049)", () => {
       )
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Place order" })).toBeEnabled();
+  });
+});
+
+describe("CheckoutView: the transfer option", () => {
+  const transfer = () => screen.getByRole("radio", { name: /Pay by transfer/ });
+
+  it("is preselected for an STL-only cart, where cash can't be used", async () => {
+    cart = cartOf([STL]);
+    placeSpy.mockResolvedValue(onlineRead());
+    const u = user();
+    renderView();
+    await waitFor(() => expect(transfer()).toBeChecked());
+    await u.click(screen.getByRole("checkbox", { name: CONSENT_COPY.terms }));
+    await u.click(screen.getByRole("checkbox", { name: CONSENT_COPY.digitalFinalSale }));
+    await u.click(screen.getByRole("button", { name: "Place order" }));
+    await waitFor(() => expect(placeSpy).toHaveBeenCalledTimes(1));
+    expect(sentBodies()[0]?.payment_method).toBe("online");
+  });
+
+  it("is preselected when the shop has cash switched off", async () => {
+    settings = { ...SETTINGS, cash_payment_enabled: false };
+    renderView();
+    await waitFor(() => expect(transfer()).toBeChecked());
+  });
+
+  it("is not preselected while cash is a real choice", async () => {
+    renderView();
+    expect(await screen.findByRole("radio", { name: /Pay in cash/ })).toBeEnabled();
+    expect(transfer()).not.toBeChecked();
+  });
+
+  it("shows a phone, never an 'opens another page' icon", async () => {
+    renderView();
+    const card = (await screen.findByRole("radio", { name: /Pay by transfer/ })).closest("label")!;
+    expect(card.querySelector("svg[data-icon='call']")).not.toBeNull();
+    expect(card.querySelector("svg[data-icon='open-in-new']")).toBeNull();
+  });
+
+  it("CASH_NOT_AVAILABLE explains that cash can't be used here and points to the transfer", () => {
+    expect(CHECKOUT_MESSAGES.cashNotAvailable).toMatch(/^Cash isn't available for this order\. You can pay by transfer/);
   });
 });

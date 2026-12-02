@@ -3,6 +3,7 @@
 import { AdminBackLink, AdminRow, AdminSection as Section } from "@/components/admin/adminUi";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { AdminActionDialog } from "@/components/admin/orders/AdminActionDialog";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { PriceDisplay } from "@/components/catalog/PriceDisplay";
@@ -12,6 +13,7 @@ import { MoneyInput } from "@/components/forms/MoneyInput";
 import { TextAreaField } from "@/components/forms/TextAreaField";
 import { TextField } from "@/components/forms/TextField";
 import { describePaymentProvider } from "@/lib/admin/orders/adminOrderPresentation";
+import { adminOrderKeys, adminOrdersApi } from "@/lib/admin/orders/adminOrdersApi";
 import { adminPaymentsApi } from "@/lib/admin/payments/adminPaymentsApi";
 import { describePaymentHistoryAction, REFUND_TEXT_MAX } from "@/lib/admin/payments/adminPaymentPresentation";
 import type { AdminPaymentDetailDTO } from "@/lib/admin/payments/adminPaymentTypes";
@@ -34,6 +36,15 @@ export function AdminPaymentView({ detail }: { detail: AdminPaymentDetailDTO }) 
   const { payment, order } = detail;
   const status = describePaymentStatus(payment.status);
   const orderStatus = describeOrderStatus(order.status);
+  // A manual transfer is arranged by calling the customer; the phone lives
+  // on the order detail, not on the payment.
+  const manual = payment.provider === "manual";
+  const orderDetail = useQuery({
+    queryKey: adminOrderKeys.detail(order.id),
+    queryFn: () => adminOrdersApi.getOrder(order.id),
+    enabled: manual,
+  });
+  const contactPhone = orderDetail.data?.contact_phone ?? null;
 
   return (
     <article aria-labelledby="payment-heading" className="flex min-w-0 flex-col gap-6 break-words">
@@ -94,6 +105,13 @@ export function AdminPaymentView({ detail }: { detail: AdminPaymentDetailDTO }) 
             </Row>
             <Row label="Placed">{formatOrderDateTime(order.placed_at)}</Row>
             {order.hold_expires_at && <Row label="Hold ends">{formatOrderDateTime(order.hold_expires_at)}</Row>}
+            {manual && contactPhone && (
+              <Row label="Contact phone">
+                <a href={`tel:${contactPhone}`} className="font-semibold text-primary underline underline-offset-2">
+                  {contactPhone}
+                </a>
+              </Row>
+            )}
           </dl>
         </Section>
       </div>
@@ -140,6 +158,29 @@ export function AdminPaymentView({ detail }: { detail: AdminPaymentDetailDTO }) 
   );
 }
 
+// Statuses where the money is already in: confirming again makes no sense,
+// whatever available_actions says.
+const SETTLED_PAYMENT_STATUSES: readonly string[] = ["paid", "partially_refunded", "refunded"];
+
+const CONFIRM_COPY = {
+  manual: {
+    title: "Confirm this transfer by hand?",
+    description: "Only after you've checked the transfer arrived (Whish or OMT). The amount must match the payment exactly.",
+    reference: "Transfer reference (Whish or OMT)",
+    amount: "Amount received",
+    referenceError: "Enter the transfer reference.",
+    amountError: "Enter the amount received.",
+  },
+  provider: {
+    title: "Confirm this payment by hand?",
+    description: "Only after checking the provider's dashboard. The amount must match the payment exactly.",
+    reference: "Provider reference",
+    amount: "Amount the provider shows",
+    referenceError: "Enter the provider's reference.",
+    amountError: "Enter the amount the provider shows.",
+  },
+} as const;
+
 function PaymentActions({ detail }: { detail: AdminPaymentDetailDTO }) {
   const write = useAdminFinancialWrite();
   const [open, setOpen] = useState<"reconcile" | "confirm" | null>(null);
@@ -148,10 +189,12 @@ function PaymentActions({ detail }: { detail: AdminPaymentDetailDTO }) {
   const [cents, setCents] = useState<number | null>(null);
   const [reason, setReason] = useState("");
   const [errors, setErrors] = useState<{ reference?: string; amount?: string; reason?: string }>({});
-  const actions = detail.available_actions.filter((a) => a === "reconcile" || a === "confirm");
+  const settled = SETTLED_PAYMENT_STATUSES.includes(detail.payment.status);
+  const copy = detail.payment.provider === "manual" ? CONFIRM_COPY.manual : CONFIRM_COPY.provider;
+  const actions = detail.available_actions.filter((a) => a === "reconcile" || (a === "confirm" && !settled));
   const recovery =
     detail.available_actions.includes("release_order") ||
-    (detail.available_actions.includes("confirm") && detail.payment.late_captured_at === null);
+    (detail.available_actions.includes("confirm") && !settled && detail.payment.late_captured_at === null);
   if (actions.length === 0 && open === null && !recovery) return null;
 
   async function reconcile() {
@@ -163,8 +206,8 @@ function PaymentActions({ detail }: { detail: AdminPaymentDetailDTO }) {
 
   async function confirm() {
     const next: typeof errors = {};
-    if (!reference.trim()) next.reference = "Enter the provider's reference.";
-    if (cents === null || cents < 0) next.amount = "Enter the amount the provider shows.";
+    if (!reference.trim()) next.reference = copy.referenceError;
+    if (cents === null || cents < 0) next.amount = copy.amountError;
     if (reason.trim().length < 10) next.reason = "Explain in at least 10 characters.";
     setErrors(next);
     if (Object.keys(next).length > 0) return;
@@ -230,10 +273,8 @@ function PaymentActions({ detail }: { detail: AdminPaymentDetailDTO }) {
       />
       <AdminActionDialog
         open={open === "confirm"}
-        title="Confirm this payment by hand?"
-        description={
-          <p>Only after checking the provider&apos;s dashboard. The amount must match the payment exactly.</p>
-        }
+        title={copy.title}
+        description={<p>{copy.description}</p>}
         confirmLabel="Confirm payment"
         pending={write.state.kind === "pending"}
         error={error}
@@ -241,14 +282,14 @@ function PaymentActions({ detail }: { detail: AdminPaymentDetailDTO }) {
         onClose={() => setOpen(null)}
       >
         <TextField
-          label="Provider reference"
+          label={copy.reference}
           value={reference}
           maxLength={255}
           onChange={(e) => setReference(e.target.value)}
           error={errors.reference}
         />
         <MoneyInput
-          label="Amount the provider shows"
+          label={copy.amount}
           currencyLabel={detail.payment.currency}
           valueCents={cents}
           onChangeCents={setCents}

@@ -293,6 +293,13 @@ const PATHS = {
       <path d="M10 20v-4.5h4V20" />
     </>
   ),
+  "bar-chart": <path d="M4 20h16M7 16.5V11M12 16.5V6M17 16.5v-8" />,
+  history: (
+    <>
+      <path d="M4 12a8 8 0 1 0 2.35-5.65L4 8.7" />
+      <path d="M4 4.5v4.2h4.2M12 8v4.25l2.75 1.75" />
+    </>
+  ),
   payments: (
     <>
       <rect x="3.5" y="6.5" width="17" height="11" rx="1.5" />

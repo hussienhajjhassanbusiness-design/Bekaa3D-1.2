@@ -72,7 +72,7 @@ export const PAYLOAD_MESSAGES = {
   stlPhoneRequired: "Enter a phone number so we can contact you to arrange payment.",
   phoneTooLong: "That phone number is too long.",
   paymentRequired: "Choose how you'd like to pay.",
-  cashUnavailable: "Cash payment isn't available right now. Please pay online.",
+  cashUnavailable: "Cash payment isn't available right now. You can pay by transfer instead.",
   cashNeedsPhysical: "Cash is only available when every item in your order is a physical product.",
   termsRequired: "Please accept the terms of sale to place your order.",
   digitalRequired: "Please confirm you understand that STL files are final sale.",

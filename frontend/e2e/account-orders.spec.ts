@@ -289,7 +289,7 @@ test.describe("Account orders (Phase 5E / FVS-029)", () => {
 
     const online = card(page, "B3D-2026-000002");
     await expect(online).toContainText("Awaiting payment");
-    await expect(online).toContainText("Online payment");
+    await expect(online).toContainText("Pay by transfer");
     await expect(online).toContainText("Pickup");
     await expect(online).not.toContainText(/payment due|\bpaid\b/i);
 
@@ -344,7 +344,7 @@ test.describe("Account orders (Phase 5E / FVS-029)", () => {
     await installFakeBackend(page);
     await page.goto(`/account/orders/${ONLINE_ID}`);
     const payment = page.getByRole("region", { name: "Payment" });
-    await expect(payment).toContainText("Online payment");
+    await expect(payment).toContainText("Pay by transfer");
     await expect(payment.getByText("Awaiting payment")).toBeVisible();
     await expect(payment).toContainText("hasn't been confirmed as paid");
     await expect(payment).toContainText("may be released after");
