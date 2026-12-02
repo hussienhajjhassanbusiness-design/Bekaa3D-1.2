@@ -21,6 +21,7 @@ export const ACCOUNT_NAV_ITEMS: readonly AccountNavItem[] = [
   { label: "Orders", href: "/account/orders", icon: "shopping-bag" },
   { label: "Offers", href: "/account/offers", icon: "sell" },
   { label: "Wishlist", href: "/account/wishlist", icon: "favorite" },
+  { label: "Reviews", href: "/account/reviews", icon: "star" },
   { label: "Addresses", href: "/account/addresses", icon: "location-on" },
   { label: "Notifications", href: "/account/notifications", icon: "notifications" },
 ];

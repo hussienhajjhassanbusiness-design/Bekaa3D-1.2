@@ -149,7 +149,11 @@ export function ShopView() {
     ? (suggestions.data ?? []).map((item) => ({ label: item.name, href: `/shop/${item.slug}` }))
     : undefined;
 
-  const apiParams = useMemo(() => toProductsQueryParams(urlState), [urlState]);
+  const knownCategoryIds = useMemo(
+    () => (categoriesQuery.data ? new Set(categoriesQuery.data.map((category) => category.id)) : undefined),
+    [categoriesQuery.data]
+  );
+  const apiParams = useMemo(() => toProductsQueryParams(urlState, knownCategoryIds), [urlState, knownCategoryIds]);
   const productsQuery = useProducts(apiParams);
 
   const cardModels = useMemo(

@@ -704,3 +704,90 @@ describe("CheckoutView layout (redesign Batch 6)", () => {
     expect(screen.getByRole("link", { name: "Continue shopping" })).toHaveAttribute("href", "/shop");
   });
 });
+
+describe("CheckoutView: manual provider (VS-050, ADR-049)", () => {
+  function manualRead(): CheckoutReadDTO {
+    const base = onlineRead([], null);
+    return {
+      ...base,
+      order: { ...base.order, fulfillment_method: null, delivery_address: null },
+      payment: {
+        ...base.payment!,
+        provider: "manual",
+        redirect_url: null,
+        next_step: "await_admin_contact",
+        hold_expires_at: "2026-11-18T10:00:00Z",
+      },
+    };
+  }
+
+  async function placeStlOnline(u: ReturnType<typeof userEvent.setup>) {
+    await u.click(await screen.findByRole("radio", { name: /Pay online/ }));
+    await u.click(screen.getByRole("checkbox", { name: CONSENT_COPY.terms }));
+    await u.click(screen.getByRole("checkbox", { name: CONSENT_COPY.digitalFinalSale }));
+    await u.click(screen.getByRole("button", { name: "Place order" }));
+  }
+
+  it("STL only: asks for a contact phone after CONTACT_PHONE_REQUIRED, then sends it with a new key", async () => {
+    cart = cartOf([STL]);
+    placeSpy
+      .mockRejectedValueOnce(problem(422, "CONTACT_PHONE_REQUIRED"))
+      .mockResolvedValueOnce(manualRead());
+    const u = user();
+    renderView();
+    expect(screen.queryByLabelText(/Contact phone/)).not.toBeInTheDocument();
+    await placeStlOnline(u);
+
+    const phone = await screen.findByLabelText(/Contact phone/);
+    expect(screen.getAllByText(CHECKOUT_MESSAGES.contactPhoneRequired).length).toBeGreaterThan(0);
+    expect(sentBodies()[0]).not.toHaveProperty("contact_phone");
+
+    await u.click(screen.getByRole("button", { name: "Place order" }));
+    expect(placeSpy).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText("Enter a phone number so we can contact you to arrange payment.")).toBeInTheDocument();
+
+    await u.type(phone, " 70 123 456 ");
+    await u.click(screen.getByRole("button", { name: "Place order" }));
+    await waitFor(() => expect(placeSpy).toHaveBeenCalledTimes(2));
+    expect(sentBodies()[1]).toEqual({
+      payment_method: "online",
+      accept_terms: true,
+      accept_digital_final_sale: true,
+      contact_phone: "70 123 456",
+    });
+    expect(sentKeys()[1]).not.toBe(sentKeys()[0]);
+  });
+
+  it("await_admin_contact: says the admin will contact them, shows hold_expires_at, never a payment page", async () => {
+    cart = cartOf([STL]);
+    placeSpy.mockResolvedValue(manualRead());
+    const u = user();
+    renderView();
+    await placeStlOnline(u);
+
+    expect(await screen.findByRole("heading", { name: "Your order is awaiting payment" })).toBeInTheDocument();
+    expect(screen.getByText(/We'll contact you by WhatsApp or phone to arrange payment/)).toBeInTheDocument();
+    const hold = screen.getByText(/this order will be cancelled after/);
+    expect(within(hold).getByText((_, el) => el?.tagName === "TIME")).toHaveAttribute(
+      "datetime",
+      "2026-11-18T10:00:00Z"
+    );
+    expect(screen.queryByText(/payment page/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Continue to payment/ })).not.toBeInTheDocument();
+    expect(mockedRedirect).not.toHaveBeenCalled();
+  });
+
+  it("MANUAL_ORDER_LIMIT_REACHED names the limit and keeps the form", async () => {
+    cart = cartOf([STL]);
+    placeSpy.mockRejectedValue(problem(422, "MANUAL_ORDER_LIMIT_REACHED", { max_open_orders: 3 }));
+    const u = user();
+    renderView();
+    await placeStlOnline(u);
+    expect(
+      await screen.findByText(
+        "You already have 3 orders waiting for payment. Complete or cancel one of them before placing another."
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Place order" })).toBeEnabled();
+  });
+});

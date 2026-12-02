@@ -109,3 +109,35 @@ describe("SearchBar", () => {
     expect(spy).not.toHaveBeenCalled();
   });
 });
+
+describe("SearchBar: suggestion dropdown closes on submit", () => {
+  const SUGGESTIONS = [{ label: "Dragon", href: "/shop/dragon" }];
+
+  it("hides the suggestions after a submit, and shows them again once the query changes", async () => {
+    const onSubmit = vi.fn();
+    const { rerender } = render(<SearchBar value="dra" onChange={vi.fn()} onSubmit={onSubmit} suggestions={SUGGESTIONS} />);
+    const user = userEvent.setup();
+    expect(screen.getByRole("button", { name: "Dragon" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Search" }));
+    expect(onSubmit).toHaveBeenCalledWith("dra");
+    expect(screen.queryByRole("button", { name: "Dragon" })).toBeNull();
+
+    rerender(<SearchBar value="drag" onChange={vi.fn()} onSubmit={onSubmit} suggestions={SUGGESTIONS} />);
+    expect(screen.getByRole("button", { name: "Dragon" })).toBeInTheDocument();
+  });
+
+  it("closes on Escape and after picking a suggestion", async () => {
+    const onSelect = vi.fn();
+    const { rerender } = render(<SearchBar value="dra" onChange={vi.fn()} suggestions={SUGGESTIONS} onSelectSuggestion={onSelect} />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("searchbox"));
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("button", { name: "Dragon" })).toBeNull();
+
+    rerender(<SearchBar value="drag" onChange={vi.fn()} suggestions={SUGGESTIONS} onSelectSuggestion={onSelect} />);
+    await user.click(screen.getByRole("button", { name: "Dragon" }));
+    expect(onSelect).toHaveBeenCalledWith(SUGGESTIONS[0]);
+    expect(screen.queryByRole("button", { name: "Dragon" })).toBeNull();
+  });
+});

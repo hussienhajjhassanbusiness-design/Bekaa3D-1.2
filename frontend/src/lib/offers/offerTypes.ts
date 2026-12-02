@@ -126,7 +126,12 @@ export interface OfferReasonRequestDTO {
 export interface OfferCheckoutRequestDTO {
   accept_terms: true;
   accept_digital_final_sale: true;
+  // Only after 422 CONTACT_PHONE_REQUIRED: the manual provider requires it
+  // and every other provider refuses it (VS-050 Q1).
+  contact_phone?: string;
 }
+
+export const OFFER_CHECKOUT_BODY: OfferCheckoutRequestDTO = { accept_terms: true, accept_digital_final_sale: true };
 
 export const OFFER_CURRENCY = "USD" as const;
 export const MAX_OFFER_MESSAGE = 1000;

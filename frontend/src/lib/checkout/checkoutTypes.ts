@@ -37,7 +37,9 @@ export type { FulfillmentMethod, OrderItemStatus, OrderSource, OrderStatus, Paym
 //   physical pickup   -> fulfillment_method "pickup", contact_phone required,
 //                        address_id ABSENT
 // Cash needs every kept line physical. `payment_provider` is omitted: the
-// server uses its one configured provider (currently only the mock).
+// server uses its one configured provider. STL-only on the `manual`
+// provider needs contact_phone (422 CONTACT_PHONE_REQUIRED, VS-050); any
+// other provider refuses it, so it is sent only after that answer.
 export interface CheckoutRequestDTO {
   payment_method: PaymentMethod;
   payment_provider?: string;
@@ -113,7 +115,14 @@ export interface CheckoutPaymentReadDTO {
   provider: string;
   // The provider's payment page; null if none. Opaque.
   redirect_url: string | null;
+  // `await_admin_contact` (manual provider, ADR-049): no payment page; the
+  // administrator contacts the customer. Null from an older backend.
+  next_step?: PaymentNextStep | null;
+  // When the unpaid order is released.
+  hold_expires_at?: string | null;
 }
+
+export type PaymentNextStep = "redirect" | "await_admin_contact";
 
 // STLs bought since they were added: not charged and not in `order.lines`.
 export interface DroppedLineReadDTO {

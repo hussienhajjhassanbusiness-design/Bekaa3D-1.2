@@ -92,3 +92,41 @@ describe("adaptNotification", () => {
     expect(adaptNotification(dto({ created_at: "2026-11-09T08:15:00Z" })).createdAt).toBe("2026-11-09T08:15:00Z");
   });
 });
+
+describe("adaptNotification: readable texts per payload.event (notification-contract.md)", () => {
+  it.each([
+    ["order", { event: "payment.confirmed", order_id: "o", order_number: "B3D-1" }, "Payment confirmed", "We've confirmed the payment for order B3D-1."],
+    ["order", { event: "order.placed", order_number: "B3D-1" }, "Order placed", "Order B3D-1 has been placed."],
+    [
+      "order",
+      { event: "order.awaiting_payment", order_number: "B3D-1", total_cents: 2500, currency: "USD" },
+      "We'll contact you to arrange payment",
+      "We'll contact you by WhatsApp or phone to arrange payment for order B3D-1 ($25.00).",
+    ],
+    ["order", { event: "order.shipped", order_number: "B3D-1" }, "Order shipped", "Order B3D-1 is on its way."],
+    ["order", { event: "order.cancelled", order_number: "B3D-1", order_cancelled: false }, "Order cancelled", "Some items in order B3D-1 were cancelled."],
+    ["download", { event: "stl.delivered", order_number: "B3D-1", product_name: "Dragon" }, "STL file sent", "We've emailed you the STL file for “Dragon” (order B3D-1)."],
+    ["offer", { event: "offer.rejected", product_name: "Dragon" }, "Offer declined", "Your offer on “Dragon” was declined."],
+    ["refund", { event: "refund.cancelled", order_number: "B3D-1", amount_cents: 500, currency: "USD" }, "Refund cancelled", "A refund of $5.00 on order B3D-1 was cancelled."],
+    ["custom_request", { event: "custom_request.submitted", project_title: "Lamp" }, "New custom request", "A customer submitted “Lamp”."],
+  ])("%s %o", (type, payload, title, body) => {
+    const result = adaptNotification(dto({ type, payload }));
+    expect(result.title).toBe(title);
+    expect(result.body).toBe(body);
+  });
+
+  it("never shows a raw event key, for known or unknown events", () => {
+    for (const event of ["order.delivered", "offer.expiring_soon", "brand.new_event", "toString", "__proto__"]) {
+      const result = adaptNotification(dto({ type: "order", payload: { event } }));
+      expect(`${result.title} ${result.body}`).not.toContain(event);
+    }
+  });
+
+  it("degrades gracefully when the payload lacks the keys an event usually has", () => {
+    const result = adaptNotification(dto({ type: "order", payload: { event: "order.ready_for_pickup", order_number: 42 } }));
+    expect(result.body).toBe("Your order is ready for pickup.");
+    expect(adaptNotification(dto({ type: "offer", payload: { event: "offer.accepted", agreed_amount_cents: "x" } })).body).toBe(
+      "The offer on this product was accepted."
+    );
+  });
+});

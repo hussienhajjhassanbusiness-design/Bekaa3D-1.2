@@ -24,15 +24,29 @@ function isProductSort(value: string): value is ProductSort {
   return (PRODUCT_SORTS as readonly string[]).includes(value);
 }
 
-export function toProductsQueryParams(state: ShopUrlState): ProductsQueryParams {
+// The API takes UUIDs only; anything else is a 422, so a hand-edited or
+// stale URL value is ignored rather than breaking the whole list.
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function validId(value: string | null | undefined): value is string {
+  return typeof value === "string" && UUID_PATTERN.test(value);
+}
+
+// `knownCategoryIds`: the live public categories, once loaded. A category
+// that is not among them (archived, deleted) is ignored too.
+export function toProductsQueryParams(
+  state: ShopUrlState,
+  knownCategoryIds?: ReadonlySet<string>
+): ProductsQueryParams {
   const params: ProductsQueryParams = {};
 
-  if (state.category[0]) params.category_id = state.category[0];
-  if (state.material[0]) params.material_id = state.material[0];
-  if (state.colour[0]) params.colour_id = state.colour[0];
+  const category = state.category[0];
+  if (validId(category) && (!knownCategoryIds || knownCategoryIds.has(category))) params.category_id = category;
+  if (validId(state.material[0])) params.material_id = state.material[0];
+  if (validId(state.colour[0])) params.colour_id = state.colour[0];
   if (state.q) params.q = state.q;
   if (state.sort && isProductSort(state.sort)) params.sort = state.sort;
-  if (state.promotion) params.promotion_id = state.promotion;
+  if (validId(state.promotion)) params.promotion_id = state.promotion;
   if (state.cursor) params.cursor = state.cursor;
 
   return params;

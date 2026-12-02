@@ -7,6 +7,13 @@ import { ProductDetailView } from "./ProductDetailView";
 
 vi.mock("@/lib/auth/AuthProvider", () => ({ useAuth: vi.fn() }));
 const mockedUseAuth = vi.mocked(useAuth);
+// Reviews have their own tests (ProductReviews.test.tsx); a marker proves
+// the page mounts them for this product.
+vi.mock("@/components/reviews/ProductReviews", () => ({
+  ProductReviews: ({ productId, slug }: { productId: string; slug: string }) => (
+    <div data-testid="product-reviews" data-product-id={productId} data-slug={slug} />
+  ),
+}));
 
 function authState(overrides: Partial<AuthContextValue> = {}): AuthContextValue {
   return { user: null, isAuthenticated: false, isLoading: false, isError: false, logout: vi.fn(), ...overrides };
@@ -353,6 +360,16 @@ describe("ProductDetailView", () => {
       renderDetail("dragon");
 
       expect(await screen.findByText("Rated 4.5 out of 5 from 12 reviews")).toBeInTheDocument();
+    });
+
+    it("mounts the reviews section for this product, by id and slug", async () => {
+      mockDetail(physicalDetail);
+      mockedUseAuth.mockReturnValue(authState());
+      renderDetail("dragon");
+
+      const reviews = await screen.findByTestId("product-reviews");
+      expect(reviews).toHaveAttribute("data-product-id", "p1");
+      expect(reviews).toHaveAttribute("data-slug", "dragon");
     });
 
     it("never shows a rating, stock, SKU or datasheet that the contract does not supply", async () => {

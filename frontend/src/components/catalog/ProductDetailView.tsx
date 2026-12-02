@@ -12,6 +12,7 @@ import { toProductDetailModel } from "@/lib/catalog/productAdapters";
 import { usePublicSettings } from "@/lib/settings/usePublicSettings";
 import { MakeOfferPanel } from "@/components/offers/MakeOfferPanel";
 import { WishlistButton } from "@/components/wishlist/WishlistButton";
+import { ProductReviews } from "@/components/reviews/ProductReviews";
 import { AddToCartButton } from "./AddToCartButton";
 import { ProductPrice } from "./ProductPrice";
 import { discountHeadline, formatPromotionDate } from "@/lib/promotions/promotionFormat";
@@ -226,6 +227,7 @@ export function ProductDetailView({ slug }: ProductDetailViewProps) {
           )}
         </div>
       </div>
+      <ProductReviews productId={product.id} slug={product.slug} />
     </Container>
   );
 }

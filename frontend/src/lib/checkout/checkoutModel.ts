@@ -41,9 +41,12 @@ export interface CheckoutResultPayment {
   status: string;
   provider: string;
   redirectUrl: string | null;
+  holdExpiresAt: string | null;
 }
 
-export type CheckoutNextStep = "cash-confirmation" | "online-redirect" | "online-no-redirect";
+// online-await-contact: the manual provider (ADR-049); there is no payment
+// page and the administrator contacts the customer to arrange payment.
+export type CheckoutNextStep = "cash-confirmation" | "online-redirect" | "online-await-contact" | "online-no-redirect";
 
 export interface CheckoutResultModel {
   orderId: string;
@@ -117,12 +120,15 @@ export function adaptCheckoutRead(dto: CheckoutReadDTO): CheckoutResultModel {
         status: dto.payment.status,
         provider: dto.payment.provider,
         redirectUrl: dto.payment.redirect_url,
+        holdExpiresAt: dto.payment.hold_expires_at ?? null,
       }
     : null;
 
   let next: CheckoutNextStep;
   if (payment === null) {
     next = "cash-confirmation";
+  } else if (dto.payment?.next_step === "await_admin_contact") {
+    next = "online-await-contact";
   } else {
     // Phase 6F: a production build never follows the mock provider's page
     // (paymentProviderGuard.ts); that shows the "no payment page" result.

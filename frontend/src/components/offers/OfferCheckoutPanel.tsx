@@ -5,7 +5,9 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ConsentCheckboxGroup, type ConsentKey } from "@/components/checkout/ConsentCheckboxGroup";
 import { Alert } from "@/components/feedback/Alert";
+import { AwaitAdminContactNotice } from "@/components/checkout/CheckoutConfirmation";
 import { Button } from "@/components/forms/Button";
+import { TextField } from "@/components/forms/TextField";
 import { ACCOUNT_TEXT_LINK } from "@/components/account/accountUi";
 import { Icon } from "@/components/ui/Icon";
 import { AUTH_SESSION_QUERY_KEY } from "@/lib/auth/authSession";
@@ -16,9 +18,12 @@ import { followPaymentRedirect } from "@/lib/checkout/paymentRedirect";
 import { describeOfferCheckoutError, type OfferCheckoutErrorOutcome } from "@/lib/offers/offerErrors";
 import { offerKeys } from "@/lib/offers/offerKeys";
 import { formatMoney } from "@/lib/offers/offerModel";
-import type { OfferCheckoutRequestDTO, OfferDetailReadDTO } from "@/lib/offers/offerTypes";
+import { OFFER_CHECKOUT_BODY, type OfferCheckoutRequestDTO, type OfferDetailReadDTO } from "@/lib/offers/offerTypes";
+import { MAX_CONTACT_PHONE } from "@/lib/checkout/checkoutPayload";
 import { useOfferCheckout } from "@/lib/offers/useOffers";
 import { formatOrderDateTime } from "@/lib/orders/orderFormat";
+
+const OFFER_PHONE_MISSING = "Enter a phone number so we can contact you to arrange payment.";
 
 type Phase =
   | { kind: "editing" }
@@ -29,9 +34,11 @@ type Phase =
   | { kind: "payment-not-started"; message: string; orderId: string | null; orderNumber: string | null }
   | { kind: "already-active"; message: string; resumeUrl: string | null };
 
-// The body is fixed (both consents true, no provider), so one key covers
-// every press until the server answers with a final outcome.
-const BODY: OfferCheckoutRequestDTO = { accept_terms: true, accept_digital_final_sale: true };
+// Both consents true, no provider; contact_phone only once the server asked
+// for it (manual provider). One key covers every press of the same body.
+function checkoutBody(phoneRequired: boolean, phone: string): OfferCheckoutRequestDTO {
+  return phoneRequired ? { ...OFFER_CHECKOUT_BODY, contact_phone: phone.trim() } : OFFER_CHECKOUT_BODY;
+}
 
 // #FVS-OFFERS-CHECKOUT (phase 6C)
 //
@@ -61,19 +68,24 @@ export function OfferCheckoutPanel({ offer }: { offer: OfferDetailReadDTO }) {
   const [consentErrors, setConsentErrors] = useState<Partial<Record<ConsentKey, string>>>({});
   const [problem, setProblem] = useState<Extract<OfferCheckoutErrorOutcome, { retireKey: boolean }> | null>(null);
   const [phase, setPhase] = useState<Phase>({ kind: "editing" });
+  const [phoneRequired, setPhoneRequired] = useState(false);
+  const [phone, setPhone] = useState("");
+  const [phoneError, setPhoneError] = useState<string | undefined>(undefined);
+  const [lastBody, setLastBody] = useState<OfferCheckoutRequestDTO>(OFFER_CHECKOUT_BODY);
 
   useEffect(() => {
     if (phase.kind !== "editing" && phase.kind !== "submitting") focusRef.current?.focus();
   }, [phase.kind]);
 
-  async function submit() {
+  async function submit(body: OfferCheckoutRequestDTO) {
     if (inFlight.current) return;
     inFlight.current = true;
     setProblem(null);
+    setLastBody(body);
     setPhase({ kind: "submitting" });
     try {
-      const key = tracker.keyFor(BODY);
-      const result = adaptCheckoutRead(await checkout.mutateAsync(key));
+      const key = tracker.keyFor(body);
+      const result = adaptCheckoutRead(await checkout.mutateAsync({ key, body }));
       tracker.retire();
       if (result.next === "online-redirect") {
         setPhase({ kind: "redirecting", result });
@@ -96,7 +108,12 @@ export function OfferCheckoutPanel({ offer }: { offer: OfferDetailReadDTO }) {
         if (outcome.retireKey) tracker.retire();
         if (outcome.refetchOffer) void queryClient.invalidateQueries({ queryKey: offerKeys.detail(offer.id) });
         if (outcome.refetchAuth) void queryClient.invalidateQueries({ queryKey: AUTH_SESSION_QUERY_KEY });
-        setProblem(outcome);
+        if (outcome.kind === "phone-required") {
+          setPhoneRequired(true);
+          setPhoneError(outcome.message);
+        } else {
+          setProblem(outcome);
+        }
         setPhase({ kind: "editing" });
       }
     } finally {
@@ -111,8 +128,10 @@ export function OfferCheckoutPanel({ offer }: { offer: OfferDetailReadDTO }) {
     if (!consents.acceptTerms) errors.acceptTerms = "Please accept the terms of sale to check out.";
     if (!consents.acceptDigitalFinalSale) errors.acceptDigitalFinalSale = "Please confirm you understand that STL files are final sale.";
     setConsentErrors(errors);
-    if (Object.keys(errors).length > 0) return;
-    void submit();
+    const missingPhone = phoneRequired && phone.trim() === "";
+    if (missingPhone) setPhoneError(OFFER_PHONE_MISSING);
+    if (Object.keys(errors).length > 0 || missingPhone) return;
+    void submit(checkoutBody(phoneRequired, phone));
   }
 
   const heading = (text: string) => (
@@ -155,13 +174,17 @@ export function OfferCheckoutPanel({ offer }: { offer: OfferDetailReadDTO }) {
           </span>
           .
         </p>
-        <p
-          role="alert"
-          className="rounded-card border border-warning-outline bg-warning-container p-4 text-body-md text-on-warning-container"
-        >
-          The payment page isn&apos;t available right now, so nothing has been charged. You can retry the payment from
-          the order page.
-        </p>
+        {phase.result.next === "online-await-contact" ? (
+          <AwaitAdminContactNotice holdExpiresAt={phase.result.payment?.holdExpiresAt ?? null} />
+        ) : (
+          <p
+            role="alert"
+            className="rounded-card border border-warning-outline bg-warning-container p-4 text-body-md text-on-warning-container"
+          >
+            The payment page isn&apos;t available right now, so nothing has been charged. You can retry the payment
+            from the order page.
+          </p>
+        )}
         {orderLink(phase.result.orderId)}
       </div>
     );
@@ -199,7 +222,7 @@ export function OfferCheckoutPanel({ offer }: { offer: OfferDetailReadDTO }) {
         <p role="alert" className="text-body-md text-on-surface">
           {phase.message}
         </p>
-        <Button type="button" onClick={() => void submit()}>
+        <Button type="button" onClick={() => void submit(lastBody)}>
           Try again
         </Button>
       </div>
@@ -238,6 +261,23 @@ export function OfferCheckoutPanel({ offer }: { offer: OfferDetailReadDTO }) {
             )}
             {problem.kind === "owned" && orderLink(null)}
           </div>
+        )}
+        {phoneRequired && (
+          <TextField
+            label="Contact phone"
+            hint="A Lebanese number, for example 70 123 456. We'll contact you on it to arrange payment."
+            type="tel"
+            autoComplete="tel"
+            inputMode="tel"
+            maxLength={MAX_CONTACT_PHONE}
+            value={phone}
+            onChange={(event) => {
+              setPhone(event.target.value);
+              setPhoneError(undefined);
+            }}
+            error={phoneError}
+            disabled={submitting}
+          />
         )}
         <ConsentCheckboxGroup
           showDigital

@@ -210,3 +210,30 @@ describe("describeOfferCheckoutError", () => {
     expect(describeOfferCheckoutError(http(503, "ONLINE_PAYMENT_UNAVAILABLE")).message).not.toMatch(/cart/i);
   });
 });
+
+describe("offer checkout: manual provider (VS-050)", () => {
+  it("sends the contact phone only when given one", async () => {
+    const post = vi.spyOn(apiClient, "post").mockResolvedValue({});
+    await offersApi.checkoutOffer(OFFER_ID, "key-12345678", {
+      accept_terms: true,
+      accept_digital_final_sale: true,
+      contact_phone: "70123456",
+    });
+    expect(post.mock.calls[0]?.[1]).toEqual({ accept_terms: true, accept_digital_final_sale: true, contact_phone: "70123456" });
+  });
+
+  it("maps CONTACT_PHONE_REQUIRED, an invalid phone and the manual order limit", () => {
+    const http = (status: number, code: string, raw: Record<string, unknown> = {}, errors?: ApiError["errors"]) =>
+      ({ kind: "http", status, code, message: "x", raw: { code, ...raw }, errors }) as ApiError;
+    expect(describeOfferCheckoutError(http(422, "CONTACT_PHONE_REQUIRED"))).toMatchObject({ kind: "phone-required" });
+    expect(
+      describeOfferCheckoutError(
+        http(422, "VALIDATION_ERROR", {}, [{ loc: ["body", "contact_phone"], msg: "bad", type: "value_error" }])
+      )
+    ).toMatchObject({ kind: "phone-required", message: OFFER_CHECKOUT_MESSAGES.invalidPhone });
+    expect(describeOfferCheckoutError(http(422, "VALIDATION_ERROR")).message).toBe(OFFER_CHECKOUT_MESSAGES.termsRequired);
+    expect(describeOfferCheckoutError(http(422, "MANUAL_ORDER_LIMIT_REACHED", { max_open_orders: 3 })).message).toBe(
+      "You already have 3 orders waiting for payment. Complete or cancel one of them before checking out."
+    );
+  });
+});

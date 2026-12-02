@@ -105,7 +105,11 @@ export interface OrderPaymentReadDTO {
   status: string;
   provider: string;
   amount: PriceRead;
+  // While the attempt is live: `await_admin_contact` on the manual provider.
+  next_step?: PaymentNextStep | null;
 }
+
+export type PaymentNextStep = "redirect" | "await_admin_contact";
 
 export interface StatusHistoryReadDTO {
   // Null for the order's own status.
@@ -195,6 +199,7 @@ export interface RetryPaymentReadDTO {
   // The provider's payment page; null if none. Opaque: followed exactly as
   // given (after the absolute-http(s) check), never parsed.
   redirect_url: string | null;
+  next_step?: PaymentNextStep | null;
 }
 
 export interface PaymentRetryReadDTO {

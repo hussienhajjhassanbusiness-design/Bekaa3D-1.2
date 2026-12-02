@@ -3,7 +3,7 @@ import type { ApiError } from "@/lib/api/ApiError";
 import { orderKeys } from "@/lib/orders/orderKeys";
 import { offerKeys } from "./offerKeys";
 import { offersApi } from "./offersApi";
-import type { OfferDetailReadDTO, OfferPageDTO } from "./offerTypes";
+import type { OfferCheckoutRequestDTO, OfferDetailReadDTO, OfferPageDTO } from "./offerTypes";
 
 // #ARCHITECTURE-CUSTOMER-OFFERS-QUERIES (phase 6C)
 //
@@ -98,7 +98,8 @@ export function useAnswerOffer(offerId: string) {
 export function useOfferCheckout(offerId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (idempotencyKey: string) => offersApi.checkoutOffer(offerId, idempotencyKey),
+    mutationFn: ({ key, body }: { key: string; body: OfferCheckoutRequestDTO }) =>
+      offersApi.checkoutOffer(offerId, key, body),
     retry: false,
     onSuccess: () =>
       Promise.all([

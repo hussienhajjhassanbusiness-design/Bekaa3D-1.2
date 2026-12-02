@@ -65,6 +65,8 @@ export interface OrderPaymentModel {
   status: string;
   provider: string;
   amount: Money;
+  // The manual provider: the administrator contacts the customer (ADR-049).
+  awaitsAdminContact: boolean;
 }
 
 export interface OrderHistoryEntryModel {
@@ -201,7 +203,12 @@ export function adaptOrderDetail(dto: OrderDetailReadDTO): OrderDetailModel {
     customerNote: present(dto.customer_note) ? dto.customer_note : null,
     lines,
     payment: dto.payment
-      ? { status: dto.payment.status, provider: dto.payment.provider, amount: money(dto.payment.amount) }
+      ? {
+          status: dto.payment.status,
+          provider: dto.payment.provider,
+          amount: money(dto.payment.amount),
+          awaitsAdminContact: dto.payment.next_step === "await_admin_contact",
+        }
       : null,
     history: dto.status_history.map((entry) => {
       if (entry.order_item_id === null) {

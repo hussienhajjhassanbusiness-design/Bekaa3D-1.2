@@ -3,6 +3,7 @@ import { authenticatedRequest } from "@/lib/auth/authenticatedRequest";
 import { CHECKOUT_TIMEOUT_MS } from "@/lib/checkout/checkoutApi";
 import type { CheckoutReadDTO } from "@/lib/checkout/checkoutTypes";
 import {
+  OFFER_CHECKOUT_BODY,
   OFFER_CURRENCY,
   type OfferAcceptRequestDTO,
   type OfferCheckoutRequestDTO,
@@ -87,11 +88,14 @@ function withdrawOffer(offerId: string, reason?: string): Promise<OfferDetailRea
   return authenticatedRequest(() => apiClient.post<OfferDetailReadDTO>(offerPath(offerId, "withdraw"), body, { csrf: true }));
 }
 
-// The key and the fixed body are captured once in this closure, so the
+// The key and the body are captured once in this closure, so the
 // refresh-and-retry wrapper can only resend the identical request, which the
 // server replays instead of placing a second order.
-function checkoutOffer(offerId: string, idempotencyKey: string): Promise<CheckoutReadDTO> {
-  const body: OfferCheckoutRequestDTO = { accept_terms: true, accept_digital_final_sale: true };
+function checkoutOffer(
+  offerId: string,
+  idempotencyKey: string,
+  body: OfferCheckoutRequestDTO = OFFER_CHECKOUT_BODY
+): Promise<CheckoutReadDTO> {
   return authenticatedRequest(() =>
     apiClient.post<CheckoutReadDTO>(offerPath(offerId, "checkout"), body, {
       csrf: true,

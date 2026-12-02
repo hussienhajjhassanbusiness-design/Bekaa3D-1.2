@@ -1,5 +1,5 @@
 import type { ApiError } from "@/lib/api/ApiError";
-import { readProblemString } from "@/lib/api/problemExtensions";
+import { readProblemInteger, readProblemString } from "@/lib/api/problemExtensions";
 import { isFollowableRedirect } from "@/lib/checkout/checkoutModel";
 import { formatOrderDateTime } from "@/lib/orders/orderFormat";
 import { formatMoney } from "./offerModel";
@@ -211,6 +211,11 @@ export const OFFER_CHECKOUT_MESSAGES = {
   sessionExpired: OFFER_MESSAGES.sessionExpired,
   notFound: OFFER_MESSAGES.notFound,
   rateLimited: "Too many checkout attempts. Please wait a while and try again.",
+  contactPhoneRequired:
+    "We'll contact you by WhatsApp or phone to arrange payment. Enter a phone number, then check out again.",
+  invalidPhone: "Enter a valid Lebanese phone number.",
+  manualOrderLimit:
+    "You already have the most orders allowed waiting for payment. Complete or cancel one of them before checking out.",
 } as const;
 
 export type OfferCheckoutErrorOutcome =
@@ -218,7 +223,7 @@ export type OfferCheckoutErrorOutcome =
   | { kind: "payment-not-started"; message: string; orderId: string | null; orderNumber: string | null }
   | { kind: "already-active"; message: string; resumeUrl: string | null }
   | {
-      kind: "message" | "verify-email" | "session-expired" | "owned";
+      kind: "message" | "verify-email" | "session-expired" | "owned" | "phone-required";
       message: string;
       retireKey: boolean;
       refetchOffer: boolean;
@@ -227,7 +232,7 @@ export type OfferCheckoutErrorOutcome =
 
 function checkoutMessage(
   message: string,
-  overrides: Partial<{ kind: "message" | "verify-email" | "session-expired" | "owned"; retireKey: boolean; refetchOffer: boolean; refetchAuth: boolean }> = {}
+  overrides: Partial<{ kind: "message" | "verify-email" | "session-expired" | "owned" | "phone-required"; retireKey: boolean; refetchOffer: boolean; refetchAuth: boolean }> = {}
 ): OfferCheckoutErrorOutcome {
   return { kind: "message", message, retireKey: false, refetchOffer: false, refetchAuth: false, ...overrides };
 }
@@ -258,7 +263,19 @@ export function describeOfferCheckoutError(error: unknown): OfferCheckoutErrorOu
     case "422 PRODUCT_NOT_PURCHASABLE":
       return checkoutMessage(OFFER_CHECKOUT_MESSAGES.notPurchasable, { refetchOffer: true });
     case "422 VALIDATION_ERROR":
-      return checkoutMessage(OFFER_CHECKOUT_MESSAGES.termsRequired);
+      return (error.errors ?? []).some((item) => item.loc[1] === "contact_phone")
+        ? checkoutMessage(OFFER_CHECKOUT_MESSAGES.invalidPhone, { kind: "phone-required" })
+        : checkoutMessage(OFFER_CHECKOUT_MESSAGES.termsRequired);
+    case "422 CONTACT_PHONE_REQUIRED":
+      return checkoutMessage(OFFER_CHECKOUT_MESSAGES.contactPhoneRequired, { kind: "phone-required" });
+    case "422 MANUAL_ORDER_LIMIT_REACHED": {
+      const max = readProblemInteger(error, "max_open_orders");
+      return checkoutMessage(
+        max !== undefined
+          ? `You already have ${max} order${max === 1 ? "" : "s"} waiting for payment. Complete or cancel one of them before checking out.`
+          : OFFER_CHECKOUT_MESSAGES.manualOrderLimit
+      );
+    }
     case "422 PAYMENT_METHOD_NOT_ALLOWED":
       return checkoutMessage(OFFER_CHECKOUT_MESSAGES.methodNotAllowed);
     case "409 IDEMPOTENCY_REQUEST_IN_PROGRESS":

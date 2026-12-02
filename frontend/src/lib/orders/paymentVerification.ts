@@ -23,7 +23,9 @@ export function isPaymentTransient(order: OrderDetailReadDTO | undefined | null)
     order.status === "pending_payment" &&
     order.cancelled_at === null &&
     order.payment !== null &&
-    LIVE_PAYMENT_STATUSES.includes(order.payment.status)
+    LIVE_PAYMENT_STATUSES.includes(order.payment.status) &&
+    // Manual payment is confirmed by hand: there is nothing to poll.
+    order.payment.next_step !== "await_admin_contact"
   );
 }
 

@@ -20,6 +20,7 @@ const USER_SCOPED_QUERY_ROOTS: readonly (readonly string[])[] = [
   ["offers"],
   // Phase 6D: the customer's wishlist.
   ["wishlist"],
+  ["my-reviews"],
 ];
 
 export function clearUserScopedQueries(queryClient: QueryClient): void {
