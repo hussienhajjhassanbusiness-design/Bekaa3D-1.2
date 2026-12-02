@@ -131,7 +131,8 @@ def _covered_by(coverage: PromotionCoverage) -> list[ColumnElement[bool]]:
         return [ProductModel.type == ProductType.STL]
     if coverage.scope is PromotionScope.SELECTED:
         chosen = select(PromotionProductModel.product_id).where(
-            PromotionProductModel.promotion_id == coverage.promotion_id
+            PromotionProductModel.promotion_id == coverage.promotion_id,
+            PromotionProductModel.deleted_at.is_(None),
         )
         return [ProductModel.id.in_(chosen)]
     return []

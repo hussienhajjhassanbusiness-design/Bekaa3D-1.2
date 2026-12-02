@@ -71,7 +71,7 @@ class SqlPromotions:
     async def get(self, promotion_id: UUID, *, for_update: bool = False) -> Promotion | None:
         stmt = select(_P).where(_P.id == promotion_id)
         if for_update:
-            stmt = stmt.with_for_update()
+            stmt = stmt.with_for_update().execution_options(populate_existing=True)
         row = (await self._session.scalars(stmt)).one_or_none()
         return None if row is None else (await self._hydrate([row]))[0]
 
@@ -83,7 +83,7 @@ class SqlPromotions:
             .order_by(_P.ends_at, _P.id)
         )
         if for_share:
-            stmt = stmt.with_for_update(read=True)
+            stmt = stmt.with_for_update(read=True).execution_options(populate_existing=True)
         return await self._hydrate(list(await self._session.scalars(stmt)))
 
     async def live_product_ids(self, product_ids: Iterable[UUID]) -> set[UUID]:

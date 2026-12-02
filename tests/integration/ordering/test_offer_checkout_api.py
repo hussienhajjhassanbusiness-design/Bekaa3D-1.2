@@ -27,6 +27,8 @@ from tests.integration.ordering.checkout_support import (
     set_price,
     shop_open,  # noqa: F401
 )
+from tests.integration.ordering.test_cash_checkout_lock_order import lock_steps
+from tests.integration.ordering.test_lock_order import captured
 from tests.integration.payments.support import seed_online_order
 
 pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("configured_app", "shop_open")]
@@ -137,6 +139,29 @@ async def test_checkout_charges_the_lower_of_the_agreed_and_todays_price(
     assert stored.digital_terms_version is not None
     # Paid, not checkout: the offer stays accepted until the payment is verified.
     assert (await offer_state(db_engine, offer))["status"] == "accepted"
+
+
+async def test_a_list_price_set_to_0_after_acceptance_is_422_zero_total(
+    client: TestClient, db_session: AsyncSession, db_engine: AsyncEngine
+) -> None:
+    user, product, offer = await _accepted(client, db_session)
+    await set_price(db_session, product, 0)
+    response = checkout(client, offer)
+    assert_problem(response, 422, "PAYMENT_METHOD_NOT_ALLOWED")
+    assert response.json()["reason"] == "zero_total"
+    assert await rows(db_engine, user) == NOTHING
+
+
+async def test_offer_checkout_share_locks_the_promotions_before_any_insert(
+    client: TestClient, db_session: AsyncSession
+) -> None:
+    _, _, offer = await _accepted(client, db_session)
+    with captured(main_app.state.db_engine.sync_engine) as statements:
+        response = checkout(client, offer)
+    assert response.status_code == 201, response.text
+    assert "promotions:share" in lock_steps(statements)  # ADR-051 d9
+    shared = next(i for i, s in enumerate(statements) if "promotions" in s and "FOR SHARE" in s)
+    assert shared < next(i for i, s in enumerate(statements) if s.startswith("INSERT INTO orders"))
 
 
 async def test_the_same_key_replays_and_a_different_body_conflicts(

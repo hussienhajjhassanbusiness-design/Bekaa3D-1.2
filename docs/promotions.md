@@ -84,7 +84,7 @@ Not repriced in V1: the storefront's `price_min_cents` / `price_max_cents` filte
 | `GET /api/v1/admin/promotions/{id}` | |
 | `PATCH /api/v1/admin/promotions/{id}` | CSRF; partial. The merged promotion is validated as a whole. `{"active": false}` switches it off. Audited `promotion.updated`; a no-op writes no audit row |
 | `GET /api/v1/promotions` | Public, rate limited: the promotions active now, soonest ending first, without product lists |
-| `GET /api/v1/products?promotion_id=` | The products an active promotion covers; an unknown or non-active one lists nothing |
+| `GET /api/v1/products?promotion_id=` | The products an active promotion covers (live rows only); an unknown or non-active one lists nothing. A covered product the promotion skips (it would price it at 0 or below) is listed at its list price with `promotion: null` |
 
 - Admin routes sit behind the admin boundary: an administrator with MFA; a customer gets `404`.
 - Responses carry `currency` (`USD` for a fixed discount, null for a percentage).

@@ -284,6 +284,24 @@ async def test_scopes(client: TestClient, db_session: AsyncSession) -> None:
     assert [i["id"] for i in covered] == [str(chosen.id)]
 
 
+async def test_a_product_removed_from_a_promotion_leaves_its_page(
+    client: TestClient, db_session: AsyncSession
+) -> None:
+    kept, removed = await _product(db_session), await _product(db_session)
+    await mfa_admin(client, db_session)
+    ids = [str(kept.id), str(removed.id)]
+    created = _create(client, scope="selected", product_ids=ids).json()
+    patched = client.patch(
+        f"{ADMIN_PROMOTIONS}/{created['id']}",
+        json={"product_ids": [str(kept.id)]},
+        headers=csrf(client),
+    )
+    assert patched.status_code == 200, patched.text
+    covered = client.get(PRODUCTS, params={"promotion_id": created["id"]}).json()["items"]
+    assert [i["id"] for i in covered] == [str(kept.id)]
+    assert _listed(client, removed.slug)["promotion"] is None
+
+
 async def test_no_stacking(client: TestClient, db_session: AsyncSession) -> None:
     product = await _product(db_session, price_cents=2500)
     await seed_promotion(db_session, name="Ten", discount_value=10)
