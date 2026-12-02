@@ -2,6 +2,7 @@
 (`ordering.public`) and the customer's "refund issued" email and notification (Q7).
 Payloads carry ids and amounts only: no phone, hash, address or provider data."""
 
+from collections.abc import Mapping
 from datetime import datetime
 from uuid import UUID
 
@@ -13,14 +14,18 @@ from app.ordering.public import (
     LockedOrder,
     OrderItemStatus,
     OrderStatus,
+    ProductAlreadyOwnedError,
     RefundFacts,
     cancel_lines_for_chargeback,
     lock_order_for_change,
     recompute_order_status,
     refund_lines,
+    reopen_refunded_lines,
     status_inputs_for,
 )
 from app.payments.application.services.refunds import RefundDeps
+from app.payments.domain.exceptions import RefundRefusedError
+from app.payments.domain.refunds import RefundRefusal
 from app.payments.infrastructure.alerts import SqlPaymentAlerts
 from app.payments.infrastructure.chargebacks import SqlChargebackStore
 from app.payments.infrastructure.payments import SqlPaymentStore
@@ -31,6 +36,7 @@ REFUND_TEMPLATE = "order_refund_issued"
 REFUND_CANCELLED_TEMPLATE = "order_refund_cancelled"
 LINE_REFUNDED_REASON = "refund"
 LINE_CHARGEBACK_REASON = "chargeback"
+LINE_REOPENED_REASON = "refund_voided"
 
 
 class SqlRefundOrders:
@@ -51,6 +57,21 @@ class SqlRefundOrders:
             reason=LINE_REFUNDED_REASON,
             at=at,
         )
+
+    async def reopen_lines(
+        self, locked: LockedOrder, line_ids: tuple[UUID, ...], *, actor_user_id: UUID, at: datetime
+    ) -> dict[UUID, OrderItemStatus]:
+        try:
+            return await reopen_refunded_lines(
+                self._session,
+                locked,
+                line_ids,
+                actor_user_id=actor_user_id,
+                reason=LINE_REOPENED_REASON,
+                at=at,
+            )
+        except ProductAlreadyOwnedError as exc:
+            raise RefundRefusedError(RefundRefusal.STL_OWNED_AGAIN.value) from exc
 
     async def chargeback_lines(
         self,
@@ -83,10 +104,13 @@ class SqlRefundOrders:
         refunds: RefundFacts,
         actor_user_id: UUID,
         cancelled: tuple[UUID, ...] = (),
+        reopened: Mapping[UUID, OrderItemStatus] | None = None,
     ) -> OrderStatus:
         def state(line_id: UUID, current: OrderItemStatus) -> OrderItemStatus:
             if line_id in refunded:
                 return OrderItemStatus.REFUNDED
+            if reopened and line_id in reopened:
+                return reopened[line_id]
             return OrderItemStatus.CANCELLED if line_id in cancelled else current
 
         states = tuple(LineState(state(line.id, line.fulfillment_status)) for line in locked.lines)

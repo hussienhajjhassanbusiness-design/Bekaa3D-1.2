@@ -296,6 +296,35 @@ class SqlOrderStore:
                 values["cancelled_at"] = cancelled_at
             await self._session.execute(update(_I).where(_I.id.in_(line_ids)).values(**values))
 
+    async def statuses_before_refund(self, line_ids: Sequence[UUID]) -> dict[UUID, str]:
+        """Each line's state when it last became `refunded`, from its history (NV-01)."""
+        h = OrderStatusHistoryModel
+        rows = await self._session.execute(
+            select(h.order_item_id, h.from_status)
+            .where(h.order_item_id.in_(line_ids), h.to_status == OrderItemStatus.REFUNDED.value)
+            .distinct(h.order_item_id)
+            .order_by(h.order_item_id, h.created_at.desc())
+        )
+        return {row.order_item_id: row.from_status for row in rows}
+
+    async def restore_refunded_lines(
+        self, states: dict[UUID, OrderItemStatus], *, at: datetime
+    ) -> bool:
+        """`refunded` back to `states`; False if an STL is owned again (INV-18), nothing set."""
+        try:
+            async with self._session.begin_nested():
+                for line_id, status in sorted(states.items(), key=lambda kv: str(kv[0])):
+                    await self._session.execute(
+                        update(_I)
+                        .where(_I.id == line_id, _I.fulfillment_status == OrderItemStatus.REFUNDED)
+                        .values(fulfillment_status=status, updated_at=at)
+                    )
+        except IntegrityError as exc:
+            if _constraint(exc) != STL_OWNERSHIP_INDEX:
+                raise
+            return False
+        return True
+
     async def stamp_receipt_confirmed(
         self, order_id: UUID, line_ids: Sequence[UUID], *, at: datetime
     ) -> list[UUID]:

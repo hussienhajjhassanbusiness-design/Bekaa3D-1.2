@@ -1,5 +1,6 @@
 """The refund rules L0-L8 and the state machine (VS-030 plan 3.2, 6.1 U3 and U6-U10, U16)."""
 
+from dataclasses import replace
 from datetime import UTC, datetime
 from itertools import product
 from uuid import UUID, uuid4
@@ -36,6 +37,7 @@ from app.payments.domain.refunds import (
     late_capture_amount,
     line_balances,
     lines_becoming_refunded,
+    lines_reopened_by_void,
     paid_payment,
     payment_balance,
     payment_status,
@@ -447,7 +449,8 @@ STEP_TABLE = {
     (R.VOIDED, False, False, RefundAction.VOID): (None, None),
     (R.SETTLED, False, False, RefundAction.VOID): (None, RefundRefusal.ALREADY_SETTLED),
     (R.FAILED, True, False, RefundAction.VOID): (None, RefundRefusal.ALREADY_REISSUED),
-    (R.PENDING, False, True, RefundAction.VOID): (None, RefundRefusal.LINE_ALREADY_REFUNDED),
+    # NV-01: a pending refund was never paid, so its void reopens the line it closed.
+    (R.PENDING, False, True, RefundAction.VOID): (R.VOIDED, None),
     (R.FAILED, False, True, RefundAction.VOID): (None, RefundRefusal.LINE_ALREADY_REFUNDED),
     (R.SETTLED, False, True, RefundAction.VOID): (None, RefundRefusal.ALREADY_SETTLED),
     (R.VOIDED, False, True, RefundAction.VOID): (None, None),
@@ -475,7 +478,56 @@ def test_a_void_never_reopens_a_cancelled_line(status: R) -> None:
     both = refund_step(
         status, RefundAction.VOID, reissued=False, line_refunded=True, line_cancelled=True
     )
-    assert both.refusal is RefundRefusal.LINE_ALREADY_REFUNDED
+    expected = {R.PENDING: "line_already_cancelled", R.FAILED: "line_already_refunded"}
+    assert both.refusal == expected[status]
+
+
+def test_only_a_pending_void_may_reopen_a_refunded_line() -> None:
+    """NV-01: an owed refund is reissued first; its pending twin is the one voided."""
+    for status in R:
+        step = refund_step(status, RefundAction.VOID, reissued=False, line_refunded=True)
+        reopens = step.target is R.VOIDED
+        assert reopens == (status is R.PENDING), status
+
+
+# --- NV-01: a pending void reopens the lines it closed -------------------------------------
+
+
+def test_a_pending_void_reopens_each_refunded_line_it_names() -> None:
+    closed, partial, other = line(S.REFUNDED), line(S.DELIVERED), line(S.REFUNDED)
+    earlier = refund((closed, 600), (other, 1000), status=RefundStatus.SETTLED)
+    mistake = refund((closed, 400), (partial, 100))
+    book = ledger(closed, partial, other, refunds=(earlier, mistake))
+    assert lines_reopened_by_void(book, mistake) == (closed.id,)
+
+
+def test_a_void_that_reopens_nothing_returns_no_line() -> None:
+    open_line = line(S.DELIVERED)
+    mistake = refund((open_line, 300))
+    assert lines_reopened_by_void(ledger(open_line, refunds=(mistake,)), mistake) == ()
+
+
+def test_a_reopened_line_gets_back_exactly_the_voided_amount() -> None:
+    stl = line(S.REFUNDED, 500, STL)
+    settled = refund((stl, 200), status=RefundStatus.SETTLED)
+    failed = refund((stl, 300), status=RefundStatus.FAILED, reissued=True)
+    twin = refund((stl, 300))
+    book = ledger(stl, refunds=(settled, failed, twin))
+    assert lines_reopened_by_void(book, twin) == (stl.id,)
+    after = replace(book, lines=(replace(stl, status=S.AWAITING_DELIVERY),))
+    voided = replace(twin, status=RefundStatus.VOIDED)
+    after = replace(after, refunds=(settled, failed, voided))
+    assert line_balances(after)[stl.id] == 300
+    assert payment_balance(after) == 300
+
+
+def test_a_refunded_line_still_covered_after_the_void_is_refused() -> None:
+    """Coverage above the total cannot be built through the API; the rule refuses it anyway."""
+    closed = line(S.REFUNDED)
+    settled = refund((closed, 1000), status=RefundStatus.SETTLED)
+    stray = refund((closed, 100))
+    with pytest.raises(ValueError, match="still covered"):
+        lines_reopened_by_void(ledger(closed, refunds=(settled, stray)), stray)
 
 
 def test_settled_and_voided_are_terminal() -> None:

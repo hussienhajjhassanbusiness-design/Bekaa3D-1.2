@@ -78,7 +78,7 @@ NV-01, NV-03 (closed once the follow-ups PR is green), NV-04, CFG-01 to CFG-06.
 | My STL files (ownership, no downloads) | Done | FE-07 |
 | Audit log viewer | Done | FE-08 |
 | Production configuration | Email adapter missing; media, payments, captcha, secrets, ops | CFG-01 – CFG-06 |
-| Refund void after reissue | Decision needed | NV-01 |
+| Refund void after reissue | Fixed: a pending refund's void reopens its line (ADR-042 d25) | NV-01 |
 | Category, material and colour archiving | Done, with restore to disabled (ADR-054) | NEW-01 |
 
 ## 5. Recommended implementation order
@@ -90,7 +90,7 @@ NV-01, NV-03 (closed once the follow-ups PR is green), NV-04, CFG-01 to CFG-06.
    submission scope requires.
 5. **CC-01**, then **CC-02**: promotion-aware price filter, sort and wishlist.
 6. **FE-05, FE-06:** export and analytics UI.
-7. **NV-01, NV-02:** decisions and small follow-ups.
+7. **NV-01, NV-02:** done (ADR-042 d25; ADR-053 d3).
 8. **CFG-01 – CFG-06:** before any production launch.
 9. Optional items as time allows.
 

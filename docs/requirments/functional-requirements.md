@@ -596,7 +596,7 @@ Audit and customer-notification records are created
 Negative cases:
 
 The total refunded amount cannot exceed the paid amount, and no line's refund can exceed its line total minus its items in pending, settled and owed refunds and in chargebacks (an owed refund's amount stays reserved for its reissue)
-A settled refund cannot be voided; a voided one cannot be reissued; a refund whose line is already refunded or cancelled cannot be voided
+A settled refund cannot be voided; a voided one cannot be reissued; a refund whose line is cancelled cannot be voided, nor an owed refund whose line is refunded (it is reissued, then its pending twin voided). A pending refund's void reopens a `refunded` line it named to its state before the refund, and is refused (`stl_owned_again`) when that would make the customer own the same STL twice (ADR-042 d25)
 A refund item on a cancelled cash line is rejected
 The same amount cannot be refunded twice
 Unpaid orders cannot be refunded, including cash orders whose cash has not been recorded

@@ -7,7 +7,7 @@ from datetime import datetime, timedelta
 from typing import Any, Protocol
 from uuid import UUID
 
-from app.ordering.public import LockedOrder, OrderStatus, RefundFacts
+from app.ordering.public import LockedOrder, OrderItemStatus, OrderStatus, RefundFacts
 from app.payments.domain.alerts import AlertKind
 from app.payments.domain.chargebacks import NewChargeback
 from app.payments.domain.enums import PaymentProvider, PaymentStatus
@@ -259,6 +259,13 @@ class RefundOrders(Protocol):
         self, locked: LockedOrder, line_ids: tuple[UUID, ...], *, actor_user_id: UUID, at: datetime
     ) -> None: ...
 
+    async def reopen_lines(
+        self, locked: LockedOrder, line_ids: tuple[UUID, ...], *, actor_user_id: UUID, at: datetime
+    ) -> dict[UUID, OrderItemStatus]:
+        """NV-01: `refunded` lines back to their prior state; no recompute. Raises
+        `RefundRefusedError("stl_owned_again")` when an STL was bought again."""
+        ...
+
     async def chargeback_lines(
         self,
         locked: LockedOrder,
@@ -279,6 +286,7 @@ class RefundOrders(Protocol):
         refunds: RefundFacts,
         actor_user_id: UUID,
         cancelled: tuple[UUID, ...] = (),
+        reopened: Mapping[UUID, OrderItemStatus] | None = None,
     ) -> OrderStatus:
         """The order status from the locked lines (as moved since the lock) and facts."""
         ...

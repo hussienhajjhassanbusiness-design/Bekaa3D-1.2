@@ -426,3 +426,65 @@ async def test_r14_void_racing_settle_has_one_winner(
         )
         assert not (row.settled and row.voided)
         assert row.s == {"void": "voided", "settle": "settled"}[a]
+
+
+# --- NV-01: a void that reopens a line ----------------------------------------------------
+
+
+async def _reissued_twin(world: World, db_session: AsyncSession) -> tuple[Paid, uuid.UUID]:
+    """$2 settled, $8 failed and reissued: the pending twin closes the line (the real run)."""
+    order = await paid_online(db_session, stl=None)
+    line = order.physical[0]
+    first = await _id(await world.create(order.order_id, [(line, 200)])())
+    assert (await world.action("settle", first)()).startswith("settle:")
+    rest = await _id(await world.create(order.order_id, [(line, 800)])())
+    assert (await world.action("fail", rest)()).startswith("fail:")
+    return order, await _id(await world.action("reissue", rest)())
+
+
+async def _line_and_order(engine: AsyncEngine, order_id: uuid.UUID) -> tuple[str, str]:
+    row = await _one(
+        engine,
+        "SELECT i.fulfillment_status::text AS i, o.status::text AS o FROM orders o"
+        " JOIN order_items i ON i.order_id = o.id WHERE o.id = :o",
+        o=order_id,
+    )
+    return row.i, row.o
+
+
+@pytest.mark.parametrize(("a", "b"), [("void", "settle"), ("settle", "void")])
+async def test_r15_a_reopening_void_racing_settle_has_one_winner(
+    a: str, b: str, world: World, db_engine: AsyncEngine, db_session: AsyncSession
+) -> None:
+    for _ in range(5):
+        order, twin = await _reissued_twin(world, db_session)
+        first, second = await queued(
+            db_engine, order.order_id, world.action(a, twin), world.action(b, twin)
+        )
+        assert first == f"{a}:{twin}"
+        assert second == ("refused:not_pending" if a == "void" else "refused:already_settled")
+        expected = {
+            "void": ("delivered", "partially_refunded"),
+            "settle": ("refunded", "refunded"),
+        }[a]
+        assert await _line_and_order(db_engine, order.order_id) == expected
+        out, paid = await money(db_engine, order.order_id)
+        assert out == {"void": 200, "settle": 1000}[a] <= paid
+
+
+async def test_r16_a_reopening_void_racing_a_refund_of_the_freed_balance(
+    world: World, db_engine: AsyncEngine, db_session: AsyncSession
+) -> None:
+    for _ in range(10):
+        order, twin = await _reissued_twin(world, db_session)
+        line = order.physical[0]
+        voided, created = await together(
+            world.action("void", twin), world.create(order.order_id, [(line, 800)])
+        )
+        assert voided == f"void:{twin}"
+        # Created only after the void freed the balance, so the line closes again.
+        state = "refunded" if created.startswith("created") else "delivered"
+        assert created.startswith("created") or created == "exceeds"
+        assert (await _line_and_order(db_engine, order.order_id))[0] == state
+        out, paid = await money(db_engine, order.order_id)
+        assert out == (1000 if state == "refunded" else 200) <= paid

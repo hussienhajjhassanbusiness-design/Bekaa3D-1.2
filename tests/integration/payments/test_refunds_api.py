@@ -436,12 +436,10 @@ async def test_i11_void_a_pending_partial(db_engine: AsyncEngine, db_session: As
         ok(create(client, order.order_id, [(line, 999)]), 201)  # the 400 is free again
         full = await paid_online(db_session, stl=None)
         whole = ok(create(client, full.order_id, [(full.physical[0], 1000)]), 201)["id"]
-        refused = act(client, whole, "void", {"reason": "Oops."})
-        assert_problem(refused, 409, "INVALID_STATE_TRANSITION")
-        assert refused.json()["reason"] == "line_already_refunded"
         ok(act(client, whole, "settle", {}))
         settled = act(client, whole, "void", {"reason": "Oops."})
     assert settled.json()["reason"] == "already_settled"
+    assert await line_state(db_engine, full.physical[0]) == "refunded"  # paid: never reopened
 
 
 async def test_i25_void_rules(db_engine: AsyncEngine, db_session: AsyncSession) -> None:

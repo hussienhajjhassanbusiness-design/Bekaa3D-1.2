@@ -39,6 +39,7 @@ from app.payments.domain.refunds import (
     late_capture_amount,
     line_balances,
     lines_becoming_refunded,
+    lines_reopened_by_void,
     paid_payment,
     payment_balance,
     payment_status,
@@ -136,12 +137,17 @@ async def _recompute(
     refunded: tuple[UUID, ...],
     actor_user_id: UUID,
     at: datetime,
+    reopened: dict[UUID, OrderItemStatus] | None = None,
 ) -> OrderStatus:
     """Both projections from the rows as they now stand (never on settle)."""
     facts = refund_facts(ledger)
     await _mark_payment(deps, held, facts, at)
     return await deps.orders.recompute(
-        held.order, refunded=refunded, refunds=facts, actor_user_id=actor_user_id
+        held.order,
+        refunded=refunded,
+        refunds=facts,
+        actor_user_id=actor_user_id,
+        reopened=reopened,
     )
 
 
@@ -449,8 +455,8 @@ async def fail_refund(
 async def void_refund(
     deps: RefundDeps, *, refund_id: UUID, reason: str, ctx: AuditContext, at: datetime
 ) -> RefundOutcome:
-    """`pending`, or `failed` not reissued, -> `voided`; never after settlement, never on a
-    refund with a line already `refunded` or `cancelled`. A repeat keeps the first reason."""
+    """`pending`, or `failed` not reissued, -> `voided`; never after settlement or on a
+    `cancelled` line. A pending one reopens the `refunded` lines it closed (NV-01, d25)."""
     h = await _locked_refund(deps, refund_id)
     row = h.row
     states = {line.id: line.fulfillment_status for line in h.order.lines}
@@ -462,17 +468,25 @@ async def void_refund(
         line_cancelled=OrderItemStatus.CANCELLED in touched,
     ):
         return RefundOutcome(refund_id, False)
+    reopen = lines_reopened_by_void(h.held.ledger, row.fact()) if h.held else ()
+    reopened = (
+        await deps.orders.reopen_lines(h.order, reopen, actor_user_id=ctx.actor_user_id, at=at)
+        if reopen
+        else {}
+    )
     if not await deps.refunds.void(refund_id, by=ctx.actor_user_id, at=at, reason=reason):
         raise RefundRefusedError("already_settled")
     status = None
     if h.held is not None:
+        ledger = _replace_refund(h.held.ledger, replace(row, status=RefundStatus.VOIDED))
         status = await _recompute(
             deps,
             h.held,
-            _replace_refund(h.held.ledger, replace(row, status=RefundStatus.VOIDED)),
+            _reopen(ledger, reopened),
             refunded=(),
             actor_user_id=ctx.actor_user_id,
             at=at,
+            reopened=reopened,
         )
     await _audit(
         deps,
@@ -485,6 +499,7 @@ async def void_refund(
             "reason": reason,
             "order_id": str(row.order_id),
             "amount_cents": row.amount_cents,
+            "lines_reopened": [str(line_id) for line_id in reopen],
         },
     )
     # Every kind: even an unannounced late capture shows as `processing` on the order page.
@@ -613,6 +628,11 @@ async def create_late_capture_refund(
     )
     await logger.ainfo("refund_created", refund_id=str(refund_id), kind="late_capture")
     return refund_id
+
+
+def _reopen(ledger: Ledger, states: dict[UUID, OrderItemStatus]) -> Ledger:
+    lines = tuple(replace(ln, status=states.get(ln.id, ln.status)) for ln in ledger.lines)
+    return replace(ledger, lines=lines)
 
 
 def _replace_refund(ledger: Ledger, row: Refund) -> Ledger:
