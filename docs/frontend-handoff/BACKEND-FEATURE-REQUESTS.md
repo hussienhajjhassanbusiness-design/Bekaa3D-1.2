@@ -19,7 +19,7 @@ the table below says where. Only the optional ideas remain, and none is planned.
 | FE-04 | Account deletion | VS-045 | Account → privacy section (PR #73) |
 | FE-05 | Customer data export | VS-044 | Account → privacy section (PR #73) |
 | FE-06 | Business analytics | VS-043 | Admin → Analytics (PR #74) |
-| FE-07 | My STL files | `GET /me/stl-ownership?product_id=` (one product per call; there is no list route) | Account → My STL files: candidates from the customer's paid STL order lines, each confirmed by `GET /me/stl-ownership`. Ownership only, no downloads (ADR-019) |
+| FE-07 | My STL files | `GET /me/stl-ownership?product_id=` (one product per call; there is no list route) | Account → My STL files: candidates from the customer's paid STL order lines, each confirmed by `GET /me/stl-ownership`. Ownership only, no downloads (ADR-019). The route answers `owned: false` for a product that is hidden now, so a paid file whose product was hidden drops off the list (the order page still shows the line) |
 | FE-08 | Audit log viewer | VS-012 | Admin → Audit log (PR #74) |
 
 ## Optional features

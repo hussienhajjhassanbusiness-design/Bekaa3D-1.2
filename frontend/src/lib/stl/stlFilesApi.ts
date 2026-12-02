@@ -8,7 +8,9 @@ import type { OrderDetailReadDTO, OrderStatus, OrderSummaryReadDTO } from "@/lib
 // (`owned`: a listed STL, paid and not refunded). So the candidates come
 // from the caller's own orders (STL lines that were paid), and each distinct
 // product is then confirmed by that ownership route, the one authority.
-// There are no downloads: the team emails every file (ADR-019).
+// There are no downloads: the team emails every file (ADR-019). Accepted
+// limit: the route says `owned: false` once a product is hidden, so such a
+// paid file drops off this list (its order page still shows the line).
 
 export interface StlOwnershipDTO {
   product_id: string;

@@ -63,6 +63,11 @@ browsing (an administrator edits its price, a promotion starts or ends, or a rev
 can cross the cursor and be seen twice or not at all. Avoiding that would need
 snapshot reads across requests, which keyset cursors don't give.
 
+**Cost (accepted):** while a promotion is active, the price filters and sorts compare an
+expression (`LEAST(...)`), which the browse indexes can't serve, so those pages scan the listed
+products. That's fine at the V1 catalogue size. With no active promotion they use the indexes as
+before (`tests/integration/catalog/test_storefront_scale.py`).
+
 ## Search
 
 ADR-023 has the rationale. `q` runs in two modes, chosen on the first page and

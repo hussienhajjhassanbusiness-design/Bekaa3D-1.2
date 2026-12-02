@@ -403,6 +403,40 @@ async def test_price_sort_pages_by_the_promotional_price(
     assert (prices[str(rows[5].id)], prices[str(rows[6].id)]) == (900, 2**61)
 
 
+@pytest.mark.parametrize("sort", ["price", "-price"])
+async def test_scope_promotions_price_filters_and_sorts_like_the_shown_price(
+    client: TestClient, db_session: AsyncSession, sort: str
+) -> None:
+    refs = await seed_refs(db_session)
+    phys_a = await seed_product(db_session, refs, price_cents=1000)
+    phys_b = await seed_product(db_session, refs, price_cents=2000)
+    stl_a = await seed_product(db_session, refs, type=ProductType.STL, price_cents=800)
+    stl_b = await seed_product(db_session, refs, type=ProductType.STL, price_cents=750)
+    await seed_promotion(db_session, name="All ten", scope=PromotionScope.ALL, discount_value=10)
+    await seed_promotion(
+        db_session, name="Physical thirty", scope=PromotionScope.PHYSICAL, discount_value=30
+    )
+    expected = {
+        str(phys_a.id): 700,  # physical 30% beats all 10%
+        str(phys_b.id): 1400,
+        str(stl_a.id): 720,  # only all 10% covers STL
+        str(stl_b.id): 675,
+    }
+    category = str(refs.category.id)
+    walked = _walk(client, 1, category_id=category, sort=sort)
+    shown = {i["id"]: i["price"]["amount_cents"] for i in walked}
+    assert shown == expected
+    keys = [(i["price"]["amount_cents"], i["id"]) for i in walked]
+    assert keys == sorted(keys, reverse=sort == "-price")
+
+    def ids(**params: Any) -> set[str]:
+        return {i["id"] for i in _walk(client, 100, category_id=category, **params)}
+
+    assert ids(price_max_cents=700) == {str(phys_a.id), str(stl_b.id)}
+    assert ids(price_min_cents=720) == {str(stl_a.id), str(phys_b.id)}
+    assert ids(price_min_cents=701, price_max_cents=719) == set()
+
+
 async def test_an_inactive_promotion_leaves_price_filters_on_the_list_price(
     client: TestClient, db_session: AsyncSession
 ) -> None:
