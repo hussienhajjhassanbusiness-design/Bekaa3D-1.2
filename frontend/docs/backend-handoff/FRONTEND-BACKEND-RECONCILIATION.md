@@ -354,18 +354,20 @@ Address book (C3), cart (C5), checkout (C6), payment verification (C7), order/or
 | Refund shipping (FVS-032) | A shipping-refund line item | Nothing to refund — no shipping was ever charged |
 | Digital refund (FVS-032) | A revocation confirmation gate tied to an entitlement | No entitlement; becomes a plain informational warning |
 
-## 8. Product-owner decisions still unresolved
+## 8. Product-owner decisions (status 2026-12-02)
 
-From `BACKEND-RESPONSE.md` §7, the items that block correct (not just complete) frontend design in this slice range:
+These blocked correct frontend design when this file was written. Most are now decided:
 
-1. **Q1** — Should admin order responses list the legal next actions per line? Blocks FVS-030, FVS-031. Decider: product owner, before VS-029.
-2. **Q4** — Which online payment provider (Whish, a card gateway, or both)? Blocks FVS-026, FVS-027. Decider: product owner, before VS-032.
-3. **Q3** (consequence of Q4) — Payment return-URL shape and polling parameters. Blocks FVS-027.
-4. **Q7** — Captcha vendor, and whether captcha should also cover registration/resend/password-reset. Blocks FVS-002 (reconsideration), FVS-015, FVS-016.
-5. **Q8** — Consent wording (terms, digital-final-sale, cash-terms text). Blocks FVS-026; needs legal sign-off, not just backend work.
-6. **Q9** — STL delivery-time promise shown on product pages/checkout. Blocks FVS-014, FVS-026.
-7. **Q2** — Should a signed-in customer see "you own this STL" before clicking "add to cart"? Blocks FVS-014, FVS-025. Nothing is specified; not building it is the safe current default.
-8. **Q10** — Can a default address be deleted, and what becomes default afterward? Blocks FVS-023 design details (backend's call, not product's).
+| Q | Question | Status |
+|---|---|---|
+| Q1 | Admin order responses list the legal next actions per line? | **Decided and built**: `available_actions` on admin order lines (ADR-025, VS-029) |
+| Q4 | Which online payment provider? | **Decided for V1**: the `manual` provider (ADR-049, VS-050); a live gateway is deferred (VS-032) |
+| Q3 | Payment return-URL shape and polling | **Not needed for V1**: the manual provider never redirects; payment state is read from `GET /me/orders/{id}`. Returns with VS-032 |
+| Q7 | Captcha vendor and coverage | **Decided and built**: Cloudflare Turnstile on register, resend, reset request, contact and Bring Your Idea (ADR-026, VS-033) |
+| Q2 | "You own this STL" for a signed-in customer | **Built**: `GET /me/stl-ownership`; Account → My STL files lists owned files (FE-07) |
+| Q10 | Can the default address be deleted? | **Decided**: yes (soft delete); the book is then left with no default |
+| Q8 | Consent wording (terms, digital final sale, cash terms) | **Open**: needs legal sign-off; not a backend artifact |
+| Q9 | STL delivery-time promise on product pages and checkout | **Open**: product copy decision |
 
 ## 9. Safe implementation batches, in recommended order
 

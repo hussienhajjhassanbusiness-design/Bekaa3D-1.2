@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { PriceDisplay } from "@/components/catalog/PriceDisplay";
+import { ProductPrice } from "@/components/catalog/ProductPrice";
 import { ProductTypeBadge } from "@/components/catalog/ProductTypeBadge";
 import { Alert } from "@/components/feedback/Alert";
 import {
@@ -191,7 +191,7 @@ function WishlistCard({
           </h2>
           {item.price_cents != null && item.currency && (
             <span className="font-headline text-headline-md text-primary">
-              <PriceDisplay amountCents={item.price_cents} currency={item.currency} />
+              <WishlistPrice item={item} priceCents={item.price_cents} currency={item.currency} />
             </span>
           )}
         </div>
@@ -201,4 +201,22 @@ function WishlistCard({
       </div>
     </li>
   );
+}
+
+// CC-02: the server's current price, with its list price struck through only
+// while the server reports a promotion (the shared ProductPrice pair).
+function WishlistPrice({ item, priceCents, currency }: { item: WishlistItemDTO; priceCents: number; currency: string }) {
+  const promotion =
+    item.promotion && item.list_price_cents != null
+      ? {
+          id: item.promotion.id,
+          name: item.promotion.name,
+          badgeText: item.promotion.badge_text,
+          discountType: item.promotion.discount_type,
+          discountValue: item.promotion.discount_value,
+          endsAt: item.promotion.ends_at,
+          listPrice: { amountCents: item.list_price_cents, currency },
+        }
+      : null;
+  return <ProductPrice price={{ amountCents: priceCents, currency }} promotion={promotion} size="card" />;
 }

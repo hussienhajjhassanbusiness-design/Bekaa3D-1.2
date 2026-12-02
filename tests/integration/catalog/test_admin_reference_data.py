@@ -377,14 +377,8 @@ async def test_archiving_hides_publicly_but_stays_admin_readable(
 async def test_an_archived_value_cannot_be_mutated(
     db_session: AsyncSession, path: str, prefix: str, entity_type: str
 ) -> None:
-    """V1 ships no restore endpoint, so archiving is terminal for the ordinary
-    admin surface - on all three resources (audit A-03). Reuses the
-    catalogue's existing state-machine code rather than inventing one.
-
-    Checks the row and the audit trail as well as the status: a refusal that
-    still wrote the change, or audited it, would be a different bug with the
-    same status code.
-    """
+    """PATCH and DELETE refuse an archived row on all three resources (audit A-03); only
+    restore brings it back (ADR-054). A refusal must change and audit nothing."""
     from app.main import app
 
     with TestClient(app) as client:

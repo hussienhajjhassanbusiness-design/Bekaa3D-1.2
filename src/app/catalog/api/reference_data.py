@@ -26,6 +26,7 @@ from app.catalog.api.schemas import (
     CategoryDetail,
     CategoryList,
     CategoryRead,
+    CategoryRestore,
     CategoryUpdate,
     ColourCreate,
     ColourDetail,
@@ -37,15 +38,18 @@ from app.catalog.api.schemas import (
     MaterialList,
     MaterialRead,
     MaterialUpdate,
+    ValueRestore,
 )
 from app.catalog.application.commands.category_admin import (
     ArchiveCategory,
     CreateCategory,
+    RestoreCategory,
     UpdateCategory,
 )
 from app.catalog.application.commands.value_admin import (
     ArchiveReferenceValue,
     CreateReferenceValue,
+    RestoreReferenceValue,
     UpdateReferenceValue,
 )
 from app.catalog.domain.entities import Colour, Material
@@ -54,6 +58,7 @@ from app.catalog.domain.exceptions import (
     InvalidSlugError,
     NameConflictError,
     ReferenceValueInUseError,
+    ReferenceValueNotArchivedError,
     ReferenceValueNotFoundError,
     SlugConflictError,
 )
@@ -230,6 +235,15 @@ def _archived_error(exc: ArchivedValueNotMutableError) -> ApiError:
     )
 
 
+def _not_archived_error(exc: ReferenceValueNotArchivedError) -> ApiError:
+    return ApiError(
+        status_code=status.HTTP_409_CONFLICT,
+        code="INVALID_STATE_TRANSITION",
+        title="Value is not archived",
+        detail=f"{exc.entity_type} {exc.entity_id} is not archived; nothing to restore.",
+    )
+
+
 def _invalid_slug_error(exc: InvalidSlugError) -> ApiError:
     return ApiError(
         status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -328,6 +342,24 @@ _VALUE_UPDATE_RESPONSES: dict[int | str, dict[str, Any]] = {
         "description": "SLUG_CONFLICT (the name is taken), or INVALID_STATE_TRANSITION (archived)."
     },
 }
+_CATEGORY_RESTORE_RESPONSES: dict[int | str, dict[str, Any]] = {
+    **_ADMIN_RESPONSES,
+    409: {
+        "description": "INVALID_STATE_TRANSITION (not archived), or SLUG_CONFLICT (a live "
+        "category took the slug; send a new `slug`)."
+    },
+}
+_VALUE_RESTORE_RESPONSES: dict[int | str, dict[str, Any]] = {
+    **_ADMIN_RESPONSES,
+    409: {
+        "description": "INVALID_STATE_TRANSITION (not archived), or SLUG_CONFLICT (a live "
+        "value took the name; send a new `name`)."
+    },
+}
+_RESTORE_DESCRIPTION = (
+    "Brings an archived value back **disabled** (`is_active = false`, ADR-054); enable it "
+    "with PATCH. Audited as `<type>.restored`."
+)
 _ARCHIVE_RESPONSES: dict[int | str, dict[str, Any]] = {
     **_ADMIN_RESPONSES,
     409: {"description": "CATEGORY_IN_USE or INVALID_STATE_TRANSITION (already archived)."},
@@ -463,6 +495,43 @@ async def admin_archive_category(
         raise _archived_error(exc) from exc
     except ReferenceValueInUseError as exc:
         raise _in_use_error(exc) from exc
+
+
+@admin_router.post(
+    "/categories/{category_id}/restore",
+    response_model=CategoryDetail,
+    dependencies=[Depends(require_csrf)],
+    summary="Restore an archived category",
+    description=_RESTORE_DESCRIPTION,
+    responses=_CATEGORY_RESTORE_RESPONSES,
+)
+async def admin_restore_category(
+    category_id: UUID,
+    request: Request,
+    body: CategoryRestore | None = None,
+    claims: AccessTokenClaims = Depends(require_admin),
+    session: AsyncSession = Depends(get_session),
+) -> CategoryDetail:
+    request_id, ip_hash = _audit_context(request)
+    try:
+        category = await RestoreCategory(
+            CategoryRepository(session), SqlAuditWriter(session)
+        ).execute(
+            category_id=category_id,
+            slug=body.slug if body else None,
+            actor_user_id=claims.user_id,
+            request_id=request_id,
+            ip_hash=ip_hash,
+        )
+    except ReferenceValueNotFoundError as exc:
+        raise not_found_error() from exc
+    except ReferenceValueNotArchivedError as exc:
+        raise _not_archived_error(exc) from exc
+    except InvalidSlugError as exc:
+        raise _invalid_slug_error(exc) from exc
+    except SlugConflictError as exc:
+        raise _slug_conflict_error(exc) from exc
+    return CategoryDetail.from_entity(category)
 
 
 # --------------------------------------------------------------------------
@@ -603,6 +672,41 @@ async def admin_archive_material(
         raise _in_use_error(exc) from exc
 
 
+@admin_router.post(
+    "/materials/{material_id}/restore",
+    response_model=MaterialDetail,
+    dependencies=[Depends(require_csrf)],
+    summary="Restore an archived material",
+    description=_RESTORE_DESCRIPTION,
+    responses=_VALUE_RESTORE_RESPONSES,
+)
+async def admin_restore_material(
+    material_id: UUID,
+    request: Request,
+    body: ValueRestore | None = None,
+    claims: AccessTokenClaims = Depends(require_admin),
+    session: AsyncSession = Depends(get_session),
+) -> MaterialDetail:
+    request_id, ip_hash = _audit_context(request)
+    try:
+        value = await RestoreReferenceValue[Material](
+            MaterialRepository(session), SqlAuditWriter(session), entity_type="Material"
+        ).execute(
+            value_id=material_id,
+            name=body.name if body else None,
+            actor_user_id=claims.user_id,
+            request_id=request_id,
+            ip_hash=ip_hash,
+        )
+    except ReferenceValueNotFoundError as exc:
+        raise not_found_error() from exc
+    except ReferenceValueNotArchivedError as exc:
+        raise _not_archived_error(exc) from exc
+    except NameConflictError as exc:
+        raise _name_conflict_error(exc) from exc
+    return MaterialDetail.from_entity(value)
+
+
 @admin_router.get("/colours", response_model=AdminColourPage, summary="List colours")
 async def admin_list_colours(
     cursor: str | None = Query(default=None),
@@ -730,3 +834,38 @@ async def admin_archive_colour(
         raise _archived_error(exc) from exc
     except ReferenceValueInUseError as exc:
         raise _in_use_error(exc) from exc
+
+
+@admin_router.post(
+    "/colours/{colour_id}/restore",
+    response_model=ColourDetail,
+    dependencies=[Depends(require_csrf)],
+    summary="Restore an archived colour",
+    description=_RESTORE_DESCRIPTION,
+    responses=_VALUE_RESTORE_RESPONSES,
+)
+async def admin_restore_colour(
+    colour_id: UUID,
+    request: Request,
+    body: ValueRestore | None = None,
+    claims: AccessTokenClaims = Depends(require_admin),
+    session: AsyncSession = Depends(get_session),
+) -> ColourDetail:
+    request_id, ip_hash = _audit_context(request)
+    try:
+        value = await RestoreReferenceValue[Colour](
+            ColourRepository(session), SqlAuditWriter(session), entity_type="Colour"
+        ).execute(
+            value_id=colour_id,
+            name=body.name if body else None,
+            actor_user_id=claims.user_id,
+            request_id=request_id,
+            ip_hash=ip_hash,
+        )
+    except ReferenceValueNotFoundError as exc:
+        raise not_found_error() from exc
+    except ReferenceValueNotArchivedError as exc:
+        raise _not_archived_error(exc) from exc
+    except NameConflictError as exc:
+        raise _name_conflict_error(exc) from exc
+    return ColourDetail.from_entity(value)

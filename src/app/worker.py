@@ -13,6 +13,10 @@ from app.integrations.email.factory import get_email_provider
 from app.jobs.registry import CRON_JOBS, FUNCTIONS
 from app.payments.public import configured_payment_providers
 
+# How often the worker refreshes its Redis heartbeat; the key lives one second longer, so a
+# frozen worker fails the compose probe within about this long (ADR-053 d3).
+HEALTH_CHECK_INTERVAL_SECONDS = 60
+
 
 def _redis_settings() -> RedisSettings:
     """Redis connection settings with retries enabled.
@@ -65,6 +69,7 @@ class WorkerSettings:
     on_startup = on_startup
     on_shutdown = on_shutdown
     redis_settings = _redis_settings()
+    health_check_interval = HEALTH_CHECK_INTERVAL_SECONDS
 
 
 def main() -> None:

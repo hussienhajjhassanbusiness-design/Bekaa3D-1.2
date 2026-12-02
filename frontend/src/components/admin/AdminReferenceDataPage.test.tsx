@@ -7,6 +7,7 @@ import {
   useReferenceDataCreate,
   useReferenceDataUpdate,
   useReferenceDataArchive,
+  useReferenceDataRestore,
 } from "@/lib/admin/referenceData/useReferenceData";
 import type { ReferenceDataEntry } from "./referenceDataTypes";
 
@@ -15,12 +16,14 @@ vi.mock("@/lib/admin/referenceData/useReferenceData", () => ({
   useReferenceDataCreate: vi.fn(),
   useReferenceDataUpdate: vi.fn(),
   useReferenceDataArchive: vi.fn(),
+  useReferenceDataRestore: vi.fn(),
 }));
 
 const mockedList = vi.mocked(useReferenceDataList);
 const mockedCreate = vi.mocked(useReferenceDataCreate);
 const mockedUpdate = vi.mocked(useReferenceDataUpdate);
 const mockedArchive = vi.mocked(useReferenceDataArchive);
+const mockedRestore = vi.mocked(useReferenceDataRestore);
 
 const CONFIG = { entityLabelSingular: "Category", entityLabelPlural: "Categories", emptyStateMessage: "No categories yet." };
 
@@ -38,6 +41,8 @@ beforeEach(() => {
   mockedCreate.mockReturnValue({ mutateAsync: vi.fn(), isPending: false } as never);
   mockedUpdate.mockReturnValue({ mutateAsync: vi.fn(), isPending: false } as never);
   mockedArchive.mockReturnValue({ mutateAsync: vi.fn(), isPending: false } as never);
+  mockedRestore.mockReset();
+  mockedRestore.mockReturnValue({ mutateAsync: vi.fn(), isPending: false } as never);
 });
 
 describe("AdminReferenceDataPage", () => {
@@ -74,6 +79,40 @@ describe("AdminReferenceDataPage", () => {
 
     expect(await screen.findByText("That name is already in use.")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("an archived material offers Restore, and a reused name is renamed in the dialog (NEW-01)", async () => {
+    const mutateAsync = vi
+      .fn()
+      .mockRejectedValueOnce({ kind: "http", status: 409, code: "SLUG_CONFLICT", message: "x", raw: undefined })
+      .mockResolvedValueOnce({});
+    mockedRestore.mockReturnValue({ mutateAsync, isPending: false } as never);
+    mockedList.mockReturnValue(listResult({ data: [{ id: "m1", name: "PLA", isArchived: true, isActive: false }] }));
+    const user = userEvent.setup();
+    render(<AdminReferenceDataPage resource="materials" config={{ ...CONFIG, entityLabelSingular: "Material" }} />);
+
+    await user.click(screen.getByRole("button", { name: "Restore PLA" }));
+    const dialog = screen.getByRole("dialog", { name: "Restore “PLA”?" });
+    await user.click(within(dialog).getByRole("button", { name: "Restore" }));
+    expect(await within(dialog).findByText("That name is already in use.")).toBeInTheDocument();
+    await user.type(within(dialog).getByLabelText(/New name/), "PLA (old)");
+    await user.click(within(dialog).getByRole("button", { name: "Restore" }));
+
+    expect(mutateAsync).toHaveBeenLastCalledWith({ id: "m1", rename: "PLA (old)" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
+  it("a refused restore that is not a name clash closes the dialog and shows a banner", async () => {
+    const mutateAsync = vi.fn().mockRejectedValue({ kind: "http", status: 409, code: "INVALID_STATE_TRANSITION", message: "x", raw: undefined });
+    mockedRestore.mockReturnValue({ mutateAsync, isPending: false } as never);
+    mockedList.mockReturnValue(listResult({ data: [{ id: "m1", name: "PLA", isArchived: true, isActive: false }] }));
+    const user = userEvent.setup();
+    render(<AdminReferenceDataPage resource="materials" config={CONFIG} />);
+
+    await user.click(screen.getByRole("button", { name: "Restore PLA" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Restore" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(screen.getByRole("alert")).toBeInTheDocument();
   });
 
   it("archiving calls the archive mutation with the entry id, after confirming", async () => {

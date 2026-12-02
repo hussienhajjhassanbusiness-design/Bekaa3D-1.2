@@ -7,25 +7,28 @@ import {
   useReferenceDataCreate,
   useReferenceDataUpdate,
   useReferenceDataArchive,
+  useReferenceDataRestore,
 } from "@/lib/admin/referenceData/useReferenceData";
 import type { ReferenceDataEntry } from "@/components/admin/referenceDataTypes";
 
 // Admin → Categories: Active / Disabled / Archived tabs over the real
-// reference-data hooks (mocked here). Archiving is terminal in the backend
-// (no restore endpoint, PATCH on an archived row is 409), so the Archived tab
-// is read-only and nothing offers Restore.
+// reference-data hooks (mocked here). An archived category is not editable
+// (PATCH is 409); its only action is Restore (backend ADR-054), which brings
+// it back disabled, under a new slug if the old one was reused.
 
 vi.mock("@/lib/admin/referenceData/useReferenceData", () => ({
   useReferenceDataList: vi.fn(),
   useReferenceDataCreate: vi.fn(),
   useReferenceDataUpdate: vi.fn(),
   useReferenceDataArchive: vi.fn(),
+  useReferenceDataRestore: vi.fn(),
 }));
 
 const mockedList = vi.mocked(useReferenceDataList);
 const mockedCreate = vi.mocked(useReferenceDataCreate);
 const mockedUpdate = vi.mocked(useReferenceDataUpdate);
 const mockedArchive = vi.mocked(useReferenceDataArchive);
+const mockedRestore = vi.mocked(useReferenceDataRestore);
 
 const TOYS: ReferenceDataEntry = { id: "c1", name: "Toys", isArchived: false, isActive: true, swatchValue: "toys" };
 const TOOLS: ReferenceDataEntry = { id: "c2", name: "Tools", isArchived: false, isActive: true, swatchValue: "tools" };
@@ -41,13 +44,20 @@ function setup({
   entries = ALL,
   archive = vi.fn().mockResolvedValue(undefined),
   update = vi.fn().mockResolvedValue({}),
-}: { entries?: ReferenceDataEntry[]; archive?: ReturnType<typeof vi.fn>; update?: ReturnType<typeof vi.fn> } = {}) {
+  restore = vi.fn().mockResolvedValue({}),
+}: {
+  entries?: ReferenceDataEntry[];
+  archive?: ReturnType<typeof vi.fn>;
+  update?: ReturnType<typeof vi.fn>;
+  restore?: ReturnType<typeof vi.fn>;
+} = {}) {
   list(entries);
   mockedArchive.mockReturnValue({ mutateAsync: archive, isPending: false } as never);
+  mockedRestore.mockReturnValue({ mutateAsync: restore, isPending: false } as never);
   mockedUpdate.mockReturnValue({ mutateAsync: update, isPending: false } as never);
   const user = userEvent.setup();
   const view = render(<AdminCategoriesPage />);
-  return { user, archive, update, ...view };
+  return { user, archive, update, restore, ...view };
 }
 
 const tab = (name: RegExp) => screen.getByRole("tab", { name });
@@ -58,7 +68,9 @@ beforeEach(() => {
   mockedCreate.mockReset();
   mockedUpdate.mockReset();
   mockedArchive.mockReset();
+  mockedRestore.mockReset();
   mockedCreate.mockReturnValue({ mutateAsync: vi.fn(), isPending: false } as never);
+  mockedRestore.mockReturnValue({ mutateAsync: vi.fn(), isPending: false } as never);
 });
 
 describe("Admin categories — lifecycle tabs", () => {
@@ -93,14 +105,43 @@ describe("Admin categories — lifecycle tabs", () => {
     }
   });
 
-  it("shows archived categories read-only, explains why, and never offers Restore", async () => {
+  it("offers only Restore on an archived category, and explains it", async () => {
     const { user } = setup();
     await user.click(tab(/^Archived/));
     expect(within(panel()).getByText("Old range")).toBeInTheDocument();
     expect(within(panel()).getByText("Archived")).toBeInTheDocument();
-    expect(within(panel()).getByText(/can't be edited or restored/)).toBeInTheDocument();
-    expect(within(panel()).queryByRole("button")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /restore/i })).not.toBeInTheDocument();
+    expect(within(panel()).getByText(/Restore one to bring it back disabled/)).toBeInTheDocument();
+    expect(within(panel()).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["Restore Old range"]);
+  });
+
+  it("restores on confirm, closes the dialog and says where the category went", async () => {
+    const { user, restore } = setup();
+    await user.click(tab(/^Archived/));
+    await user.click(screen.getByRole("button", { name: "Restore Old range" }));
+    const dialog = screen.getByRole("dialog");
+    expect(dialog).toHaveAccessibleName("Restore “Old range”?");
+    expect(restore).not.toHaveBeenCalled();
+    await user.click(within(dialog).getByRole("button", { name: "Restore" }));
+    expect(restore).toHaveBeenCalledWith({ id: "c4", rename: undefined });
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(screen.getByRole("status")).toHaveTextContent("“Old range” was restored. It's in the Disabled tab");
+  });
+
+  it("keeps the dialog open on a reused slug and restores under the new one", async () => {
+    const restore = vi
+      .fn()
+      .mockRejectedValueOnce({ kind: "http", status: 409, code: "SLUG_CONFLICT", message: "x" })
+      .mockResolvedValueOnce({});
+    const { user } = setup({ restore });
+    await user.click(tab(/^Archived/));
+    await user.click(screen.getByRole("button", { name: "Restore Old range" }));
+    const dialog = screen.getByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: "Restore" }));
+    expect(await within(dialog).findByText("That slug is already in use.")).toBeInTheDocument();
+    await user.type(within(dialog).getByLabelText(/New slug/), "old-range-2");
+    await user.click(within(dialog).getByRole("button", { name: "Restore" }));
+    expect(restore).toHaveBeenLastCalledWith({ id: "c4", rename: "old-range-2" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
   it("moves between tabs with the arrow keys, Home and End", async () => {
@@ -152,10 +193,10 @@ describe("Admin categories — archive", () => {
     await user.click(screen.getByRole("button", { name: "Archive Toys" }));
 
     const dialog = screen.getByRole("dialog", { name: "Archive “Toys”?" });
-    expect(dialog).toHaveAccessibleDescription(/permanent/);
+    expect(dialog).toHaveAccessibleDescription(/restore it later/);
     expect(dialog).toHaveAccessibleDescription(/disappears from the storefront/);
     expect(dialog).toHaveAccessibleDescription(/slug is released/);
-    expect(dialog).toHaveAccessibleDescription(/can't be edited, enabled or restored/);
+    expect(dialog).toHaveAccessibleDescription(/can't be edited while archived/);
     expect(dialog).toHaveAccessibleDescription(/live product still uses can't be archived/);
     expect(archive).not.toHaveBeenCalled();
 

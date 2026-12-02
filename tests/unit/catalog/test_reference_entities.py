@@ -173,3 +173,20 @@ def test_an_archived_snapshot_serialises_the_timestamp() -> None:
     snapshot = category.audit_snapshot()
     assert snapshot["deleted_at"] == NOW.isoformat()
     assert isinstance(snapshot["deleted_at"], str)
+
+
+def test_restore_leaves_an_archived_value_disabled_not_live() -> None:
+    """ADR-054: restore never re-publishes; enabling stays an explicit PATCH."""
+    then, now = datetime(2026, 1, 1, tzinfo=UTC), datetime(2026, 2, 1, tzinfo=UTC)
+    value = Material(
+        id=uuid.uuid4(),
+        name="PLA",
+        is_active=True,
+        deleted_at=None,
+        created_at=then,
+        updated_at=then,
+    )
+    value.archive(then)
+    value.restore(now)
+    assert (value.deleted_at, value.is_active, value.updated_at) == (None, False, now)
+    assert not value.is_archived and not value.is_publicly_visible

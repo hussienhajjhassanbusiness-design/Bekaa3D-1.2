@@ -11,6 +11,7 @@ from app.catalog.domain.entities import Colour, Material
 from app.catalog.domain.exceptions import (
     ArchivedValueNotMutableError,
     ReferenceValueInUseError,
+    ReferenceValueNotArchivedError,
     ReferenceValueNotFoundError,
 )
 from app.platform.application.ports.audit_writer import AuditWriter
@@ -172,6 +173,55 @@ class ArchiveReferenceValue[ValueT: (Material, Colour)]:
         await self._audit.record(
             actor_user_id=actor_user_id,
             action=f"{self._entity_type.lower()}.archived",
+            entity_type=self._entity_type,
+            entity_id=value.id,
+            before_data=before,
+            after_data=value.audit_snapshot(),
+            request_id=request_id,
+            ip_hash=ip_hash,
+        )
+        return value
+
+
+class RestoreReferenceValue[ValueT: (Material, Colour)]:
+    """ADR-054: archived -> disabled, optionally renamed when a live value took the name.
+    The live-name index decides conflicts (`NameConflictError`)."""
+
+    def __init__(
+        self,
+        values: _ValueRepository[ValueT],
+        audit: AuditWriter,
+        *,
+        entity_type: str,
+    ) -> None:
+        self._values: _ValueRepository[ValueT] = values
+        self._audit = audit
+        self._entity_type = entity_type
+
+    async def execute(
+        self,
+        *,
+        value_id: UUID,
+        name: str | None,
+        actor_user_id: UUID,
+        request_id: str | None,
+        ip_hash: str | None,
+    ) -> ValueT:
+        value = await self._values.get_by_id_for_update(value_id)
+        if value is None:
+            raise ReferenceValueNotFoundError(self._entity_type, value_id)
+        if not value.is_archived:
+            raise ReferenceValueNotArchivedError(self._entity_type, value_id)
+
+        before = value.audit_snapshot()
+        at = datetime.now(UTC)
+        value.restore(at)
+        if name is not None:
+            value.apply_update(name=name, is_active=None, at=at)
+        await self._values.save(value)
+        await self._audit.record(
+            actor_user_id=actor_user_id,
+            action=f"{self._entity_type.lower()}.restored",
             entity_type=self._entity_type,
             entity_id=value.id,
             before_data=before,

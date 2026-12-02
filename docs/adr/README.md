@@ -59,6 +59,7 @@ Only expensive-to-reverse decisions belong here. Folder names and small refactor
 - [ADR-051: Seasonal promotions - an administrator-set price for a window, never a free product, never an offer's list price, and snapshotted on every order line (PR #71) - Accepted](ADR-051-seasonal-promotions.md)
 - [ADR-052: Homepage hero image - one administrator-uploaded image in an audited setting, through the product-image pipeline (PR #71) - Accepted](ADR-052-homepage-hero-image.md)
 - [ADR-053: Local media service and worker healthcheck - public media served read-only on :8001 in development, and an import-light worker probe (PR #71) - Accepted](ADR-053-local-media-service-and-worker-healthcheck.md)
+- [ADR-054: Restore archived reference values - an archived category, material or colour comes back disabled, audited, never over a live slug or name (NEW-01) - Accepted](ADR-054-restore-archived-reference-values.md)
 
 ## Governance
 

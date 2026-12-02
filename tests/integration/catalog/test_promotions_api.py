@@ -324,3 +324,116 @@ async def test_promotion_filter_lists_nothing_for_an_inactive_promotion(
         "items": [],
         "next_cursor": None,
     }
+
+
+# ------------------------------------------------- CC-01: price filter and sort
+
+
+def _walk(client: TestClient, page: int, **params: Any) -> list[dict[str, Any]]:
+    """Every item, following cursors `page` at a time; a cursor never repeats or skips."""
+    items: list[dict[str, Any]] = []
+    cursor = None
+    while True:
+        query = {"limit": page, **params} | ({"cursor": cursor} if cursor else {})
+        body = client.get(PRODUCTS, params=query).json()
+        items.extend(body["items"])
+        if (cursor := body["next_cursor"]) is None:
+            return items
+
+
+async def test_price_filters_match_the_promotional_price(
+    client: TestClient, db_session: AsyncSession
+) -> None:
+    refs = await seed_refs(db_session)
+    on_sale = await seed_product(db_session, refs, price_cents=2500)
+    full = await seed_product(db_session, refs, price_cents=2100)
+    await seed_promotion(
+        db_session, scope=PromotionScope.SELECTED, discount_value=20, products=[on_sale.id]
+    )
+
+    def ids(**params: Any) -> set[str]:
+        return {i["id"] for i in _walk(client, 100, category_id=str(refs.category.id), **params)}
+
+    assert ids(price_max_cents=2000) == {str(on_sale.id)}
+    assert ids(price_min_cents=2001) == {str(full.id)}
+    assert ids(price_min_cents=2000, price_max_cents=2000) == {str(on_sale.id)}
+    assert ids(price_min_cents=2500) == set()
+
+
+async def test_price_filters_round_like_the_displayed_price(
+    client: TestClient, db_session: AsyncSession
+) -> None:
+    refs = await seed_refs(db_session)
+    product = await seed_product(db_session, refs, price_cents=999)
+    await seed_promotion(
+        db_session, scope=PromotionScope.SELECTED, discount_value=15, products=[product.id]
+    )
+    shown = _listed(client, product.slug)["price"]["amount_cents"]
+    assert shown == 849  # 999 - round_half_up(149.85)
+    for bound, found in ((849, [str(product.id)]), (848, [])):
+        got = _walk(client, 100, category_id=str(refs.category.id), price_max_cents=bound)
+        assert [i["id"] for i in got] == found
+
+
+@pytest.mark.parametrize("sort", ["price", "-price"])
+async def test_price_sort_pages_by_the_promotional_price(
+    client: TestClient, db_session: AsyncSession, sort: str
+) -> None:
+    refs = await seed_refs(db_session)
+    lists = [3000, 1000, 2500, 1500, 2000, 900, 2**62]
+    rows = [await seed_product(db_session, refs, price_cents=p) for p in lists]
+    # 50% off three of them: 3000 -> 1500 (ties a list price), 2500 -> 1250, 2**62 halves.
+    chosen = [rows[0].id, rows[2].id, rows[6].id]
+    await seed_promotion(
+        db_session, scope=PromotionScope.SELECTED, discount_value=50, products=chosen
+    )
+    # A fixed discount that would reach 0 never applies (BR-152): 900 stays 900.
+    await seed_promotion(
+        db_session,
+        scope=PromotionScope.SELECTED,
+        discount_type=DiscountType.FIXED,
+        discount_value=900,
+        products=[rows[5].id],
+    )
+    walked = _walk(client, 2, category_id=str(refs.category.id), sort=sort)
+    keys = [(i["price"]["amount_cents"], i["id"]) for i in walked]
+    assert keys == sorted(keys, reverse=sort == "-price")
+    assert len(keys) == len({i for _, i in keys}) == len(rows)
+    prices = {i: p for p, i in keys}
+    assert (prices[str(rows[5].id)], prices[str(rows[6].id)]) == (900, 2**61)
+
+
+async def test_an_inactive_promotion_leaves_price_filters_on_the_list_price(
+    client: TestClient, db_session: AsyncSession
+) -> None:
+    refs = await seed_refs(db_session)
+    product = await seed_product(db_session, refs, price_cents=2500)
+    await seed_promotion(db_session, discount_value=20, is_active=False)
+    listed = _walk(client, 100, category_id=str(refs.category.id), price_max_cents=2000)
+    assert listed == []
+    walked = _walk(client, 100, category_id=str(refs.category.id), price_min_cents=2500)
+    assert [i["id"] for i in walked] == [str(product.id)]
+
+
+# ----------------------------------------------- CC-02: wishlist promotional price
+
+
+async def test_the_wishlist_shows_the_promotional_price(
+    client: TestClient, db_session: AsyncSession
+) -> None:
+    product = await _product(db_session, price_cents=2500)
+    plain = await _product(db_session, price_cents=1200)
+    promotion = await seed_promotion(
+        db_session, scope=PromotionScope.SELECTED, discount_value=20, products=[product.id]
+    )
+    user = await create_user(db_session, verified=True)
+    login(client, user.email)
+    for p in (product, plain):
+        assert client.put(f"/api/v1/me/wishlist/{p.id}", headers=csrf(client)).status_code == 204
+    items = {i["product_id"]: i for i in client.get("/api/v1/me/wishlist").json()["items"]}
+
+    sale, full = items[str(product.id)], items[str(plain.id)]
+    assert (sale["price_cents"], sale["list_price_cents"]) == (2000, 2500)
+    assert sale["promotion"]["id"] == str(promotion)
+    assert sale["price_cents"] == _listed(client, product.slug)["price"]["amount_cents"]
+    assert (full["price_cents"], full["list_price_cents"], full["promotion"]) == (1200, 1200, None)

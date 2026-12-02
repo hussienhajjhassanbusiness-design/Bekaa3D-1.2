@@ -526,6 +526,7 @@ All use Admin + MFA and audit logging.
 | `GET /api/v1/admin/categories/{category_id}` | — | `200 CategoryDetail` | 401/404 | — |
 | `PATCH /api/v1/admin/categories/{category_id}` | `CategoryUpdate` | `200 CategoryDetail` | 401/404, 409, 422 | Can update name/slug/active state |
 | `DELETE /api/v1/admin/categories/{category_id}` | — | `204` | 401/404, 409 `CATEGORY_IN_USE` | Soft delete only after products reassigned |
+| `POST /api/v1/admin/categories/{category_id}/restore` | `CategoryRestore` (optional `slug`) | `200 CategoryDetail` | 401/404, 409 `INVALID_STATE_TRANSITION` (not archived) / `SLUG_CONFLICT`, 422 | ADR-054: restores to disabled; audit `category.restored` |
 
 ## 16.2 Materials
 
@@ -536,6 +537,7 @@ All use Admin + MFA and audit logging.
 | `GET /api/v1/admin/materials/{material_id}` | — | `200 MaterialDetail` | 401/404 | — |
 | `PATCH /api/v1/admin/materials/{material_id}` | `MaterialUpdate` | `200 MaterialDetail` | 401/404, 422 | — |
 | `DELETE /api/v1/admin/materials/{material_id}` | — | `204` | 401/404, 409 `CATEGORY_IN_USE` while a live product uses it | Soft/archive behavior; existing historical/product references preserved |
+| `POST /api/v1/admin/materials/{material_id}/restore` | `ValueRestore` (optional `name`) | `200 MaterialDetail` | 401/404, 409 `INVALID_STATE_TRANSITION` / `SLUG_CONFLICT` (name taken), 422 | ADR-054: restores to disabled; audit `material.restored` |
 
 ## 16.3 Colours
 
@@ -546,6 +548,7 @@ All use Admin + MFA and audit logging.
 | `GET /api/v1/admin/colours/{colour_id}` | — | `200 ColourDetail` | 401/404 | — |
 | `PATCH /api/v1/admin/colours/{colour_id}` | `ColourUpdate` | `200 ColourDetail` | 401/404, 422 | — |
 | `DELETE /api/v1/admin/colours/{colour_id}` | — | `204` | 401/404, 409 `CATEGORY_IN_USE` while a live product uses it | Soft/archive |
+| `POST /api/v1/admin/colours/{colour_id}/restore` | `ValueRestore` (optional `name`) | `200 ColourDetail` | 401/404, 409 `INVALID_STATE_TRANSITION` / `SLUG_CONFLICT` (name taken), 422 | ADR-054: restores to disabled; audit `colour.restored` |
 
 ## 16.4 Shipping Zones
 

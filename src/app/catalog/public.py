@@ -5,6 +5,8 @@ and from nowhere else in Catalog (enforced by
 `tests/unit/test_deep_architecture.py`).
 """
 
+from collections.abc import Sequence
+from datetime import UTC, datetime
 from uuid import UUID
 
 from fastapi import Depends
@@ -14,11 +16,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.dependencies import get_session
 from app.catalog.api.product_image_schemas import media_url
 from app.catalog.api.product_schemas import PriceRead
-from app.catalog.api.storefront_schemas import PublicImage
-from app.catalog.application.ports import CartProductReader, ProductStore
+from app.catalog.api.storefront_schemas import ProductPromotionRead, PublicImage
+from app.catalog.application.ports import CartProductReader, Product, ProductStore
+from app.catalog.domain.promotions import AppliedPromotion, apply_best
 from app.catalog.infrastructure.cart_product_reader import SqlCartProductReader
 from app.catalog.infrastructure.models import ProductModel
 from app.catalog.infrastructure.product_repository import ProductRepository
+from app.catalog.infrastructure.promotion_repository import SqlPromotions
 from app.catalog.infrastructure.reports import (
     ProductLabelRow,
     RatedProductRow,
@@ -33,11 +37,14 @@ from app.catalog.infrastructure.review_aggregates import (
 )
 
 __all__ = [
+    "AppliedPromotion",
     "PriceRead",
     "ProductLabelRow",
+    "ProductPromotionRead",
     "PublicImage",
     "RatedProductRow",
     "adjust_wishlist_count",
+    "applied_promotions",
     "cart_product_reader",
     "lock_product_for_reviews",
     "media_url",
@@ -76,3 +83,27 @@ async def cart_product_reader(session: AsyncSession = Depends(get_session)) -> C
     """A `CartProductReader` bound to the request's session, for the cart (VS-022) and,
     later, checkout's revalidation (VS-023)."""
     return SqlCartProductReader(session)
+
+
+async def applied_promotions(
+    session: AsyncSession, products: Sequence[Product]
+) -> dict[UUID, AppliedPromotion]:
+    """The promotion behind each product's price now, keyed by product id; products at list
+    price are absent. The storefront's and the cart's rule (ADR-051 d2)."""
+    if not products:
+        return {}
+    now = datetime.now(UTC)
+    promotions = await SqlPromotions(session).active_at(now)
+    found: dict[UUID, AppliedPromotion] = {}
+    for product in products:
+        applied = apply_best(
+            product_id=product.id,
+            product_type=product.type,
+            list_price_cents=product.attributes.price_cents,
+            currency=product.attributes.currency,
+            promotions=promotions,
+            now=now,
+        )
+        if applied is not None:
+            found[product.id] = applied
+    return found

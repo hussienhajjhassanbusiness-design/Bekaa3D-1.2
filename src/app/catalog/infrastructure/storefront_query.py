@@ -1,12 +1,16 @@
 import re
+from collections.abc import Sequence
 from typing import Any
 from uuid import UUID
 
 from sqlalchemy import (
+    BigInteger,
     ColumnElement,
     Double,
+    Numeric,
     Select,
     Text,
+    and_,
     case,
     cast,
     func,
@@ -14,6 +18,7 @@ from sqlalchemy import (
     literal_column,
     or_,
     select,
+    true,
     tuple_,
 )
 from sqlalchemy.dialects import postgresql
@@ -21,7 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import defer
 
 from app.catalog.domain.enums import ProductType
-from app.catalog.domain.promotions import PromotionScope
+from app.catalog.domain.promotions import DiscountType, Promotion, PromotionScope
 from app.catalog.domain.storefront import (
     MIN_FULL_TEXT_HITS,
     CategoryRef,
@@ -47,11 +52,10 @@ from app.catalog.infrastructure.visibility import listed_predicate
 _Page = Select[ProductModel, CategoryModel, MaterialModel, ColourModel]
 _KeyedPage = Select[ProductModel, CategoryModel, MaterialModel, ColourModel, Any]
 SORT_COLUMNS: dict[StorefrontSort, Any] = {
-    "price": ProductModel.price_cents,
-    "-price": ProductModel.price_cents,
     "-average_rating": ProductModel.average_rating,
     "-created_at": ProductModel.created_at,
 }
+_PRICE_SORTS = ("price", "-price")
 
 # Measured on PG16: 0.5 admits one deleted, substituted or inserted letter (ADR-023).
 WORD_SIMILARITY_THRESHOLD = 0.5
@@ -69,6 +73,44 @@ def _base() -> _Page:
         .where(listed_predicate())
         .options(defer(ProductModel.search_vector))
     )
+
+
+def _discounted(promotion: Promotion) -> ColumnElement[int]:
+    """`discounted_cents` in SQL; numeric so `price * percent` cannot overflow bigint."""
+    f, list_price = promotion.fields, ProductModel.price_cents
+    if f.discount_type is DiscountType.PERCENTAGE:
+        off = func.div(cast(list_price, Numeric) * f.discount_value + 50, 100)
+        return cast(list_price - off, BigInteger)
+    return list_price - f.discount_value
+
+
+def _covers(promotion: Promotion) -> ColumnElement[bool]:
+    scope = promotion.fields.scope
+    if scope is PromotionScope.ALL:
+        return true()
+    if scope is PromotionScope.PHYSICAL:
+        return ProductModel.type == ProductType.PHYSICAL
+    if scope is PromotionScope.STL:
+        return ProductModel.type == ProductType.STL
+    return ProductModel.id.in_(sorted(promotion.fields.product_ids))
+
+
+def _price_under(promotion: Promotion) -> ColumnElement[int]:
+    """The promotional price where `_price_under` in the domain gives one, else NULL."""
+    price = _discounted(promotion)
+    applies = [_covers(promotion), price > 0, price < ProductModel.price_cents]
+    if promotion.fields.discount_type is DiscountType.FIXED:
+        applies.append(ProductModel.currency == promotion.fields.currency)
+    return case((and_(*applies), price))
+
+
+def effective_price(promotions: Sequence[Promotion]) -> ColumnElement[int]:
+    """`apply_best`'s price in SQL (CC-01), from the same active promotions the page prices
+    with; LEAST skips NULLs. With none it is the bare column, so the indexes still serve."""
+    if not promotions:
+        return ProductModel.price_cents.expression
+    prices = [_price_under(p) for p in promotions]
+    return func.least(ProductModel.price_cents, *prices, type_=BigInteger)
 
 
 def _term(term: str) -> ColumnElement[str]:
@@ -102,7 +144,9 @@ def _matches(term: str, mode: SearchMode) -> ColumnElement[bool]:
     return _full_text(term) if mode is SearchMode.FULL_TEXT else or_(_full_text(term), _fuzzy(term))
 
 
-def _conditions(filters: StorefrontFilter, mode: SearchMode) -> list[ColumnElement[bool]]:
+def _conditions(
+    filters: StorefrontFilter, mode: SearchMode, price: ColumnElement[int]
+) -> list[ColumnElement[bool]]:
     exact = {
         ProductModel.type: filters.product_type,
         ProductModel.category_id: filters.category_id,
@@ -112,9 +156,9 @@ def _conditions(filters: StorefrontFilter, mode: SearchMode) -> list[ColumnEleme
     }
     where = [column == value for column, value in exact.items() if value is not None]
     if filters.price_min_cents is not None:
-        where.append(ProductModel.price_cents >= filters.price_min_cents)
+        where.append(price >= filters.price_min_cents)
     if filters.price_max_cents is not None:
-        where.append(ProductModel.price_cents <= filters.price_max_cents)
+        where.append(price <= filters.price_max_cents)
     if filters.min_rating is not None:
         where.append(ProductModel.average_rating >= filters.min_rating)
     if (coverage := filters.promotion) is not None:
@@ -150,11 +194,13 @@ def _to_storefront(
     )
 
 
-def _sort_expression(sort: StorefrontSort, q: str | None) -> Any:
+def _sort_expression(sort: StorefrontSort, q: str | None, price: ColumnElement[int]) -> Any:
     if sort == "-relevance":
         if q is None:
             raise ValueError("-relevance needs a search term")
         return relevance(q)
+    if sort in _PRICE_SORTS:
+        return price
     return SORT_COLUMNS[sort]
 
 
@@ -165,11 +211,13 @@ def page_statement(
     filters: StorefrontFilter,
     mode: SearchMode = SearchMode.FULL_TEXT,
     after: tuple[CursorKey, UUID] | None = None,
+    promotions: Sequence[Promotion] = (),
 ) -> _KeyedPage:
     """Keyset page tie-broken by `id`, so inserts never duplicate or skip a row. Each row
     carries its sort key last. `mode` only matters when `filters.q` is set."""
-    column = _sort_expression(sort, filters.q)
-    stmt = _base().where(*_conditions(filters, mode)).add_columns(column)
+    price = effective_price(promotions)
+    column = _sort_expression(sort, filters.q, price)
+    stmt = _base().where(*_conditions(filters, mode, price)).add_columns(column)
     descending = sort.startswith("-")
     if after is not None:
         key, after_id = after
@@ -184,12 +232,15 @@ def page_statement(
     return stmt.order_by(*order).limit(limit)
 
 
-def full_text_hits_statement(filters: StorefrontFilter) -> Select[int]:
+def full_text_hits_statement(
+    filters: StorefrontFilter, promotions: Sequence[Promotion] = ()
+) -> Select[int]:
     """How many visible products match in full text, counted only up to the threshold."""
+    conditions = _conditions(filters, SearchMode.FULL_TEXT, effective_price(promotions))
     hits = (
         select(ProductModel.id)
         .join(CategoryModel, CategoryModel.id == ProductModel.category_id)
-        .where(listed_predicate(), *_conditions(filters, SearchMode.FULL_TEXT))
+        .where(listed_predicate(), *conditions)
     )
     return select(func.count()).select_from(hits.limit(MIN_FULL_TEXT_HITS).subquery())
 
@@ -220,13 +271,16 @@ def trigram_threshold_statement() -> Select[str]:
 
 
 class StorefrontProductQuery:
-    """Read-only: the storefront never writes, so it takes no locks."""
+    """Read-only: the storefront never writes, so it takes no locks. `promotions` are the
+    active ones the caller prices with; price filters and sorts use the same price."""
 
-    def __init__(self, session: AsyncSession) -> None:
+    def __init__(self, session: AsyncSession, promotions: Sequence[Promotion] = ()) -> None:
         self._session = session
+        self._promotions = tuple(promotions)
 
     async def full_text_hits(self, filters: StorefrontFilter) -> int:
-        return int((await self._session.execute(full_text_hits_statement(filters))).scalar_one())
+        stmt = full_text_hits_statement(filters, self._promotions)
+        return int((await self._session.execute(stmt)).scalar_one())
 
     async def excludes_words(self, term: str) -> bool:
         return tsquery_negates(
@@ -244,7 +298,14 @@ class StorefrontProductQuery:
     ) -> list[tuple[StorefrontProduct, CursorKey]]:
         if filters.q is not None and mode is SearchMode.FUZZY:
             await self._session.execute(trigram_threshold_statement())
-        stmt = page_statement(limit=limit, sort=sort, filters=filters, mode=mode, after=after)
+        stmt = page_statement(
+            limit=limit,
+            sort=sort,
+            filters=filters,
+            mode=mode,
+            after=after,
+            promotions=self._promotions,
+        )
         rows = (await self._session.execute(stmt)).all()
         return [(_to_storefront((p, c, m, k)), key) for p, c, m, k, key in rows]
 

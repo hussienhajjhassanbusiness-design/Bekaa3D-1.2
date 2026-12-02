@@ -62,9 +62,8 @@ Migrations `b7c41e2a9d10`, `d4a8f2c61b09`.
 | Offers | **Never** the promotional price (BR-090). The `minimum_offer_percentage` floor, the ceiling, counter bounds and the accept cap all use the list price |
 | Offer checkout | Charges `min(agreed price, today's price)`, so a promotion started since acceptance still reaches the customer (ADR-051 d7) |
 | Admin products | Unchanged: `price` there is the editable list price |
-
-Not repriced in V1: the storefront's `price_min_cents` / `price_max_cents` filters and
-`price` sort use the list price, and wishlist rows show the list price.
+| Storefront price filter and sort (CC-01, 2026-12-02) | `price_min_cents` / `price_max_cents` and the `price` / `-price` sorts compare the promotional price. It is computed in SQL from the same active promotions the page prices with (`effective_price` in `storefront_query.py`), so a listed item always matches by the `price` it shows. With no active promotion the query is unchanged |
+| Wishlist (CC-02, 2026-12-02) | `GET /me/wishlist` items carry `price_cents` (the promotional price), `list_price_cents` and `promotion` (`ProductPromotionRead`), like product reads |
 
 ## Concurrency
 

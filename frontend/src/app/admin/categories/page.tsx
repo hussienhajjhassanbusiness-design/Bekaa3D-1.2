@@ -6,8 +6,8 @@ import type { ReferenceDataEntityConfig } from "@/components/admin/referenceData
 // Lifecycle copy follows the backend's rules (backend docs/reference-data.md):
 // disabled = hidden publicly, re-enabled with PATCH; archived = DELETE, a soft
 // delete that releases the slug, is refused while a live product uses the
-// category (409 CATEGORY_IN_USE), and is terminal: no restore endpoint, and
-// PATCH on an archived row answers 409 INVALID_STATE_TRANSITION.
+// category (409 CATEGORY_IN_USE); PATCH on an archived row answers 409
+// INVALID_STATE_TRANSITION, and restore (ADR-054) brings it back disabled.
 const CATEGORY_CONFIG: ReferenceDataEntityConfig = {
   entityLabelSingular: "Category",
   entityLabelPlural: "Categories",
@@ -19,11 +19,11 @@ const CATEGORY_CONFIG: ReferenceDataEntityConfig = {
     archiveConsequences: [
       "It disappears from the storefront and can no longer be chosen for products.",
       "Its slug is released, so a new category can reuse it.",
-      "It can't be edited, enabled or restored afterwards. To hide it for now, disable it instead.",
+      "It can't be edited while archived. You can restore it from the Archived tab; it comes back disabled. To hide it for now, disable it instead.",
       "Nothing is deleted. A category that a live product still uses can't be archived: move those products to another category first.",
     ],
     archivedNote:
-      "Archived categories are kept for the record. They can't be edited or restored in this version of the admin.",
+      "Archived categories are kept for the record. Restore one to bring it back disabled; if its slug was reused meanwhile, give it a new one.",
     emptyMessages: {
       active: "No active categories.",
       disabled: "No disabled categories. Disable a category to hide it from the storefront without archiving it.",

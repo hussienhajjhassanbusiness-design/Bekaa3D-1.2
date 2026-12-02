@@ -33,6 +33,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from app.catalog.application.commands.category_admin import (
     ArchiveCategory,
     CreateCategory,
+    RestoreCategory,
     UpdateCategory,
 )
 from app.catalog.application.commands.value_admin import (
@@ -498,3 +499,61 @@ async def test_a_value_archive_audit_row_records_the_state_it_actually_replaced(
         f"{'did' if patch_succeeded else 'did not'} commit first, so it should be {expected!r}"
     )
     assert before["deleted_at"] is None
+
+
+async def _restore_category(
+    session_factory: async_sessionmaker[AsyncSession],
+    *,
+    category_id: uuid.UUID,
+    actor: uuid.UUID,
+    barrier: asyncio.Barrier,
+) -> BaseException | None:
+    try:
+        async with session_factory() as db, db.begin():
+            await db.execute(select(CategoryModel.id).limit(0))
+            await _hold(barrier)
+            await RestoreCategory(CategoryRepository(db), AuditWriter(db)).execute(
+                category_id=category_id,
+                slug=None,
+                actor_user_id=actor,
+                request_id=None,
+                ip_hash=None,
+            )
+    except Exception as exc:
+        return exc
+    return None
+
+
+@pytest.mark.integration
+@pytest.mark.concurrency
+async def test_two_racing_restores_restore_once(db_engine: AsyncEngine) -> None:
+    """ADR-054: the row lock makes the loser see the restored row and refuse it."""
+    session_factory = async_sessionmaker(db_engine, expire_on_commit=False)
+    actor = await _admin(session_factory)
+    category_id, _, _ = await _seed_category(session_factory, actor)
+    async with session_factory() as db, db.begin():
+        await ArchiveCategory(CategoryRepository(db), AuditWriter(db)).execute(
+            category_id=category_id, actor_user_id=actor, request_id=None, ip_hash=None
+        )
+
+    barrier = asyncio.Barrier(2)
+    results = await asyncio.gather(
+        *(
+            _restore_category(
+                session_factory, category_id=category_id, actor=actor, barrier=barrier
+            )
+            for _ in range(2)
+        )
+    )
+
+    assert sorted(type(r).__name__ for r in results) == [
+        "NoneType",
+        "ReferenceValueNotArchivedError",
+    ], results
+    async with session_factory() as db:
+        actions = list(
+            await db.scalars(
+                select(AuditLogModel.action).where(AuditLogModel.entity_id == category_id)
+            )
+        )
+    assert sorted(actions) == ["category.archived", "category.created", "category.restored"]

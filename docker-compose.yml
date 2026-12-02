@@ -108,6 +108,8 @@ services:
     healthcheck:
       # arq's heartbeat check, through the import-light app.worker_health: importing
       # the whole app over a Windows bind mount outlasted the timeout (ADR-053).
+      # The heartbeat is refreshed every 60 s (HEALTH_CHECK_INTERVAL_SECONDS in app.worker);
+      # keep `interval` at or below it so a frozen worker turns unhealthy within ~2.5 min.
       test: ["CMD", "python", "-m", "app.worker_health"]
       interval: 30s
       timeout: 10s

@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import get_session
 from app.catalog.application.ports import Product, ProductStore
-from app.catalog.public import product_store
+from app.catalog.public import applied_promotions, product_store
 from app.core.rate_limit import enforce_rate_limit
 from app.engagement.api.schemas import WishlistItemRead, WishlistPage
 from app.engagement.application.services.wishlist import add_to_wishlist, remove_from_wishlist
@@ -132,9 +132,13 @@ async def list_wishlist(
 
     found = await products.get_many([item.product_id for item in page])
     by_id: dict[UUID, Product] = {product.id: product for product in found}
+    promoted = await applied_promotions(session, found)
 
     return WishlistPage(
-        items=[WishlistItemRead.of(item, by_id.get(item.product_id)) for item in page],
+        items=[
+            WishlistItemRead.of(item, by_id.get(item.product_id), promoted.get(item.product_id))
+            for item in page
+        ],
         next_cursor=_encode_cursor(page[-1].created_at, page[-1].product_id)
         if has_more and page
         else None,

@@ -51,13 +51,23 @@ async function update(
   );
 }
 
-// Permanent archive — never a restore path (AGENTS.md: "Archive is
-// permanent"). 204, no body.
+// Archive (DELETE, 204, no body); `restore` is its only way back.
 async function archive(resource: ReferenceDataResource, id: string): Promise<void> {
   await adminRequest(() => apiClient.del(`${basePath(resource)}/${encodeURIComponent(id)}`, { csrf: true }));
 }
 
-export const referenceDataAdminApi = { list, create, update, archive };
+// NEW-01 (backend ADR-054): POST .../{id}/restore brings an archived row back
+// disabled. `rename` is the new slug (categories) or name (materials,
+// colours), sent only when the old one was taken (409 SLUG_CONFLICT).
+async function restore(resource: ReferenceDataResource, id: string, rename?: string): Promise<RawReferenceDetail> {
+  const body: Record<string, string> = {};
+  if (rename) body[resource === "categories" ? "slug" : "name"] = rename;
+  return adminRequest(() =>
+    apiClient.post<RawReferenceDetail>(`${basePath(resource)}/${encodeURIComponent(id)}/restore`, body, { csrf: true })
+  );
+}
+
+export const referenceDataAdminApi = { list, create, update, archive, restore };
 
 export const referenceDataAdminKeys = {
   root: (resource: ReferenceDataResource) => ["admin", resource] as const,

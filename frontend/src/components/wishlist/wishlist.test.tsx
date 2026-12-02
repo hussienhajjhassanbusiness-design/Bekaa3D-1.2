@@ -184,6 +184,23 @@ describe("WishlistList", () => {
     expect(screen.queryByRole("link", { name: "Dragon STL" })).toBeNull();
   });
 
+  it("shows the server's promotional price with its list price struck through (CC-02)", async () => {
+    viewer("verified");
+    const promotion = { id: "promo-1", name: "Eid Sale", badge_text: "Eid", discount_type: "percentage" as const, discount_value: 20, ends_at: "2026-12-31T00:00:00Z" };
+    vi.spyOn(wishlistApi, "listAll").mockResolvedValue([
+      item({ price_cents: 2000, list_price_cents: 2500, promotion }),
+      item({ product_id: P2, name: "Plain lamp", slug: "plain-lamp", price_cents: 1200, list_price_cents: 1200, promotion: null }),
+    ]);
+    renderWithQuery(<WishlistList />);
+    const sale = (await screen.findByRole("link", { name: "Dragon STL" })).closest("li")!;
+    expect(within(sale).getByText("$20.00")).toBeInTheDocument();
+    expect(within(sale).getByText("$25.00").closest("s")).not.toBeNull();
+    expect(within(sale).getByText(/Original price/)).toBeInTheDocument();
+    const plain = screen.getByRole("link", { name: "Plain lamp" }).closest("li")!;
+    expect(within(plain).getByText("$12.00")).toBeInTheDocument();
+    expect(plain.querySelector("s")).toBeNull();
+  });
+
   it("shows a retryable error", async () => {
     viewer("verified");
     const list = vi.spyOn(wishlistApi, "listAll").mockRejectedValueOnce(http(500, "INTERNAL_ERROR")).mockRejectedValueOnce(http(500, "INTERNAL_ERROR")).mockResolvedValueOnce([]);
