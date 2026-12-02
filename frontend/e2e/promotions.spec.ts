@@ -251,7 +251,7 @@ test.describe("Seasonal promotions", () => {
     // --- checkout charges the backend's price
     await page.goto("/checkout");
     await expect(page.getByText("$20.00").first()).toBeVisible();
-    await page.getByRole("radio", { name: /Pay online/ }).check();
+    await page.getByRole("radio", { name: /Pay by transfer/ }).check();
     await page.getByRole("checkbox", { name: /terms of sale/ }).check();
     await page.getByRole("checkbox", { name: /digital/i }).check();
     await page.getByRole("button", { name: "Place order" }).click();

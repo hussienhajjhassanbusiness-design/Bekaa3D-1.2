@@ -317,7 +317,7 @@ test.describe("Cart and Checkout responsive (redesign Batch 6)", () => {
     await page.getByLabel("Contact phone").fill("70 123 456");
     await expectNoHorizontalOverflow(page);
 
-    await page.getByRole("radio", { name: /Pay online/ }).check();
+    await page.getByRole("radio", { name: /Pay by transfer/ }).check();
     await page.getByRole("checkbox", { name: /terms of sale/ }).check();
     await page.getByRole("button", { name: "Place order" }).click();
     const banner = page.getByRole("alert").filter({ hasText: "Some prices have changed" });

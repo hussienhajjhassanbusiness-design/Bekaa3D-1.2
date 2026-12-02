@@ -430,7 +430,7 @@ test.describe("Checkout (Phase 5D / FVS-026)", () => {
     await expect(page.getByText("Bekaa3D workshop, Zahle")).toBeVisible();
     await expect(page.getByText("Mon-Fri 10:00-18:00")).toBeVisible();
     await page.getByLabel("Contact phone").fill("70 123 456");
-    await page.getByRole("radio", { name: /Pay online/ }).check();
+    await page.getByRole("radio", { name: /Pay by transfer/ }).check();
     await page.getByRole("checkbox", { name: /terms of sale/ }).check();
     await page.getByRole("button", { name: "Place order" }).click();
 
@@ -446,7 +446,7 @@ test.describe("Checkout (Phase 5D / FVS-026)", () => {
     await expect(page.getByText(/Your order only has STL files/)).toBeVisible();
     await expect(page.getByRole("radio", { name: /^Delivery/ })).toHaveCount(0);
     await expect(page.getByRole("radio", { name: /Pay in cash/ })).toBeDisabled();
-    await page.getByRole("radio", { name: /Pay online/ }).check();
+    await page.getByRole("radio", { name: /Pay by transfer/ }).check();
     await page.getByRole("checkbox", { name: /terms of sale/ }).check();
     await page.getByRole("checkbox", { name: /final sale/ }).check();
     await page.getByRole("button", { name: "Place order" }).click();
@@ -458,7 +458,7 @@ test.describe("Checkout (Phase 5D / FVS-026)", () => {
     const backend = await installFakeBackend(page, [{ productId: "p-dragon", quantity: 1, snapshotCents: 1500 }]);
     await page.goto("/checkout");
     await chooseDelivery(page);
-    await page.getByRole("radio", { name: /Pay online/ }).check();
+    await page.getByRole("radio", { name: /Pay by transfer/ }).check();
     await page.getByRole("checkbox", { name: /terms of sale/ }).check();
     await page.getByRole("button", { name: "Place order" }).click();
 
@@ -487,7 +487,7 @@ test.describe("Checkout (Phase 5D / FVS-026)", () => {
     backend.refuseAtCheckout.add("p-vase");
     await page.goto("/checkout");
     await chooseDelivery(page);
-    await page.getByRole("radio", { name: /Pay online/ }).check();
+    await page.getByRole("radio", { name: /Pay by transfer/ }).check();
     await page.getByRole("checkbox", { name: /terms of sale/ }).check();
     await page.getByRole("button", { name: "Place order" }).click();
 
@@ -511,7 +511,7 @@ test.describe("Checkout (Phase 5D / FVS-026)", () => {
     );
     await page.goto("/checkout");
     await chooseDelivery(page);
-    await page.getByRole("radio", { name: /Pay online/ }).check();
+    await page.getByRole("radio", { name: /Pay by transfer/ }).check();
     await page.getByRole("checkbox", { name: /terms of sale/ }).check();
     await page.getByRole("checkbox", { name: /final sale/ }).check();
     await page.getByRole("button", { name: "Place order" }).click();
@@ -543,7 +543,7 @@ test.describe("Checkout (Phase 5D / FVS-026)", () => {
     await expect(header(page).getByRole("link", { name: "Cart, 4 items" })).toBeVisible();
 
     // Switching to online is a new body, so a new key; it succeeds.
-    await page.getByRole("radio", { name: /Pay online/ }).check();
+    await page.getByRole("radio", { name: /Pay by transfer/ }).check();
     await page.getByRole("button", { name: "Place order" }).click();
     await expect(page).toHaveURL(/\/checkout\/return\?order=/);
     expect(backend.calls[1]!.key).not.toBe(backend.calls[0]!.key);
@@ -582,7 +582,7 @@ test.describe("Checkout (Phase 5D / FVS-026)", () => {
     await page.context().addCookies([{ name: "csrf_token", value: "stale-value", url: E2E_ORIGIN }]);
     await page.goto("/checkout");
     await chooseDelivery(page);
-    await page.getByRole("radio", { name: /Pay online/ }).check();
+    await page.getByRole("radio", { name: /Pay by transfer/ }).check();
     await page.getByRole("checkbox", { name: /terms of sale/ }).check();
     await page.getByRole("button", { name: "Place order" }).click();
     await expect(page.getByText("Unable to verify your session. Please refresh the page and try again.")).toBeVisible();
@@ -596,7 +596,7 @@ test.describe("Checkout (Phase 5D / FVS-026)", () => {
     await page.getByRole("radio", { name: /^Delivery/ }).focus();
     await page.keyboard.press("Space");
     await expect(page.getByRole("radio", { name: /Home/ })).toBeChecked();
-    await page.getByRole("radio", { name: /Pay online/ }).focus();
+    await page.getByRole("radio", { name: /Pay by transfer/ }).focus();
     await page.keyboard.press("Space");
     await page.getByRole("checkbox", { name: /terms of sale/ }).focus();
     await page.keyboard.press("Space");

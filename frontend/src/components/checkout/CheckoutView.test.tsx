@@ -243,7 +243,7 @@ const user = () => userEvent.setup();
 
 async function chooseDeliveryOnline(u: ReturnType<typeof userEvent.setup>) {
   await u.click(await screen.findByRole("radio", { name: /^Delivery/ }));
-  await u.click(screen.getByRole("radio", { name: /Pay online/ }));
+  await u.click(screen.getByRole("radio", { name: /Pay by transfer/ }));
   await u.click(screen.getByRole("checkbox", { name: CONSENT_COPY.terms }));
 }
 
@@ -358,7 +358,7 @@ describe("CheckoutView submission", () => {
     await u.click(await screen.findByRole("radio", { name: /^Pickup/ }));
     expect(screen.getByText("Bekaa3D workshop, Zahle")).toBeInTheDocument();
     await u.type(screen.getByLabelText("Contact phone"), " 70 123 456 ");
-    await u.click(screen.getByRole("radio", { name: /Pay online/ }));
+    await u.click(screen.getByRole("radio", { name: /Pay by transfer/ }));
     await u.click(screen.getByRole("checkbox", { name: CONSENT_COPY.terms }));
     await u.click(screen.getByRole("button", { name: "Place order" }));
 
@@ -384,7 +384,7 @@ describe("CheckoutView submission", () => {
     expect(await screen.findByText(/Your order only has STL files/)).toBeInTheDocument();
     expect(screen.queryByRole("radio", { name: /^Delivery/ })).not.toBeInTheDocument();
     expect(screen.getByRole("radio", { name: /Pay in cash/ })).toBeDisabled();
-    await u.click(screen.getByRole("radio", { name: /Pay online/ }));
+    await u.click(screen.getByRole("radio", { name: /Pay by transfer/ }));
     await u.click(screen.getByRole("checkbox", { name: CONSENT_COPY.terms }));
     await u.click(screen.getByRole("checkbox", { name: CONSENT_COPY.digitalFinalSale }));
     await u.click(screen.getByRole("button", { name: "Place order" }));
@@ -473,7 +473,7 @@ describe("CheckoutView submission", () => {
     const u = user();
     renderView();
     await u.click(await screen.findByRole("radio", { name: /^Delivery/ }));
-    await u.click(screen.getByRole("radio", { name: /Pay online/ }));
+    await u.click(screen.getByRole("radio", { name: /Pay by transfer/ }));
     await u.click(screen.getByRole("checkbox", { name: CONSENT_COPY.terms }));
     await u.click(screen.getByRole("checkbox", { name: CONSENT_COPY.digitalFinalSale }));
     await u.click(screen.getByRole("button", { name: "Place order" }));
@@ -562,7 +562,7 @@ describe("CheckoutView submission", () => {
     renderView();
     await u.click(await screen.findByRole("radio", { name: /^Pickup/ }));
     await u.type(screen.getByLabelText("Contact phone"), "123");
-    await u.click(screen.getByRole("radio", { name: /Pay online/ }));
+    await u.click(screen.getByRole("radio", { name: /Pay by transfer/ }));
     await u.click(screen.getByRole("checkbox", { name: CONSENT_COPY.terms }));
     await u.click(screen.getByRole("button", { name: "Place order" }));
     await waitFor(() =>
@@ -663,7 +663,7 @@ describe("CheckoutView layout (redesign Batch 6)", () => {
     expect(place).toBeDisabled();
     expect(place).toHaveAttribute("aria-busy", "true");
     expect(screen.getByRole("status")).toHaveTextContent("Placing your order…");
-    expect(screen.getByRole("radio", { name: /Pay online/ })).toBeDisabled();
+    expect(screen.getByRole("radio", { name: /Pay by transfer/ })).toBeDisabled();
     expect(screen.getByRole("checkbox", { name: CONSENT_COPY.terms })).toBeDisabled();
     expect(placeSpy).toHaveBeenCalledTimes(1);
     resolve(onlineRead());
@@ -722,7 +722,7 @@ describe("CheckoutView: manual provider (VS-050, ADR-049)", () => {
   }
 
   async function placeStlOnline(u: ReturnType<typeof userEvent.setup>) {
-    await u.click(await screen.findByRole("radio", { name: /Pay online/ }));
+    await u.click(await screen.findByRole("radio", { name: /Pay by transfer/ }));
     await u.click(screen.getByRole("checkbox", { name: CONSENT_COPY.terms }));
     await u.click(screen.getByRole("checkbox", { name: CONSENT_COPY.digitalFinalSale }));
     await u.click(screen.getByRole("button", { name: "Place order" }));

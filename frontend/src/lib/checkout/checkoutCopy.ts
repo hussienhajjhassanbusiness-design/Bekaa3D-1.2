@@ -29,7 +29,7 @@ export const FULFILLMENT_COPY = {
 } as const;
 
 export const PAYMENT_COPY = {
-  onlineLabel: "Pay online",
+  onlineLabel: "Pay by transfer — we'll contact you",
   onlineHint:
     "You'll continue to the payment page after placing your order. Your order counts as paid only once the payment is confirmed.",
   cashLabel: "Pay in cash",
