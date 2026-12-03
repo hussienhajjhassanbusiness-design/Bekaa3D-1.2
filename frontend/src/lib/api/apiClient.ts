@@ -27,6 +27,11 @@ export interface ApiClientRequestOptions {
   csrf?: boolean;
 }
 
+export interface ApiClientGetOptions extends ApiClientRequestOptions {
+  // The browser HTTP cache mode; "reload" skips a cached copy (see refreshPublicSettings).
+  cache?: RequestCache;
+}
+
 // Phase 5D (FVS-026) — POST /api/v1/checkout requires an `Idempotency-Key`
 // request header (openapi.json, backend 2dfb27b). Extra request headers are
 // an explicit per-call opt-in on post() only. They are applied first, so a
@@ -173,9 +178,9 @@ async function request<T>(path: string, init: RequestInit, timeoutMs: number): P
   throw apiError;
 }
 
-async function get<T = unknown>(path: string, options: ApiClientRequestOptions = {}): Promise<T> {
+async function get<T = unknown>(path: string, options: ApiClientGetOptions = {}): Promise<T> {
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-  return request<T>(path, {}, timeoutMs);
+  return request<T>(path, options.cache ? { cache: options.cache } : {}, timeoutMs);
 }
 
 // FVS002-T06 — JSON write support, reusing every rule request() already

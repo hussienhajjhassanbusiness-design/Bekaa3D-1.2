@@ -16,7 +16,11 @@ import redis.asyncio as redis_asyncio
 from fastapi.testclient import TestClient
 
 from app.core.config import get_settings
-from app.platform.api.settings import PUBLIC_RATE_LIMIT
+from app.platform.api.settings import (
+    PUBLIC_CACHE_SECONDS,
+    PUBLIC_RATE_LIMIT,
+    PUBLIC_RATE_WINDOW_SECONDS,
+)
 
 PUBLIC_PATH = "/api/v1/settings/public"
 
@@ -41,47 +45,57 @@ async def _clear_limiter() -> None:
     await redis.aclose()
 
 
+async def _set_counter(value: int) -> None:
+    """Move this endpoint's one live counter to `value` (real requests created it)."""
+    redis = redis_asyncio.from_url(get_settings().redis_url)  # type: ignore[no-untyped-call]
+    keys = [key async for key in redis.scan_iter(_LIMITER_KEYS)]
+    assert len(keys) == 1, keys
+    await redis.set(keys[0], value, keepttl=True)
+    await redis.aclose()
+
+
 @pytest.mark.integration
 @pytest.mark.usefixtures("configured_app")
 async def test_the_public_endpoint_is_rate_limited_and_uses_the_standard_contract() -> None:
-    """Exhaust the window, then check the refusal is an ordinary RATE_LIMITED
-    problem document rather than something this endpoint invented.
-
-    The requests are real rather than a pre-seeded counter, so this proves the
-    limiter is actually wired to the route - a seeded counter would prove only
-    that `rate_limiter` works, which VS-002 already established.
-    """
+    """A real request proves the limiter is wired to the route; the counter is then
+    moved to the edge so the last allowed request and the refusal stay cheap."""
     from app.main import app
 
     await _clear_limiter()
     try:
         with TestClient(app) as client:
-            allowed = [client.get(PUBLIC_PATH) for _ in range(PUBLIC_RATE_LIMIT)]
+            first = client.get(PUBLIC_PATH)
+            await _set_counter(PUBLIC_RATE_LIMIT - 1)
+            last_allowed = client.get(PUBLIC_PATH)
             refused = client.get(PUBLIC_PATH)
 
-        # Everything inside the window is served normally.
-        assert {response.status_code for response in allowed} == {200}
+        assert first.status_code == 200
+        # RateLimit-* on success too, so a client can back off before being refused.
+        assert first.headers["RateLimit-Limit"] == str(PUBLIC_RATE_LIMIT)
+        assert first.headers["RateLimit-Remaining"] == str(PUBLIC_RATE_LIMIT - 1)
+        assert last_allowed.status_code == 200
+        assert last_allowed.headers["RateLimit-Remaining"] == "0"
 
-        # The standard RateLimit-* headers are present on success, not only on
-        # refusal, so a client can back off before being refused.
-        assert allowed[0].headers["RateLimit-Limit"] == str(PUBLIC_RATE_LIMIT)
-        assert allowed[0].headers["RateLimit-Remaining"] == str(PUBLIC_RATE_LIMIT - 1)
-
-        # And the refusal follows the project's error contract: RFC 9457
-        # problem+json carrying the stable machine-readable code the client
-        # renders from (SRS 22.2).
+        # The refusal follows the project's error contract (RFC 9457, SRS 22.2).
         assert refused.status_code == 429
         assert refused.headers["content-type"] == "application/problem+json"
         assert refused.headers["RateLimit-Limit"] == str(PUBLIC_RATE_LIMIT)
         assert refused.headers["RateLimit-Remaining"] == "0"
+        # A refusal must never be cached as if it were the settings.
+        assert "public" not in refused.headers.get("Cache-Control", "")
 
         body = refused.json()
         assert body["code"] == "RATE_LIMITED"
         assert body["status"] == 429
         assert body["instance"] == PUBLIC_PATH
-        # Correlation is on every problem response, including this one.
         assert body["request_id"]
     finally:
-        # Leave the counter as it was found, so an unlucky ordering cannot make
-        # an unrelated test see a 429 from this endpoint.
+        # Leave no counter behind for an unrelated test to trip over.
         await _clear_limiter()
+
+
+def test_the_limit_leaves_room_for_many_visitors_behind_one_carrier_ip() -> None:
+    """Shoppers on mobile CGNAT share one IP; with browser caching each sends at most
+    one request per cache period, so the limit must cover dozens of them at that rate."""
+    per_visitor_per_window = PUBLIC_RATE_WINDOW_SECONDS // PUBLIC_CACHE_SECONDS
+    assert 50 * per_visitor_per_window <= PUBLIC_RATE_LIMIT

@@ -97,7 +97,7 @@ export function ProductDetailView({ slug }: ProductDetailViewProps) {
       <nav aria-label="Breadcrumb" className="mb-8">
         <ol className="flex flex-wrap items-center gap-2 font-label text-label-caps uppercase text-on-surface-variant">
           <li>
-            <Link href="/shop" className="rounded-badge hover:text-primary">
+            <Link href="/shop" className="inline-flex min-h-11 min-w-11 items-center rounded-badge hover:text-primary tablet:min-h-0 tablet:min-w-0">
               Shop
             </Link>
           </li>
@@ -105,7 +105,7 @@ export function ProductDetailView({ slug }: ProductDetailViewProps) {
             <Icon name="chevron-right" className="h-4 w-4" />
           </li>
           <li>
-            <Link href={`/shop?category=${product.category.id}`} className="rounded-badge hover:text-primary">
+            <Link href={`/shop?category=${product.category.id}`} className="inline-flex min-h-11 min-w-11 items-center rounded-badge hover:text-primary tablet:min-h-0 tablet:min-w-0">
               {product.category.name}
             </Link>
           </li>

@@ -115,7 +115,7 @@ export function ContactMessageView({ messageId }: { messageId: string }) {
           {SIMPLE_EMAIL.test(message.email) ? (
             <a
               href={`mailto:${message.email}`}
-              className="font-semibold text-primary underline underline-offset-2 hover:text-primary-container"
+              className="inline-block py-2.5 font-semibold text-primary underline underline-offset-2 hover:text-primary-container tablet:py-0"
             >
               {message.email}
             </a>
@@ -130,7 +130,7 @@ export function ContactMessageView({ messageId }: { messageId: string }) {
           <Field label="Order problem report">
             <Link
               href={`/admin/orders/${encodeURIComponent(message.order_id)}`}
-              className="font-semibold text-primary underline underline-offset-2 hover:text-primary-container"
+              className="inline-block py-2.5 font-semibold text-primary underline underline-offset-2 hover:text-primary-container tablet:py-0"
             >
               View order
             </Link>
@@ -139,7 +139,7 @@ export function ContactMessageView({ messageId }: { messageId: string }) {
                 {" · "}
                 <Link
                   href={`/admin/customers/${encodeURIComponent(message.user_id)}`}
-                  className="font-semibold text-primary underline underline-offset-2 hover:text-primary-container"
+                  className="inline-block py-2.5 font-semibold text-primary underline underline-offset-2 hover:text-primary-container tablet:py-0"
                 >
                   View customer
                 </Link>

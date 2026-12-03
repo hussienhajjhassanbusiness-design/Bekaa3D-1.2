@@ -70,7 +70,8 @@ export function StackedColumnChart({
                 type="button"
                 aria-label={`${c.label}: physical ${format(c.physical)}, STL ${format(c.stl)}`}
                 aria-describedby={active === i ? tooltipId : undefined}
-                className="flex h-full min-w-[6px] flex-1 flex-col items-stretch justify-end gap-[2px] rounded-t-[4px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                // Too narrow to tap on a phone; touch users get the same data from "Show as table".
+                className="pointer-events-none flex h-full min-w-[6px] flex-1 flex-col items-stretch justify-end gap-[2px] rounded-t-[4px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary tablet:pointer-events-auto"
                 onMouseEnter={() => setActive(i)}
                 onFocus={() => setActive(i)}
                 onBlur={() => setActive(null)}
@@ -96,7 +97,7 @@ export function StackedColumnChart({
           </div>
         )}
         {/* First, middle and last period only: whole labels, never squeezed into a column. */}
-        <div className="mt-1 flex justify-between gap-2 whitespace-nowrap text-[11px] text-on-surface-variant" aria-hidden="true">
+        <div className="mt-1 flex justify-between gap-2 whitespace-nowrap text-xs text-on-surface-variant" aria-hidden="true">
           {[...ticks].map((i) => (
             <span key={columns[i]!.key}>{columns[i]!.label}</span>
           ))}

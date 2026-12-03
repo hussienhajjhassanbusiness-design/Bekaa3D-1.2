@@ -66,7 +66,7 @@ export function RefundView({ refund }: { refund: RefundDetailDTO }) {
           <Row label="Order">
             <Link
               href={`/admin/orders/${refund.order_id}`}
-              className="font-semibold text-primary underline underline-offset-2 hover:text-primary-container"
+              className="inline-block py-2.5 font-semibold text-primary underline underline-offset-2 hover:text-primary-container tablet:py-0"
             >
               {refund.order_number}
             </Link>
@@ -87,7 +87,7 @@ export function RefundView({ refund }: { refund: RefundDetailDTO }) {
             <Row label="Reissue of">
               <Link
                 href={`/admin/refunds/${refund.reissue_of_refund_id}`}
-                className="font-semibold text-primary underline underline-offset-2 hover:text-primary-container"
+                className="inline-block py-2.5 font-semibold text-primary underline underline-offset-2 hover:text-primary-container tablet:py-0"
               >
                 Earlier refund
               </Link>
@@ -97,7 +97,7 @@ export function RefundView({ refund }: { refund: RefundDetailDTO }) {
             <Row label="Reissued as">
               <Link
                 href={`/admin/refunds/${refund.reissued_by_refund_id}`}
-                className="font-semibold text-primary underline underline-offset-2 hover:text-primary-container"
+                className="inline-block py-2.5 font-semibold text-primary underline underline-offset-2 hover:text-primary-container tablet:py-0"
               >
                 New refund
               </Link>

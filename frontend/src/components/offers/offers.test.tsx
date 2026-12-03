@@ -166,6 +166,25 @@ describe("MakeOfferPanel", () => {
     expect(create).toHaveBeenLastCalledWith({ productId: OFFER_PRODUCT_ID, amountCents: 1250, message: "Please?" });
   });
 
+  it("closes with Escape from a field or the toggle, and hands focus back to the toggle", async () => {
+    viewer("verified");
+    vi.spyOn(offersApi, "listMyOffers").mockResolvedValue({ items: [], next_cursor: null });
+    renderWithQuery(<MakeOfferPanel {...PANEL} />);
+    const user = userEvent.setup();
+    const toggle = await screen.findByRole("button", { name: "Make an offer" });
+
+    await user.click(toggle);
+    await user.click(screen.getByLabelText("Your offer (USD)"));
+    await user.keyboard("{Escape}");
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByLabelText("Your offer (USD)")).toBeNull();
+    expect(toggle).toHaveFocus();
+
+    await user.click(toggle);
+    await user.keyboard("{Escape}");
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+  });
+
   it("links the existing offer on OFFER_ALREADY_ACTIVE", async () => {
     viewer("verified");
     vi.spyOn(offersApi, "listMyOffers").mockResolvedValue({ items: [], next_cursor: null });

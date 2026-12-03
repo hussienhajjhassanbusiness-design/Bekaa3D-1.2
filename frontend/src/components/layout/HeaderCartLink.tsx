@@ -28,7 +28,7 @@ export function HeaderCartLink() {
       href="/cart"
       aria-current={isActive ? "page" : undefined}
       aria-label={count > 0 ? `Cart, ${count} item${count === 1 ? "" : "s"}` : "Cart"}
-      className={`relative inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors duration-200 hover:bg-surface-container hover:text-primary ${
+      className={`relative inline-flex h-11 w-11 items-center justify-center rounded-full transition-colors duration-200 hover:bg-surface-container hover:text-primary ${
         isActive ? "text-primary" : "text-on-surface-variant"
       }`}
     >

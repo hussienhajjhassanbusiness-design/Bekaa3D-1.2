@@ -84,7 +84,7 @@ export function CartLineItem({ line, pending = false, errorMessage, onQuantityCh
               {line.slug ? (
                 <Link
                   href={`/shop/${line.slug}`}
-                  className="rounded-badge transition-colors duration-200 hover:text-primary hover:underline motion-reduce:transition-none"
+                  className="inline-block rounded-badge py-2.5 transition-colors duration-200 hover:text-primary hover:underline motion-reduce:transition-none tablet:py-0"
                 >
                   {name}
                 </Link>

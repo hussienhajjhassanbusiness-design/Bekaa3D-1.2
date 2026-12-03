@@ -62,7 +62,7 @@ export function PasswordField({ label, hint, error, leadingIcon, className, ...r
           type="button"
           aria-pressed={isVisible}
           onClick={() => setIsVisible((visible) => !visible)}
-          className="absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-control text-on-surface-variant transition-colors duration-200 hover:bg-surface-container-high hover:text-on-surface"
+          className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-control text-on-surface-variant transition-colors duration-200 hover:bg-surface-container-high hover:text-on-surface"
         >
           <Icon name={isVisible ? "visibility-off" : "visibility"} className="h-5 w-5" />
           <span className="sr-only">{isVisible ? "Hide password" : "Show password"}</span>

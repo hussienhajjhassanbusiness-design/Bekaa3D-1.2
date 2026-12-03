@@ -24,6 +24,26 @@ afterEach(() => {
 });
 
 describe("/admin/orders", () => {
+  it("folds the filters behind a Filters button on phones that counts the active ones", async () => {
+    vi.spyOn(adminOrdersApi, "listOrders").mockResolvedValue({ items: [], next_cursor: null });
+    renderPage();
+    const user = userEvent.setup();
+    const toggle = screen.getByRole("button", { name: "Filters" });
+    const panel = document.getElementById(toggle.getAttribute("aria-controls")!)!;
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(panel).toHaveClass("hidden", "tablet:grid");
+
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(panel).not.toHaveClass("hidden");
+    await user.selectOptions(screen.getByLabelText("Payment"), "cash");
+    expect(screen.getByRole("button", { name: "Filters (1)" })).toBeInTheDocument();
+
+    await user.keyboard("{Escape}");
+    expect(screen.getByRole("button", { name: "Filters (1)" })).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByRole("button", { name: "Filters (1)" })).toHaveFocus();
+  });
+
   it("lists the queue with server-backed fields and a link to each order", async () => {
     vi.spyOn(adminOrdersApi, "listOrders").mockResolvedValue({ items: [adminSummaryDTO()], next_cursor: null });
     renderPage();

@@ -38,16 +38,21 @@ export function SettingControl({ setting, onChange }: SettingControlProps) {
           aria-labelledby={labelId}
           aria-describedby={describedBy}
           onClick={() => onChange(!setting.value)}
-          className={`mt-2 inline-flex h-6 w-11 items-center rounded-full transition-colors duration-200 motion-reduce:transition-none ${
-            setting.value ? "bg-primary" : "bg-outline"
-          }`}
+          // 44x44 tap area around the 44x24 track.
+          className="mt-1 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
         >
           <span
             aria-hidden="true"
-            className={`h-5 w-5 rounded-full bg-surface-container-lowest shadow-sm transition-transform duration-200 motion-reduce:transition-none ${
-              setting.value ? "translate-x-5" : "translate-x-0.5"
+            className={`inline-flex h-6 w-11 items-center rounded-full transition-colors duration-200 motion-reduce:transition-none ${
+              setting.value ? "bg-primary" : "bg-outline"
             }`}
-          />
+          >
+            <span
+              className={`h-5 w-5 rounded-full bg-surface-container-lowest shadow-sm transition-transform duration-200 motion-reduce:transition-none ${
+                setting.value ? "translate-x-5" : "translate-x-0.5"
+              }`}
+            />
+          </span>
         </button>
         {hasDescription && (
           <p id={descriptionId} className="mt-1 text-xs text-on-surface-variant">

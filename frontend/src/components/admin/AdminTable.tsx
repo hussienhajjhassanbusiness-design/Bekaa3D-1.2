@@ -49,9 +49,9 @@ const DEFAULT_EMPTY_MESSAGE = "No results found.";
 // else (plan §0) — adding one here would silently encode an unconfirmed
 // requirement, so it is omitted.
 //
-// Responsive behavior is a horizontal-scroll wrapper, never a mobile-card
-// fallback — admin tables must not drop identity/security columns based
-// on viewport width.
+// Below the tablet breakpoint each row becomes a card listing every column
+// as "header: value" (.admin-cards in globals.css), so no identity/security
+// column is ever dropped; wider screens keep the horizontal-scroll table.
 //
 // Redesign Batch 9 (COMPONENT-SPECS §43, §63 in-card bar, §49, §50;
 // DESIGN-SYSTEM §12.16): one white card — optional in-card search bar, the
@@ -117,12 +117,13 @@ export function AdminTable<T>({
           tabIndex={0}
           className="relative overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
         >
-          <table className="w-full min-w-[640px] border-collapse text-left">
-            <thead>
-              <tr className="border-b border-outline-variant/40 bg-surface-container-low">
+          <table role="table" className="admin-cards w-full border-collapse text-left tablet:min-w-[640px]">
+            <thead role="rowgroup">
+              <tr role="row" className="border-b border-outline-variant/40 bg-surface-container-low">
                 {columns.map((column) => (
                   <th
                     key={column.header}
+                    role="columnheader"
                     scope="col"
                     className="whitespace-nowrap px-4 py-3 font-label text-label-sm uppercase text-on-surface-variant xl:px-6 xl:py-4"
                   >
@@ -130,30 +131,35 @@ export function AdminTable<T>({
                   </th>
                 ))}
                 {rowActions && (
-                  <th scope="col" className="px-4 py-3 xl:px-6 xl:py-4">
+                  <th role="columnheader" scope="col" className="px-4 py-3 xl:px-6 xl:py-4">
                     <span className="sr-only">Actions</span>
                   </th>
                 )}
               </tr>
             </thead>
-            <tbody className="divide-y divide-outline-variant/30">
+            <tbody role="rowgroup" className="divide-y divide-outline-variant/30">
               {rows.map((row) => {
                 const key = getRowKey(row);
                 return (
                   <tr
                     key={key}
+                    role="row"
                     className="transition-colors duration-200 hover:bg-surface-container-low/60 motion-reduce:transition-none"
                   >
                     {columns.map((column) => (
                       <td
                         key={column.header}
+                        role="cell"
+                        data-label={column.header}
                         className="break-words px-4 py-3 align-top font-body text-body-md text-on-surface xl:px-6 xl:py-4"
                       >
                         {column.render(row)}
                       </td>
                     ))}
                     {rowActions && (
-                      <td className="px-4 py-3 text-right align-top xl:px-6 xl:py-4">{rowActions(row)}</td>
+                      <td role="cell" data-label="" className="px-4 py-3 text-right align-top xl:px-6 xl:py-4">
+                        {rowActions(row)}
+                      </td>
                     )}
                   </tr>
                 );

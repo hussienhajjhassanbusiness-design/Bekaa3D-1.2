@@ -26,6 +26,13 @@ describe("AdminTable", () => {
     expect(screen.getByRole("table")).toBeInTheDocument();
   });
 
+  it("labels every cell with its column header, so a phone card shows each value with its name", () => {
+    render(<AdminTable columns={COLUMNS} rows={ROWS} getRowKey={(row) => row.id} rowActions={() => <button>Edit</button>} />);
+    expect(screen.getByRole("table")).toHaveClass("admin-cards");
+    expect(screen.getByRole("cell", { name: "Alpha" })).toHaveAttribute("data-label", "Name");
+    expect(screen.getAllByRole("button", { name: "Edit" })[0]!.closest("td")).toHaveAttribute("data-label", "");
+  });
+
   it("gives every column header scope=col", () => {
     render(<AdminTable columns={COLUMNS} rows={ROWS} getRowKey={(row) => row.id} />);
     const header = screen.getByRole("columnheader", { name: "Name" });

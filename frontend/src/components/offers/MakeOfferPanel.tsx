@@ -73,6 +73,13 @@ function VerifiedMakeOffer({ productId, productName, returnToPath }: Omit<MakeOf
 
   const live = existing.data?.items.find((offer) => isLiveOffer(offer.status)) ?? null;
 
+  function closePanel() {
+    setOpen(false);
+    setFailure(null);
+    setAmountError(null);
+    document.getElementById(toggleId)?.focus();
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (inFlight.current) return;
@@ -122,7 +129,16 @@ function VerifiedMakeOffer({ productId, productName, returnToPath }: Omit<MakeOf
           </p>
         )
       ) : (
-        <>
+        // Escape closes the open panel, like Cancel, from the toggle or any field.
+        <div
+          className="contents"
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && open && !create.isPending) {
+              event.preventDefault();
+              closePanel();
+            }
+          }}
+        >
           <div>
             <Button
               id={toggleId}
@@ -193,19 +209,14 @@ function VerifiedMakeOffer({ productId, productName, returnToPath }: Omit<MakeOf
                   type="button"
                   variant="secondary"
                   disabled={create.isPending}
-                  onClick={() => {
-                    setOpen(false);
-                    setFailure(null);
-                    setAmountError(null);
-                    document.getElementById(toggleId)?.focus();
-                  }}
+                  onClick={closePanel}
                 >
                   Cancel
                 </Button>
               </div>
             </form>
           )}
-        </>
+        </div>
       )}
     </div>
   );

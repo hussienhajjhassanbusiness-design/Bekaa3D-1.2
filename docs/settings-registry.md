@@ -165,7 +165,7 @@ not just the first.
 | `GET /api/v1/admin/settings` | Admin + MFA | Cursor page, ordered by key; `limit` (default 20, max 100), `prefix`, `type` |
 | `GET /api/v1/admin/settings/{key}` | Admin + MFA | `404` for an unknown key |
 | `PATCH /api/v1/admin/settings/{key}` | Admin + MFA + CSRF | `422 SETTING_INVALID` on a bad value; audited |
-| `GET /api/v1/settings/public` | Public | The six allowlisted keys (VS-028); rate limited |
+| `GET /api/v1/settings/public` | Public | The six allowlisted keys (VS-028); 3,600/hour per IP; `Cache-Control: public, max-age=60`, so an edit reaches storefronts within a minute |
 
 Keys cannot be created through the API. A new setting arrives as a registry
 entry plus a migration that seeds its row.
