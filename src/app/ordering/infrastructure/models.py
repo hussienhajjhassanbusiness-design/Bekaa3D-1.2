@@ -303,6 +303,10 @@ class OrderItemModel(Base):
     fulfillment_status: Mapped[OrderItemStatus] = mapped_column(
         _pg_enum(OrderItemStatus, "order_item_status"), nullable=False
     )
+    # NV-01 (ADR-042 d25): the state a `refunded` line left; a void reopens it to exactly this.
+    status_before_refund: Mapped[OrderItemStatus | None] = mapped_column(
+        _pg_enum(OrderItemStatus, "order_item_status")
+    )
     lead_time_days_snapshot: Mapped[int | None] = mapped_column(Integer)
     batch_size_snapshot: Mapped[int | None] = mapped_column(Integer)
     cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -434,6 +438,13 @@ class OrderItemModel(Base):
         CheckConstraint(
             "product_type <> 'physical' OR delivered_by IS NULL",
             name="ck_order_items_physical_no_delivered_by",
+        ),
+        CheckConstraint(
+            "status_before_refund IS NULL OR (fulfillment_status = 'refunded' AND ("
+            "(product_type = 'stl' AND status_before_refund IN ('awaiting_delivery', 'delivered'))"
+            " OR (product_type = 'physical'"
+            " AND status_before_refund IN ('delivered', 'picked_up', 'returned'))))",
+            name="ck_order_items_status_before_refund",
         ),
         CheckConstraint(
             "(product_type = 'stl' AND fulfillment_status IN "

@@ -53,6 +53,7 @@ const REASONS: Readonly<Record<string, string>> = {
   already_reissued: "This refund was already reissued.",
   line_already_refunded: "One of these items is already fully refunded.",
   line_already_cancelled: "One of these items was cancelled; its refund comes from the cancellation.",
+  stl_owned_again: "The customer has bought this STL again, so its refunded line can't be reopened.",
   cash_payment: "A cash payment has no provider to check or confirm.",
   // Manual release (phase 6A).
   cash_order: "A cash order isn't held for payment, so it can't be released.",

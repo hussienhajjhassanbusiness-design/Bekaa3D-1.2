@@ -1,6 +1,6 @@
 # Backend handoff: a pending reissued refund cannot be voided once its line is `refunded`
 
-**Status:** open question for the backend team. No frontend workaround exists or is planned.
+**Status:** resolved 2026-12-03 ([ADR-042](../../../docs/adr/ADR-042-refunds-voids-and-chargebacks.md) d25). A pending refund's void now reopens the lines it closed; an owed one is reissued, then its twin voided. A void that would make the customer own the same STL twice answers `409`, `reason: stl_owned_again` (frontend copy added). The record below is kept as found.
 **Backend:** `C:\My projects\Bekaa3D-backend`, branch `main`, commit `2dfb27b`.
 **Found:** Phase 5I real-backend acceptance (2026-11-11); verified against the implementation in Phase 6A.
 

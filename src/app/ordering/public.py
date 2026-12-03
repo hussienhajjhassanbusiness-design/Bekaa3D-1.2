@@ -50,6 +50,7 @@ from app.ordering.domain.exceptions import (
     OfferNotCheckoutableError,
     OrderNotCancellableError,
     OrderNotReleasableError,
+    ProductAlreadyOwnedError,
 )
 from app.ordering.domain.fulfillment import DELIVERY_FEE_NOTE
 from app.ordering.domain.fulfillment_steps import step_newly_reached, step_reached
@@ -140,6 +141,7 @@ __all__ = [
     "OrderStatus",
     "OrderStatusInputs",
     "PaymentMethod",
+    "ProductAlreadyOwnedError",
     "RefundFacts",
     "ReleaseRefusal",
     "ReportLineRow",
@@ -189,6 +191,7 @@ __all__ = [
     "refund_lines",
     "release_candidates",
     "release_unpaid_order",
+    "reopen_refunded_lines",
     "report_lines",
     "report_orders",
     "status_inputs_for",
@@ -626,7 +629,7 @@ async def refund_lines(
     caller does that with fresh refund facts. Caller holds `lock_order_for_change`."""
     lines = [_line(locked, line_id) for line_id in line_ids]
     store = SqlOrderStore(session)
-    await store.set_line_status(list(line_ids), OrderItemStatus.REFUNDED, at=at)
+    await store.mark_lines_refunded(list(line_ids), at=at)
     await store.add_history(
         [
             StatusChange(
@@ -641,6 +644,44 @@ async def refund_lines(
         ]
     )
     await _refresh_review_badges(session, locked, line_ids)
+
+
+async def reopen_refunded_lines(
+    session: AsyncSession,
+    locked: LockedOrder,
+    line_ids: tuple[UUID, ...],
+    *,
+    actor_user_id: UUID,
+    reason: str,
+    at: datetime,
+) -> dict[UUID, OrderItemStatus]:
+    """NV-01: `refunded` lines back to their `status_before_refund`, with history; no
+    recompute. Raises `ProductAlreadyOwnedError` if an STL was bought again (INV-18)."""
+    lines = [_line(locked, line_id) for line_id in line_ids]
+    if any(line.fulfillment_status is not OrderItemStatus.REFUNDED for line in lines):
+        raise ValueError("only a refunded line is reopened")
+    store = SqlOrderStore(session)
+    states = await store.restore_refunded_lines(line_ids, at=at)
+    if states is None:
+        products = {line.product_id for line in lines if line.product_type is ProductType.STL}
+        raise ProductAlreadyOwnedError(tuple(sorted(products, key=str)))
+    if set(states) != set(line_ids):
+        raise ValueError("a refunded line has no stored state to reopen to")
+    await store.add_history(
+        [
+            StatusChange(
+                locked.order.id,
+                OrderItemStatus.REFUNDED.value,
+                states[line.id].value,
+                order_item_id=line.id,
+                actor_user_id=actor_user_id,
+                reason=reason,
+            )
+            for line in lines
+        ]
+    )
+    await _refresh_review_badges(session, locked, line_ids)
+    return states
 
 
 async def cancel_lines_for_chargeback(

@@ -239,7 +239,7 @@ Transition errors (settle, fail, reissue, void):
 | Status | Code | When |
 | --- | --- | --- |
 | 404 | `NOT_FOUND` | unknown refund |
-| 409 | `INVALID_STATE_TRANSITION` | `reason`: `not_pending`, `not_failed`, `already_settled`, `already_reissued` (+ `reissued_by_refund_id`), `line_already_refunded`, `line_already_cancelled` |
+| 409 | `INVALID_STATE_TRANSITION` | `reason`: `not_pending`, `not_failed`, `already_settled`, `already_reissued` (+ `reissued_by_refund_id`), `line_already_refunded`, `line_already_cancelled`, `stl_owned_again` |
 | 409 | `ORDER_TOTAL_MISMATCH` | as above (not on settle) |
 
 ### `GET /api/v1/admin/refunds`

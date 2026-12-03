@@ -799,7 +799,7 @@ PENDING
 - **[Application]** Refund requests use idempotency protection.
 - **[Authorization]** Only authorized administrators may issue Refunds.
 - **[DB/Application]** Refund creation, settlement, failure, void, reissue and chargeback recording lock the `orders` row, then every item, then the order's Payments, then the Refund(s), then (a chargeback) insert the Chargeback (ADR-042 d8), and recheck the remaining balance.
-- **[Authorization/Application]** A void needs an administrator and a reason, is audited, and is refused on a settled refund or one with an item already `refunded` or `cancelled`.
+- **[Authorization/Application]** A void needs an administrator and a reason, is audited, and is refused on a settled refund, one with an item on a `cancelled` line, or an owed one with an item on a `refunded` line. A pending refund's void reopens each `refunded` line it names to its state before the refund, in the same transaction (ADR-042 d25).
 - **[Application]** A confirmed chargeback is its own record (Chargeback, below), outside the obligations queue. It voids and absorbs the Payment's open refunds (ADR-042 d16).
 
 **Transition rules:**

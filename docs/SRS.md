@@ -800,7 +800,7 @@ Refunds may cover any subset of paid lines (BR-149); there is no shipping compon
 
 The record remains a **tracked pending obligation** until settled — exactly the kind of task that gets forgotten without a queue driving it. The obligations queue lists pending refunds and owed (failed, not reissued) refunds. A cash payment is refunded up to the cash recorded. A line's or payment's refundable amount always counts what owed refunds reserve, so a failed amount is paid again only through its reissue.
 
-**Voiding closes an obligation unpaid.** A pending or owed refund created by mistake is `voided` by the administrator, with a reason, audited (ADR-042 d2). The customer is told it was cancelled, by email and in-app, without the reason; a void by a chargeback's absorption sends nothing, because the bank moved the money. A settled refund is never voided, a voided one is never reissued, and a refund whose line is already `refunded` or `cancelled` cannot be voided: such a line has no balance left, so its money would be stranded. Recording a chargeback voids the payment's open refunds itself (§9.7).
+**Voiding closes an obligation unpaid.** A pending or owed refund created by mistake is `voided` by the administrator, with a reason, audited (ADR-042 d2). The customer is told it was cancelled, by email and in-app, without the reason; a void by a chargeback's absorption sends nothing, because the bank moved the money. A settled refund is never voided, a voided one is never reissued, and a refund with a `cancelled` line cannot be voided: that line has no balance left, so its money would be stranded. A **pending** refund whose line is `refunded` can be voided: the void reopens that line to the state it was refunded from (an STL line goes back to the delivery queue) and restores its balance, in the same transaction as the order and payment recompute; it is refused when the customer has bought that STL again (INV-18). An owed refund on a `refunded` line is reissued first and its pending twin voided (ADR-042 d25). Recording a chargeback voids the payment's open refunds itself (§9.7).
 
 ### 9.7 Chargeback Handling
 
@@ -1229,6 +1229,8 @@ pending ──> awaiting_delivery ──> delivered
    │               │                 │
    │               └──> refunded <───┘
    └──> cancelled (hold release of an unpaid order)
+
+refunded ──> awaiting_delivery | delivered   (a pending refund voided; ADR-042 d25)
 ```
 
 `awaiting_delivery` is entered atomically with payment verification. `delivered` is set by the administrator after emailing the file (§10.2) and is the terminal state for the order projection. Refunding a line in full while not yet delivered removes it from the delivery queue; a partial refund does not, and a failed refund changes no line state. `pending → cancelled` is used only by the hold release, and frees the STL ownership index.
@@ -1246,6 +1248,8 @@ pending ──> in_production ──> ready_to_ship ──> shipped ──> deli
    └─> cancelled └─> cancelled      └─> cancelled
        (customer      (admin)           (admin)
         or admin)
+
+refunded ──> delivered | returned   (the state it was refunded from: a pending refund voided; ADR-042 d25)
 ```
 
 `returned` is deliberately not terminal. `in_production` ("start printing") is internal and shown to the customer as "Received". Every edge requires a cash order or an online payment that reached `paid` (BR-148); the hold release's `pending → cancelled` is the only exception. Cancelling a paid line creates a refund obligation; cancelling an unpaid cash line does not. `returned → cancelled` is legal only for an unpaid cash line. An unpaid cash line with a total of 0 may also go `shipped → cancelled` (reason `other`), so an accepted $0 line is not recorded as a return. Admin cancels from `ready_to_ship` and `returned` record a cancel reason (`refused` or `other`). A line becomes `refunded` only when fully refunded, and an unfinished line is never refunded in full (it is cancelled instead). For a cash order, `shipped → delivered` happens only through the handover action (§9.8), for all live lines at once.
@@ -1256,6 +1260,8 @@ pending ──> in_production ──> ready_to_ship ──> shipped ──> deli
 pending ──> in_production ──> ready_for_pickup ──> picked_up ──> refunded (paid)
    │             │                   │
    └─> cancelled └─> cancelled       └─> cancelled (admin; no-show)
+
+refunded ──> picked_up   (a pending refund voided; ADR-042 d25)
 ```
 
 For a cash order, `ready_for_pickup → picked_up` happens only through the handover action. `ready_for_pickup → cancelled` records a cancel reason (`refused`, `no_show` or `other`); on an online order it creates a refund obligation and never blocks. On a cash order, the block rule of BR-144 applies.

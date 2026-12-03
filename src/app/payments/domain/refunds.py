@@ -279,6 +279,22 @@ def lines_becoming_refunded(ledger: Ledger, items: Sequence[ItemFact]) -> tuple[
     )
 
 
+def lines_reopened_by_void(ledger: Ledger, voided: RefundFact) -> tuple[UUID, ...]:
+    """NV-01 (ADR-042 d25): the `refunded` lines a pending refund's void reopens. A refunded
+    line was exactly covered, so losing this refund's item leaves it a balance."""
+    by_id = {line.id: line for line in ledger.lines}
+    named = {item.order_item_id for item in voided.items}
+    closed = sorted((i for i in named if by_id[i].status is S.REFUNDED), key=str)
+    rest = [i for r in ledger.refunds if r.id != voided.id and is_counted(r) for i in r.items]
+    rest += [item for c in ledger.chargebacks for item in c.items]
+    for line_id in closed:
+        if sum(i.amount_cents for i in rest if i.order_item_id == line_id) >= (
+            by_id[line_id].line_total_cents
+        ):
+            raise ValueError(f"line {line_id} is still covered without the voided refund")
+    return tuple(closed)
+
+
 def refund_facts(ledger: Ledger) -> RefundFacts:
     """L8: the projection's refund inputs from the same rows."""
     return facts_for(ledger.payment, ledger.refunds, ledger.chargebacks)
@@ -330,6 +346,7 @@ class RefundRefusal(StrEnum):
     ALREADY_REISSUED = "already_reissued"
     LINE_ALREADY_REFUNDED = "line_already_refunded"
     LINE_ALREADY_CANCELLED = "line_already_cancelled"
+    STL_OWNED_AGAIN = "stl_owned_again"
 
 
 @dataclass(frozen=True)
@@ -351,8 +368,8 @@ def refund_step(
     line_refunded: bool = False,
     line_cancelled: bool = False,
 ) -> RefundStep:
-    """U16. Reissue's target is the new refund's status; the old one stays `failed`. A void
-    never reopens a closed line: its balance is 0 by state, so the money would be stranded."""
+    """U16. Reissue's target is the new refund's status; the old one stays `failed`. Only a
+    pending void reopens a `refunded` line (NV-01); a `cancelled` one is never reopened."""
     if action is RefundAction.SETTLE:
         if status is RefundStatus.SETTLED:
             return _NOOP
@@ -377,7 +394,7 @@ def refund_step(
         return RefundStep(refusal=RefundRefusal.ALREADY_SETTLED)
     if reissued:
         return RefundStep(refusal=RefundRefusal.ALREADY_REISSUED)
-    if line_refunded:
+    if line_refunded and status is not RefundStatus.PENDING:
         return RefundStep(refusal=RefundRefusal.LINE_ALREADY_REFUNDED)
     if line_cancelled:
         return RefundStep(refusal=RefundRefusal.LINE_ALREADY_CANCELLED)

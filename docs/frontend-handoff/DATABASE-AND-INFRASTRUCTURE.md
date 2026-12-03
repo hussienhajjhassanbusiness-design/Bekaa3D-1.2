@@ -18,6 +18,7 @@ Date 2026-11-26. Verified against the running local stack.
 | `c8e2f4a6b1d3` | seeds the `settings` row `homepage_hero_image` (type `string`, JSON `null`, `on_conflict_do_nothing`) | deletes the row |
 
 The local database is at `c8e2f4a6b1d3`; `alembic current` and `alembic heads` agree.
+Since this snapshot: `d4a8f2c61b09` (promotion hardening, PR #71) and `e3b7d1a9c5f2` (NV-01: `order_items.status_before_refund` with `ck_order_items_status_before_refund`, backfilled from history; downgrade drops both), which is the head after the NV-01 PR.
 `tests/integration/test_model_migration_parity.py` includes the new tables.
 
 ## 2. Data preservation (local, 2026-11-26)
