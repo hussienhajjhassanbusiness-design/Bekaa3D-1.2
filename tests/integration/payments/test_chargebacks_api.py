@@ -464,9 +464,10 @@ async def test_voiding_a_chargebacks_remainder_tells_the_customer_once(
     assert await line_state(db_engine, line) == "delivered"
 
 
-async def test_a_remainder_on_a_refunded_line_cannot_be_voided_and_tells_no_one(
+async def test_an_owed_remainder_on_a_refunded_line_cannot_be_voided_and_tells_no_one(
     db_engine: AsyncEngine, db_session: AsyncSession
 ) -> None:
+    """A pending remainder's void reopens the line (ADR-042 d25); an owed one is refused."""
     order = await paid_online(db_session, stl=None)
     payment = await payment_of(db_engine, order.order_id)
     with client_for(main_app) as client:
@@ -474,8 +475,10 @@ async def test_a_remainder_on_a_refunded_line_cannot_be_voided_and_tells_no_one(
         ok(create(client, order.order_id, [(order.physical[0], 1000)]), 201)
         ok(chargeback(client, order.order_id, payment, 600), 201)
         (rest,) = [r for r in await refund_rows(db_engine, order.order_id) if r.status == "pending"]
+        ok(act(client, rest.id, "fail", {"reason": "Bounced."}))
         refused = act(client, rest.id, "void", {"reason": "Oops."})
         assert_problem(refused, 409, "INVALID_STATE_TRANSITION")
         assert refused.json()["reason"] == "line_already_refunded"
         assert str(rest.id) in queue_ids(client, order.order_id)
     assert await cancel_notices(db_engine, rest.id) == (0, 0)
+    assert await line_state(db_engine, order.physical[0]) == "refunded"

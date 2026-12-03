@@ -37,9 +37,9 @@ promotional price while a promotion applies. That's intended: the list price mov
 
 ## 3. Summary of findings
 
-Status 2026-12-02: BUG-01, NEW-01, CC-01, CC-02, FE-01 to FE-08, NV-02 and OPT-03 are done
-(PRs #71, #73, #74 and the handoff follow-ups PR); the audit's §3 has a Status column. Open:
-NV-01, NV-03 (closed once the follow-ups PR is green), NV-04, CFG-01 to CFG-06.
+Status 2026-12-03: BUG-01, NEW-01, CC-01, CC-02, FE-01 to FE-08, NV-01, NV-02, NV-03 and
+OPT-03 are done (PRs #71, #73, #74, #76 and the NV-01 PR); the audit's §3 has a Status column.
+Open: NV-04, CFG-01 to CFG-06.
 
 | Classification | Count | IDs |
 |---|---|---|
@@ -83,7 +83,7 @@ NV-01, NV-03 (closed once the follow-ups PR is green), NV-04, CFG-01 to CFG-06.
 
 ## 5. Recommended implementation order
 
-1. **NV-03:** merge, then run the full backend suite once (the submission gate).
+1. **NV-03:** done (2026-12-03: #76 green, full local suite run).
 2. **FE-01:** manual provider outcome copy (frontend only, small, user-visible in V1 checkout).
 3. **BUG-01:** pick option A or B; option A is a small validation change plus one migration.
 4. **FE-04, FE-02, FE-03:** account deletion, reviews, moderation UI (backend done), as the

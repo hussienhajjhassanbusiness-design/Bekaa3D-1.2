@@ -22,6 +22,7 @@
       (BACKEND-BUG-REGISTER RES-03, RES-04)
 - [x] Targeted since then: promotions API and pricing, settings, hero image (268), media
       service and worker probe (22). All pass
+- [x] **NV-03 closed 2026-12-03:** #76 green in CI, then a full local run on main plus the NV-01 PR: 7,150 passed, 4 failed, all 4 explained (two writer-guard lists and one test pinning the old void rule, all fixed in this PR; `test_concurrent_workers_deliver_every_message_exactly_once[2]` flaky under load, passes on rerun).
 
 ## C. Frontend quality gate
 
@@ -42,7 +43,7 @@
 
 | ID | Item | Owner | Blocks submission? |
 |---|---|---|---|
-| NV-03 | Full backend suite after the merge | Backend | **Yes** |
+| NV-03 | Full backend suite after the merge | Backend | Closed 2026-12-03 (section B) |
 | FE-01 | Manual provider `next_step` copy | Frontend | Done (PR #73) |
 | BUG-01 | $0 promotional price vs `zero_total` refusal | Backend + product owner | Fixed (PR #71, ADR-051 d3–d4) |
 | FE-02, FE-03, FE-04 | Reviews, moderation, account deletion UI | Frontend | Done (PRs #73, #74) |
