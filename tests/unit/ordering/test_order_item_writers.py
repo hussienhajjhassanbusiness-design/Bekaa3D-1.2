@@ -21,12 +21,12 @@ KNOWN_WRITERS = {
     ("ordering/infrastructure/orders.py", "stamp_problem_reported"): "only under the orders lock",
     # NV-01: a void's `refunded` lines back to their prior state.
     ("ordering/infrastructure/orders.py", "restore_refunded_lines"): "only under the orders lock",
+    ("ordering/infrastructure/orders.py", "mark_lines_refunded"): "only under the orders lock",
 }
 # Callers of `set_line_status`: each must hold `lock_order_for_change`'s locks.
 KNOWN_LINE_STATUS_CALLERS = {
     ("ordering/public.py", "mark_order_paid"),
     ("ordering/public.py", "release_unpaid_order"),  # VS-024 plan 6.1
-    ("ordering/public.py", "refund_lines"),  # VS-030: only under the orders lock
     ("ordering/public.py", "cancel_lines_for_chargeback"),  # VS-030 D4: same
 }
 
@@ -109,6 +109,9 @@ def test_line_statuses_change_only_under_the_orders_lock() -> None:
     assert _callers("set_line_status") == KNOWN_LINE_STATUS_CALLERS
     # VS-031's cancel writer, called with the caller's LockedOrder.
     assert _callers("cancel_order_lines") == {("ordering/public.py", "cancel_lines")}
+    # VS-030 and NV-01: `-> refunded` and back, each with the caller's LockedOrder.
+    assert _callers("mark_lines_refunded") == {("ordering/public.py", "refund_lines")}
+    assert _callers("restore_refunded_lines") == {("ordering/public.py", "reopen_refunded_lines")}
     source = (SRC / "ordering" / "public.py").read_text(encoding="utf-8")
     mark = next(f for f in _functions(ast.parse(source)) if f.name == "mark_order_paid")
     assert any(arg.arg == "locked" for arg in mark.args.args), "takes a LockedOrder"
@@ -175,6 +178,7 @@ STATE_WRITERS = {
     ("ordering/infrastructure/orders.py", "move_line"),
     ("ordering/infrastructure/orders.py", "cancel_order_lines"),
     ("ordering/infrastructure/orders.py", "restore_refunded_lines"),  # NV-01
+    ("ordering/infrastructure/orders.py", "mark_lines_refunded"),  # NV-01
 }
 # The one exemption: new rows are `pending`, which never earns the badge.
 STATE_WRITER_EXEMPT = {("ordering/infrastructure/orders.py", "insert_lines")}

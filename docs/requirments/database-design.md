@@ -1125,6 +1125,7 @@ As built (VS-030, migration `c01e53ab3e0f`): `uq_orders_id_user UNIQUE (id, user
 | `line_total_cents` | BIGINT | No | CHECK ≥ 0 |
 | `currency` | CHAR(3) | No | CHECK = `USD` |
 | `fulfillment_status` | `order_item_status` | No |  |
+| `status_before_refund` | `order_item_status` | Yes | the state a `refunded` line left, restored when a pending refund's void reopens it (ADR-042 d25, migration `e3b7d1a9c5f2`); `ck_order_items_status_before_refund` |
 | `lead_time_days_snapshot` | INTEGER | Yes | physical only |
 | `batch_size_snapshot` | INTEGER | Yes | physical only |
 | `cancelled_at` | TIMESTAMPTZ | Yes |  |
@@ -1172,6 +1173,8 @@ Cash integrity (INV-21):
 ```text
 payment_method = 'cash' → product_type = 'physical'
 cancel_reason IS NOT NULL → fulfillment_status = 'cancelled'
+status_before_refund IS NOT NULL → fulfillment_status = 'refunded'
+  AND (stl: awaiting_delivery | delivered; physical: delivered | picked_up | returned)
 ```
 
 Accepted payment methods (INV-25, ADR-048):

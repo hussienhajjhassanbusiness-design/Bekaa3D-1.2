@@ -629,7 +629,7 @@ async def refund_lines(
     caller does that with fresh refund facts. Caller holds `lock_order_for_change`."""
     lines = [_line(locked, line_id) for line_id in line_ids]
     store = SqlOrderStore(session)
-    await store.set_line_status(list(line_ids), OrderItemStatus.REFUNDED, at=at)
+    await store.mark_lines_refunded(list(line_ids), at=at)
     await store.add_history(
         [
             StatusChange(
@@ -655,19 +655,18 @@ async def reopen_refunded_lines(
     reason: str,
     at: datetime,
 ) -> dict[UUID, OrderItemStatus]:
-    """NV-01: `refunded` lines back to the state they were refunded from, with history; no
+    """NV-01: `refunded` lines back to their `status_before_refund`, with history; no
     recompute. Raises `ProductAlreadyOwnedError` if an STL was bought again (INV-18)."""
     lines = [_line(locked, line_id) for line_id in line_ids]
     if any(line.fulfillment_status is not OrderItemStatus.REFUNDED for line in lines):
         raise ValueError("only a refunded line is reopened")
     store = SqlOrderStore(session)
-    before = await store.statuses_before_refund(line_ids)
-    if set(before) != set(line_ids):
-        raise ValueError("a refunded line has no history of its refund")
-    states = {line_id: OrderItemStatus(before[line_id]) for line_id in line_ids}
-    if not await store.restore_refunded_lines(states, at=at):
+    states = await store.restore_refunded_lines(line_ids, at=at)
+    if states is None:
         products = {line.product_id for line in lines if line.product_type is ProductType.STL}
         raise ProductAlreadyOwnedError(tuple(sorted(products, key=str)))
+    if set(states) != set(line_ids):
+        raise ValueError("a refunded line has no stored state to reopen to")
     await store.add_history(
         [
             StatusChange(

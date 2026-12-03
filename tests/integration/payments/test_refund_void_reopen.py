@@ -268,7 +268,7 @@ async def test_a_refund_on_a_cancelled_line_is_still_never_voided(
     line = order.physical[0]
     with client_for(main_app) as client:
         await _admin(client, db_session)
-        refund = ok(create(client, order.order_id, [(line, 1000)]), 201)["id"]
+        refund = ok(create(client, order.order_id, [(line, 400)]), 201)["id"]
         await db_session.execute(
             text("UPDATE order_items SET fulfillment_status = 'cancelled' WHERE id = :i"),
             {"i": line},
@@ -348,3 +348,78 @@ async def test_the_reopen_uses_the_lines_latest_refund_not_its_first(
         "delivered",
         "refunded",
     ]
+
+
+async def _before(engine: AsyncEngine, line_id: uuid.UUID) -> str | None:
+    async with engine.connect() as conn:
+        found = await conn.scalar(
+            text("SELECT status_before_refund::text FROM order_items WHERE id = :i"),
+            {"i": line_id},
+        )
+    return None if found is None else str(found)
+
+
+async def test_the_line_keeps_the_state_it_was_refunded_from_until_it_reopens(
+    db_engine: AsyncEngine, db_session: AsyncSession
+) -> None:
+    order = await paid_online(db_session, stl=None, physical=("returned",))
+    line = order.physical[0]
+    with client_for(main_app) as client:
+        await _admin(client, db_session)
+        part = ok(create(client, order.order_id, [(line, 300)]), 201)["id"]
+        assert await _before(db_engine, line) is None  # a partial leaves the line open
+        rest = ok(create(client, order.order_id, [(line, 700)]), 201)["id"]
+        assert await _before(db_engine, line) == "returned"
+        ok(act(client, part, "void", VOID))
+    assert await line_state(db_engine, line) == "returned"
+    assert await _before(db_engine, line) is None
+    assert rest != part
+
+
+async def test_a_chargeback_that_closes_a_line_records_its_state_too(
+    db_engine: AsyncEngine, db_session: AsyncSession
+) -> None:
+    order = await paid_online(db_session, stl=None, physical=("picked_up",), fulfillment="pickup")
+    line = order.physical[0]
+    payment = await payment_of(db_engine, order.order_id)
+    with client_for(main_app) as client:
+        await _admin(client, db_session)
+        ok(create(client, order.order_id, [(line, 1000)]), 201)
+        ok(chargeback(client, order.order_id, payment, 600), 201)
+        (rest,) = [r for r in await refund_rows(db_engine, order.order_id) if r.status == "pending"]
+        assert await _before(db_engine, line) == "picked_up"
+        ok(act(client, rest.id, "void", VOID))
+    assert await line_state(db_engine, line) == "picked_up"
+
+
+async def test_the_reopen_never_trusts_history_timestamps(
+    db_engine: AsyncEngine, db_session: AsyncSession
+) -> None:
+    """The timing case: a transaction that began earlier writes the later history row, so
+    `created_at` (its start time) sorts it first. The stored state is used, not the rows."""
+    order = await paid_online(db_session, stl="awaiting_delivery", physical=())
+    assert order.stl is not None
+    with client_for(main_app) as client:
+        admin = await _admin(client, db_session)
+        first = ok(create(client, order.order_id, [(order.stl, 500)]), 201)["id"]
+        ok(act(client, first, "void", VOID))
+        await db_session.execute(
+            text(
+                "UPDATE order_items SET fulfillment_status = 'delivered', fulfilled_at = now(),"
+                " delivered_by = :a WHERE id = :i"
+            ),
+            {"a": admin, "i": order.stl},
+        )
+        await db_session.commit()
+        second = ok(create(client, order.order_id, [(order.stl, 500)]), 201)["id"]
+        await db_session.execute(
+            text(
+                "UPDATE order_status_history SET created_at = created_at - interval '1 day'"
+                " WHERE order_item_id = :i AND from_status = 'delivered'"
+                " AND to_status = 'refunded'"
+            ),
+            {"i": order.stl},
+        )
+        await db_session.commit()
+        ok(act(client, second, "void", VOID))
+    assert await line_state(db_engine, order.stl) == "delivered"  # never back in the queue

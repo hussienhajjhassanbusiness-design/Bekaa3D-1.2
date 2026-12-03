@@ -8,7 +8,7 @@
 - [ ] Merge `feat/homepage-hero-image` (includes `feat/promotions`) into `main`, without the stray `.gitignore` change
 - [ ] `docker compose config --quiet` passes
 - [ ] `docker compose up -d`: every service running; api, postgres, redis, clamav and worker `healthy`
-- [ ] `docker compose exec api alembic upgrade head`, then `alembic current` = `c8e2f4a6b1d3 (head)`
+- [ ] `docker compose exec api alembic upgrade head`, then `alembic current` = `e3b7d1a9c5f2 (head)` (after the NV-01 PR; `d4a8f2c61b09` before it)
 - [ ] `scripts/export_openapi.py` produces no diff against `docs/frontend-handoff/openapi.json`
 
 ## B. Backend quality gate (NV-03)
