@@ -92,7 +92,7 @@ export function AdminPaymentView({ detail }: { detail: AdminPaymentDetailDTO }) 
             <Row label="Order">
               <Link
                 href={`/admin/orders/${order.id}`}
-                className="font-semibold text-primary underline underline-offset-2 hover:text-primary-container"
+                className="inline-block py-2.5 font-semibold text-primary underline underline-offset-2 hover:text-primary-container tablet:py-0"
               >
                 {order.order_number}
               </Link>
@@ -107,7 +107,7 @@ export function AdminPaymentView({ detail }: { detail: AdminPaymentDetailDTO }) 
             {order.hold_expires_at && <Row label="Hold ends">{formatOrderDateTime(order.hold_expires_at)}</Row>}
             {manual && contactPhone && (
               <Row label="Contact phone">
-                <a href={`tel:${contactPhone}`} className="font-semibold text-primary underline underline-offset-2">
+                <a href={`tel:${contactPhone}`} className="inline-block py-2.5 font-semibold text-primary underline underline-offset-2 tablet:py-0">
                   {contactPhone}
                 </a>
               </Row>

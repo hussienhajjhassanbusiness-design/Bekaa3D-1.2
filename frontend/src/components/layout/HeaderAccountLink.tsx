@@ -25,7 +25,7 @@ function loginHref(pathname: string): string {
 }
 
 const BAR_CLASS =
-  "inline-flex h-10 min-w-10 items-center justify-center gap-2 rounded-control text-on-surface-variant transition-colors duration-200 hover:bg-surface-container hover:text-primary tablet:border tablet:border-outline/30 tablet:px-4";
+  "inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-control text-on-surface-variant transition-colors duration-200 hover:bg-surface-container hover:text-primary tablet:border tablet:border-outline/30 tablet:px-4";
 const BAR_ACTIVE_CLASS = "text-primary tablet:border-primary";
 const MENU_CLASS =
   "flex min-h-13 w-full items-center justify-center gap-2 rounded-control bg-primary px-6 font-label text-label-caps uppercase text-on-primary shadow-lg shadow-primary/20 transition-colors duration-200 hover:bg-primary-container";
@@ -44,7 +44,7 @@ export function HeaderAccountLink({ variant, onNavigate }: HeaderAccountLinkProp
   const { user, isLoading } = useAuth();
 
   if (isLoading) {
-    return variant === "bar" ? <span aria-hidden="true" className="inline-block h-10 w-10 tablet:w-24" /> : null;
+    return variant === "bar" ? <span aria-hidden="true" className="inline-block h-11 w-11 tablet:w-24" /> : null;
   }
 
   const signedIn = user !== null;

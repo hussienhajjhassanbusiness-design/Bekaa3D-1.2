@@ -179,7 +179,7 @@ function CartSummary({ cart, canCheckout }: { cart: CartModel; canCheckout: bool
         )}
         <Link
           href="/shop"
-          className="self-center rounded-badge px-2 py-2.5 text-xs font-semibold text-primary underline-offset-4 hover:underline"
+          className="inline-flex min-h-11 items-center self-center rounded-badge px-2 text-xs font-semibold text-primary underline-offset-4 hover:underline"
         >
           Continue shopping
         </Link>

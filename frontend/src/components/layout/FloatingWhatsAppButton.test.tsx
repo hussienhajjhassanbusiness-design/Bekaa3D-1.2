@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { afterEach, describe, it, expect, vi } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
 import { FloatingWhatsAppButton } from "./FloatingWhatsAppButton";
 import { buildWhatsAppHref } from "@/lib/catalog/whatsapp";
 
@@ -105,5 +105,42 @@ describe("FloatingWhatsAppButton", () => {
   it("Batch 3: its hover scale is switched off under reduced motion", () => {
     render(<FloatingWhatsAppButton whatsappNumber="96170123456" />);
     expect(screen.getByRole("link")).toHaveClass("motion-reduce:hover:scale-100");
+  });
+});
+
+describe("FloatingWhatsAppButton never covers a control", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    Reflect.deleteProperty(document, "elementsFromPoint");
+  });
+
+  function stubHitTest(nodes: () => Element[]) {
+    Object.defineProperty(document, "elementsFromPoint", { configurable: true, value: () => nodes() });
+    vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {
+      cb(0);
+      return 1;
+    });
+  }
+
+  it("fades out and lets taps through while a button lies under it", async () => {
+    const underneath = document.createElement("button");
+    document.body.appendChild(underneath);
+    stubHitTest(() => [underneath]);
+    render(<FloatingWhatsAppButton whatsappNumber="96170000000" />);
+    const link = screen.getByRole("link", { name: "Chat with us on WhatsApp" });
+    await waitFor(() => expect(link).toHaveClass("opacity-0", "pointer-events-none"));
+    expect(link).toHaveClass("focus-visible:opacity-100");
+    underneath.remove();
+  });
+
+  it("stays visible over plain content", async () => {
+    const text = document.createElement("p");
+    document.body.appendChild(text);
+    stubHitTest(() => [text]);
+    render(<FloatingWhatsAppButton whatsappNumber="96170000000" />);
+    const link = screen.getByRole("link", { name: "Chat with us on WhatsApp" });
+    await waitFor(() => expect(link).toHaveClass("opacity-100"));
+    expect(link).not.toHaveClass("pointer-events-none");
+    text.remove();
   });
 });

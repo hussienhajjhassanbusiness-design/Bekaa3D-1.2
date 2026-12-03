@@ -93,7 +93,7 @@ export function Header() {
         className="pointer-events-none absolute inset-0 border-b border-outline-variant/30 bg-surface/80 shadow-sm backdrop-blur-xl"
       />
       <div className="relative mx-auto flex h-16 max-w-content items-center gap-4 px-margin-mobile tablet:px-8 desktop:px-margin-desktop">
-        <Link href="/" className="shrink-0 rounded-control">
+        <Link href="/" className="inline-flex min-h-11 shrink-0 items-center rounded-control">
           <BrandMark />
         </Link>
 
@@ -130,7 +130,7 @@ export function Header() {
             aria-controls="mobile-nav"
             aria-haspopup="dialog"
             aria-label="Open menu"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full text-on-surface-variant transition-colors duration-200 hover:bg-surface-container hover:text-primary desktop:hidden"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full text-on-surface-variant transition-colors duration-200 hover:bg-surface-container hover:text-primary desktop:hidden"
           >
             <Icon name="menu" />
           </button>
@@ -159,7 +159,7 @@ export function Header() {
                   type="button"
                   onClick={closeMenu}
                   aria-label="Close menu"
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-full text-on-surface-variant transition-colors duration-200 hover:bg-surface-container hover:text-primary"
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-full text-on-surface-variant transition-colors duration-200 hover:bg-surface-container hover:text-primary"
                 >
                   <Icon name="close" />
                 </button>

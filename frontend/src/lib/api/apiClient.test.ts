@@ -60,6 +60,19 @@ describe("apiClient.get", () => {
     });
   });
 
+  describe("A2. Browser cache mode", () => {
+    it("passes a requested cache mode to fetch, and sends none by default", async () => {
+      const fetchStub = vi.fn().mockResolvedValue(jsonResponse(200, { ready: true }));
+      vi.stubGlobal("fetch", fetchStub);
+
+      await apiClient.get("/api/v1/settings/public", { cache: "reload" });
+      await apiClient.get("/api/v1/settings/public");
+
+      expect(fetchStub.mock.calls[0]?.[1]).toMatchObject({ cache: "reload" });
+      expect(fetchStub.mock.calls[1]?.[1]).not.toHaveProperty("cache");
+    });
+  });
+
   describe("B. Successful empty body", () => {
     it("resolves to undefined on a 2xx response with an empty body, without throwing an ApiError", async () => {
       vi.stubGlobal("fetch", vi.fn().mockResolvedValue(textResponse(200, "")));

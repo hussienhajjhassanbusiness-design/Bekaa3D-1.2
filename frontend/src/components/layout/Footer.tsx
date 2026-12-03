@@ -64,12 +64,12 @@ export function Footer() {
               {COLUMNS.map((column) => (
                 <div key={column.heading}>
                   <h2 className="mb-6 font-label text-label-caps uppercase text-on-surface">{column.heading}</h2>
-                  <ul className="flex flex-col gap-4">
+                  <ul className="flex flex-col gap-1 tablet:gap-4">
                     {column.links.map((link) => (
                       <li key={link.href}>
                         <Link
                           href={link.href}
-                          className="rounded-badge font-body text-body-md text-on-surface-variant transition-colors duration-200 hover:text-primary"
+                          className="inline-flex min-h-11 min-w-11 items-center rounded-badge font-body text-body-md text-on-surface-variant transition-colors duration-200 hover:text-primary tablet:min-h-0 tablet:min-w-0"
                         >
                           {link.label}
                         </Link>

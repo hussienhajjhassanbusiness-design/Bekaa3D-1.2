@@ -240,7 +240,7 @@ export function CustomRequestView({ requestId }: { requestId: string }) {
             {SIMPLE_EMAIL.test(lead.email) ? (
               <a
                 href={`mailto:${lead.email}`}
-                className="font-semibold text-primary underline underline-offset-2 hover:text-primary-container"
+                className="inline-block py-2.5 font-semibold text-primary underline underline-offset-2 hover:text-primary-container tablet:py-0"
               >
                 {lead.email}
               </a>

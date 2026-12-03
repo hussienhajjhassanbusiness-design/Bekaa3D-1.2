@@ -12,7 +12,7 @@ import binascii
 import re
 from typing import Any
 
-from fastapi import APIRouter, Depends, Query, Request, status
+from fastapi import APIRouter, Depends, Query, Request, Response, status
 from fastapi.exceptions import RequestValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -46,13 +46,11 @@ from app.platform.infrastructure.repositories import AuditLogRepository, Setting
 admin_router = APIRouter(prefix="/settings", tags=["admin"], route_class=AdminBoundaryRoute)
 public_router = APIRouter(prefix="/settings", tags=["settings"])
 
-# The public endpoint is hit by every page load - the floating WhatsApp button
-# is on every page - so it needs a far more generous allowance than the auth
-# routes, which are 5-60/hour. 600/hour per IP is ten page loads a minute
-# sustained, which no human browsing produces and a scraper does. A V1
-# design-time figure, like the other limits in this codebase.
-PUBLIC_RATE_LIMIT = 600
+# Browsers cache the response for PUBLIC_CACHE_SECONDS, so one visitor sends at most
+# ~60/hour; 3600/hour per IP still serves many shoppers behind one carrier NAT (CGNAT).
+PUBLIC_RATE_LIMIT = 3600
 PUBLIC_RATE_WINDOW_SECONDS = 3600
+PUBLIC_CACHE_SECONDS = 60
 
 _PUBLIC_LIMIT = rate_limiter(
     key_prefix="settings:public",
@@ -265,6 +263,7 @@ async def update_setting(
     responses={429: {"description": "Rate limit exceeded."}},
 )
 async def read_public_settings(
+    response: Response,
     session: AsyncSession = Depends(get_session),
 ) -> PublicSettingsRead:
     """The six allowlisted settings, read by key.
@@ -289,4 +288,6 @@ async def read_public_settings(
         if setting.type is not definition.type:
             raise SettingTypeMismatchError(key, setting.type, definition.type)
         values[key] = validate_value(key, setting.value)
+    # Identical for every caller, so shared caches may keep it too.
+    response.headers["Cache-Control"] = f"public, max-age={PUBLIC_CACHE_SECONDS}"
     return PublicSettingsRead(**values)

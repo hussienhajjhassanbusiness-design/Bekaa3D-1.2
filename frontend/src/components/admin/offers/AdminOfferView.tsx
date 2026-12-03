@@ -175,7 +175,7 @@ export function AdminOfferView({ offerId }: { offerId: string }) {
             {" · "}
             <Link
               href={`/admin/customers/${encodeURIComponent(offer.customer.id)}`}
-              className="font-semibold text-primary underline underline-offset-2 hover:text-primary-container"
+              className="inline-block py-2.5 font-semibold text-primary underline underline-offset-2 hover:text-primary-container tablet:py-0"
             >
               View customer
             </Link>
@@ -183,7 +183,7 @@ export function AdminOfferView({ offerId }: { offerId: string }) {
           <Field label="Product">
             <Link
               href={`/admin/products/${encodeURIComponent(offer.product.id)}`}
-              className="font-semibold text-primary underline underline-offset-2 hover:text-primary-container"
+              className="inline-block py-2.5 font-semibold text-primary underline underline-offset-2 hover:text-primary-container tablet:py-0"
             >
               {offerProductName(offer.product.name)}
             </Link>

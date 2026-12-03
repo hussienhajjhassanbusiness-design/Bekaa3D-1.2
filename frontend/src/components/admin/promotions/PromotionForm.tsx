@@ -169,16 +169,21 @@ export function PromotionForm({ value, onChange, errors, isSubmitting, submitLab
               aria-labelledby={activeLabelId}
               aria-describedby={activeHintId}
               onClick={() => set("active", !value.active)}
-              className={`inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none ${
-                value.active ? "bg-primary" : "bg-outline"
-              }`}
+              // 44x44 tap area around the 44x24 track.
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               <span
                 aria-hidden="true"
-                className={`h-5 w-5 rounded-full bg-surface-container-lowest shadow-sm transition-transform duration-200 motion-reduce:transition-none ${
-                  value.active ? "translate-x-5" : "translate-x-0.5"
+                className={`inline-flex h-6 w-11 items-center rounded-full transition-colors duration-200 motion-reduce:transition-none ${
+                  value.active ? "bg-primary" : "bg-outline"
                 }`}
-              />
+              >
+                <span
+                  className={`h-5 w-5 rounded-full bg-surface-container-lowest shadow-sm transition-transform duration-200 motion-reduce:transition-none ${
+                    value.active ? "translate-x-5" : "translate-x-0.5"
+                  }`}
+                />
+              </span>
             </button>
           </div>
         </AdminSection>

@@ -156,3 +156,20 @@ def test_free_shipping_threshold_is_gone_and_the_cash_keys_are_served() -> None:
     assert "free_shipping_threshold" not in body
     assert body["cash_payment_enabled"] is True
     assert body["cash_max_order_total"] == {"amount_cents": 10_000, "currency": "USD"}
+
+
+@pytest.mark.integration
+@pytest.mark.usefixtures("configured_app")
+def test_the_response_is_cacheable_for_a_minute() -> None:
+    """Every page reads these settings; a minute of browser and proxy caching keeps
+    full page loads from each costing a request, at most a minute behind an edit."""
+    from app.main import app
+    from app.platform.api.settings import PUBLIC_CACHE_SECONDS
+
+    with TestClient(app) as client:
+        response = client.get(PUBLIC_PATH)
+
+    assert response.status_code == 200
+    assert PUBLIC_CACHE_SECONDS == 60
+    assert response.headers["Cache-Control"] == "public, max-age=60"
+    assert "set-cookie" not in response.headers

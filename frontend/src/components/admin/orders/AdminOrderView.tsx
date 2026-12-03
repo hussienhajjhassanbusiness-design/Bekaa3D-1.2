@@ -142,7 +142,7 @@ export function AdminOrderView({ order }: { order: AdminOrderDetailDTO }) {
                       <span>
                         <Link
                           href={`/admin/payments/${p.id}`}
-                          className="font-semibold text-primary underline underline-offset-2 hover:text-primary-container"
+                          className="inline-block py-2.5 font-semibold text-primary underline underline-offset-2 hover:text-primary-container tablet:py-0"
                         >
                           Payment
                         </Link>{" "}
@@ -170,7 +170,7 @@ export function AdminOrderView({ order }: { order: AdminOrderDetailDTO }) {
                       <span>
                         <Link
                           href={`/admin/refunds/${r.id}`}
-                          className="font-semibold text-primary underline underline-offset-2 hover:text-primary-container"
+                          className="inline-block py-2.5 font-semibold text-primary underline underline-offset-2 hover:text-primary-container tablet:py-0"
                         >
                           {describeAdminRefundKind(r.kind)}
                         </Link>{" "}

@@ -1850,7 +1850,7 @@ Set-Cookie: csrf_token=<redacted>; Max-Age=2592000; Path=/; SameSite=lax
 **Notes:**
 - **Yes, the shape is universal today.** Every limit in the API goes through one function, so `Retry-After` is whole seconds everywhere, never an HTTP date. `ApiError.retryAfterSeconds` needs no per-route case.
 - The login lockout (10th failed attempt for one email and IP) is also `429 RATE_LIMITED` with `Retry-After: 900`.
-- Current limits per IP: register 5/hour, resend 5/hour, verify-email 20/hour, login 20/hour, refresh 60/hour, reset request 5/hour, reset confirm 20/hour, public reads 600/hour per route (the public review list included), suggestions 3,000/hour. Review writes: 10/hour per user. Admin: 300/minute per administrator.
+- Current limits per IP: register 5/hour, resend 5/hour, verify-email 20/hour, login 20/hour, refresh 60/hour, reset request 5/hour, reset confirm 20/hour, public reads 600/hour per route (the public review list included), suggestions 3,000/hour, public settings 3,600/hour (cached by the browser for 60 s via `Cache-Control: public, max-age=60`, so many shoppers behind one carrier NAT fit). Review writes: 10/hour per user. Admin: 300/minute per administrator.
 - Contact form: 60 attempts/hour, then 5/hour per IP and per email. Bring Your Idea: 20 attempts/hour, then 5/hour per IP and per email ([P2-2](#domain--item-p2-2--bring-your-idea-submission)). Both use the same limiter and headers.
 - Offers use the same limiter, per user: submission 20/hour, and counter, accept and withdraw share 60/hour.
 - Until VS-020, a server-rendering frontend sends every visitor's request from one IP and all visitors share one budget. VS-020 adds a trusted forwarded-IP header.

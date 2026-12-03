@@ -37,8 +37,7 @@ import {
 import type { CheckoutRequestDTO, FulfillmentMethod, PaymentMethod } from "@/lib/checkout/checkoutTypes";
 import { followPaymentRedirect } from "@/lib/checkout/paymentRedirect";
 import { usePlaceOrder } from "@/lib/checkout/usePlaceOrder";
-import { publicSettingsKeys } from "@/lib/settings/publicSettingsKeys";
-import { usePublicSettings } from "@/lib/settings/usePublicSettings";
+import { refreshPublicSettings, usePublicSettings } from "@/lib/settings/usePublicSettings";
 import { CheckoutConfirmation } from "./CheckoutConfirmation";
 import { CheckoutDisabledBanner } from "./CheckoutDisabledBanner";
 import { CheckoutItems } from "./CheckoutItems";
@@ -138,7 +137,7 @@ export function CheckoutView() {
 
   function applyEffects(outcome: CheckoutErrorOutcome) {
     if (outcome.refetchCart) void queryClient.invalidateQueries({ queryKey: cartKeys.root });
-    if (outcome.refetchSettings) void queryClient.invalidateQueries({ queryKey: publicSettingsKeys.root });
+    if (outcome.refetchSettings) void refreshPublicSettings(queryClient).catch(() => undefined);
     if (outcome.refetchAddresses) void queryClient.invalidateQueries({ queryKey: addressKeys.root });
     if (outcome.refetchAuth) void queryClient.invalidateQueries({ queryKey: AUTH_SESSION_QUERY_KEY });
   }

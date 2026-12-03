@@ -135,11 +135,11 @@
   --text-label-caps--line-height: 1;
   --text-label-caps--letter-spacing: 0.05em;
   --text-label-caps--font-weight: 600;
-  --text-label-sm: 11px; /* chips, status badges */
+  --text-label-sm: 12px; /* chips, status badges (12px floor: nothing smaller is readable on a phone) */
   --text-label-sm--line-height: 1;
   --text-label-sm--letter-spacing: 0.05em;
   --text-label-sm--font-weight: 600;
-  --text-label-micro: 10px; /* micro labels — never in outline colour */
+  --text-label-micro: 12px; /* micro labels — never in outline colour; same 12px floor */
   --text-label-micro--line-height: 1;
   --text-label-micro--letter-spacing: 0.05em;
   --text-label-micro--font-weight: 600;
@@ -314,4 +314,62 @@
 input:is([type="date"], [type="time"], [type="datetime-local"], [type="month"], [type="week"]):focus {
   outline: none;
   box-shadow: var(--shadow-focus-ring);
+}
+
+/*
+ * Admin tables on phones (.admin-cards, AdminTable and the analytics table):
+ * each row becomes a card listing every column as "header: value", taken
+ * from the cell's data-label, so no column is dropped. Unlayered on purpose,
+ * so it overrides the cells' padding utilities below the tablet breakpoint.
+ * Explicit table roles in the markup keep the semantics under display: block.
+ */
+@media (width < 768px) {
+  .admin-cards,
+  .admin-cards tbody,
+  .admin-cards tr,
+  .admin-cards td {
+    display: block;
+  }
+  .admin-cards thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .admin-cards tr {
+    padding: 0.75rem 1rem;
+  }
+  .admin-cards td {
+    display: grid;
+    grid-template-columns: minmax(6rem, 38%) minmax(0, 1fr);
+    gap: 0.75rem;
+    align-items: baseline;
+    padding: 0.25rem 0;
+    text-align: left;
+  }
+  .admin-cards td::before {
+    content: attr(data-label);
+    font-family: var(--font-label);
+    font-size: var(--text-label-sm);
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--color-on-surface-variant);
+  }
+  .admin-cards td[data-label=""] {
+    display: block;
+    padding-top: 0.5rem;
+  }
+  .admin-cards td[data-label=""]::before {
+    content: none;
+  }
+  .admin-cards td a,
+  .admin-cards td button {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    min-width: 2.75rem;
+  }
 }

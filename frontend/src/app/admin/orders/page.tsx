@@ -1,9 +1,11 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useId, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { TextField } from "@/components/forms/TextField";
+import { Button } from "@/components/forms/Button";
+import { Icon } from "@/components/ui/Icon";
 import { dayEndExclusive, dayStart } from "@/lib/admin/dateRange";
 import { isOrderId } from "@/lib/orders/orderModel";
 import { AdminTable, type AdminTableColumn } from "@/components/admin/AdminTable";
@@ -86,6 +88,9 @@ function AdminOrdersPageContent() {
   const [to, setTo] = useState("");
   const [filters, setFilters] = useState<Filters>({});
   const [orderNumber, setOrderNumber] = useState("");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const filtersId = useId();
+  const activeFilters = Object.keys(filters).length + (from ? 1 : 0) + (to ? 1 : 0);
   // Exact match only (see orderNumberQuery.ts); blank = no filter.
   const number = useDebouncedValue(normalizeOrderNumberQuery(orderNumber) ?? "", 300);
   const pagination = useCursorPagination(JSON.stringify({ ...filters, number, customerId, from, to }));
@@ -121,7 +126,34 @@ function AdminOrdersPageContent() {
           </Link>
         </p>
       )}
-      <div className="mt-6 grid gap-4 rounded-card border border-outline-variant/40 bg-surface-container-lowest p-4 shadow-sm tablet:p-6 tablet:grid-cols-2 desktop:grid-cols-6">
+      {/* Phones: six filters would push the list a screen down, so they fold behind one button. */}
+      <div className="mt-6 tablet:hidden">
+        <Button
+          id={`${filtersId}-toggle`}
+          type="button"
+          variant="outline"
+          className="min-h-11 w-full"
+          aria-expanded={filtersOpen}
+          aria-controls={filtersId}
+          onClick={() => setFiltersOpen((open) => !open)}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") setFiltersOpen(false);
+          }}
+        >
+          <Icon name="filter-list" className="h-4 w-4" />
+          {activeFilters > 0 ? `Filters (${activeFilters})` : "Filters"}
+        </Button>
+      </div>
+      <div
+        id={filtersId}
+        onKeyDown={(event) => {
+          if (event.key === "Escape" && filtersOpen) {
+            setFiltersOpen(false);
+            document.getElementById(`${filtersId}-toggle`)?.focus();
+          }
+        }}
+        className={`${filtersOpen ? "grid" : "hidden"} mt-4 gap-4 rounded-card border border-outline-variant/40 bg-surface-container-lowest p-4 shadow-sm tablet:mt-6 tablet:grid tablet:p-6 tablet:grid-cols-2 desktop:grid-cols-6`}
+      >
         <TextField label="Placed from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
         <TextField label="Placed to" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
         <SelectField
