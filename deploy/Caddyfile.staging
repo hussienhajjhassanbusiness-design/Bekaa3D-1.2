@@ -1,0 +1,51 @@
+# Staging reverse proxy behind a Cloudflare Quick Tunnel
+# (docs/plans/DEPLOY-staging-tunnel-plan.md §3). Plain HTTP: TLS ends at Cloudflare.
+{
+	auto_https off
+	admin off
+	servers {
+		# Who may supply CF-Connecting-IP: only the peer Caddy actually sees, the Docker
+		# Desktop port-forwarder (a private address) carrying cloudflared's traffic.
+		# Port 8080 is published on 127.0.0.1 only, so nothing off the laptop reaches it
+		# except through the tunnel, and Cloudflare's edge overwrites CF-Connecting-IP.
+		trusted_proxies static private_ranges
+		client_ip_headers CF-Connecting-IP
+	}
+}
+
+(to_api) {
+	reverse_proxy api:8000 {
+		# Replaces any X-Forwarded-For the visitor sent: the api sees exactly one IP.
+		header_up X-Forwarded-For {client_ip}
+		# The browser's scheme; keeps any absolute redirect from the api on HTTPS.
+		header_up X-Forwarded-Proto https
+	}
+}
+
+:80 {
+	encode zstd gzip
+
+	# The backend serves health under /health, the frontend calls /api/health.
+	handle /api/health/* {
+		uri strip_prefix /api
+		import to_api
+	}
+
+	handle /api/* {
+		request_body {
+			# Bring Your Idea: 5 attachments x 10 MB plus multipart overhead.
+			max_size 60MB
+		}
+		import to_api
+	}
+
+	handle_path /media/* {
+		root * /srv/media
+		file_server
+		header Cache-Control "public, max-age=3600"
+	}
+
+	handle {
+		reverse_proxy frontend:3000
+	}
+}

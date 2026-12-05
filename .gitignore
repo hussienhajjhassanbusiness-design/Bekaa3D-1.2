@@ -26,6 +26,8 @@ coverage.xml
 .env
 .env.*
 !.env.example
+# The staging stack's template of variable names (docs/plans/DEPLOY-staging-tunnel-plan.md).
+!.env.staging.example
 # The frontend's template of variable names (no values); its real files stay ignored.
 !frontend/.env.local.example
 
@@ -39,6 +41,8 @@ storage/media_public/*
 !storage/stl_private/.gitkeep
 !storage/uploads_private/.gitkeep
 !storage/media_public/.gitkeep
+# Staging database dumps and uploads archives (deploy/backup-staging.ps1)
+backups/
 
 # ---- Docker ----
 *.pid

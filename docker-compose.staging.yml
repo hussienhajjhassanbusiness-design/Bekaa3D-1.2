@@ -1,0 +1,147 @@
+# Staging stack for a laptop behind a Cloudflare Quick Tunnel
+# (docs/plans/DEPLOY-staging-tunnel-plan.md). Separate project from the dev stack:
+#
+#   docker compose -p bekaa3d-staging --env-file .env.staging -f docker-compose.staging.yml <cmd>
+#
+# Caddy is the only service with a published port, and only on loopback; the tunnel
+# (`cloudflared tunnel --url http://localhost:8080`) is the way in from outside.
+name: bekaa3d-staging
+
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:80"
+    volumes:
+      - ./deploy/Caddyfile.staging:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      # Only media_public, read-only: Caddy never sees uploads_private or stl_private.
+      - type: volume
+        source: appdata
+        target: /srv/media
+        read_only: true
+        volume:
+          subpath: media_public
+    depends_on:
+      api:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      # NEXT_PUBLIC_* are inlined by `next build`. API_PROXY_TARGET stays unset on purpose:
+      # Caddy routes /api straight to the api (BYI uploads exceed Next's 10 MB proxy limit).
+      args:
+        NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY}
+        NEXT_PUBLIC_ALLOW_MOCK_PAYMENTS: "true"
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  api:
+    build: .
+    image: bekaa3d-staging-backend
+    restart: unless-stopped
+    env_file: .env.staging
+    environment:
+      BASE_URL: ${PUBLIC_URL}
+      FRONTEND_BASE_URL: ${PUBLIC_URL}
+      # Trust X-Forwarded-For/Proto from any peer: only Caddy can reach the api (no ports),
+      # and Caddy sets X-Forwarded-For to the visitor's CF-Connecting-IP.
+      FORWARDED_ALLOW_IPS: "*"
+    volumes:
+      - appdata:/data
+    # Command and healthcheck (/health/live) come from the Dockerfile.
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      clamav:
+        condition: service_healthy
+
+  worker:
+    build: .
+    image: bekaa3d-staging-backend
+    restart: unless-stopped
+    env_file: .env.staging
+    environment:
+      BASE_URL: ${PUBLIC_URL}
+      FRONTEND_BASE_URL: ${PUBLIC_URL}
+      PYTHONPATH: /app/src
+    command: ["python", "-m", "app.worker"]
+    volumes:
+      - appdata:/data
+    healthcheck:
+      # The image's HEALTHCHECK probes the api on :8000; the worker's is arq's heartbeat.
+      test: ["CMD", "python", "-m", "app.worker_health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      clamav:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    env_file: .env.staging
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # deploy/backup-staging.ps1 writes dumps here from inside the container.
+      - ./backups:/backups
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  clamav:
+    # The debian variant is multi-arch (amd64 + arm64); clamav/clamav is amd64-only.
+    image: clamav/clamav-debian:stable
+    restart: unless-stopped
+    volumes:
+      - clamav_db:/var/lib/clamav
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/clamdcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 180s # first boot downloads virus definitions
+
+volumes:
+  appdata:
+  pgdata:
+  redisdata:
+  clamav_db:
+  caddy_data:

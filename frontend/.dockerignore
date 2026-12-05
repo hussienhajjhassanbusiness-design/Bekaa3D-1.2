@@ -1,0 +1,11 @@
+node_modules
+.next
+.next-e2e
+playwright-report
+test-results
+coverage
+.env*
+.claude
+CLAUDE.md
+Dockerfile
+.dockerignore
