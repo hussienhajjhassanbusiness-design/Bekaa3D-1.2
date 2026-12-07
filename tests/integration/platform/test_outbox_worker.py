@@ -62,7 +62,14 @@ async def test_dispatch_outbox_retries_on_provider_failure(
     session_factory = async_sessionmaker(db_engine, expire_on_commit=False)
 
     class FailingProvider(EmailProviderPort):
-        async def send(self, *, to: str, template: str, payload: dict[str, Any]) -> None:
+        async def send(
+            self,
+            *,
+            to: str,
+            template: str,
+            payload: dict[str, Any],
+            idempotency_key: str | None = None,
+        ) -> None:
             raise RuntimeError("provider unavailable")
 
     monkeypatch.setattr(outbox_job, "get_email_provider", lambda settings: FailingProvider())
@@ -95,7 +102,14 @@ async def test_dispatch_outbox_marks_message_failed_after_max_attempts(
     session_factory = async_sessionmaker(db_engine, expire_on_commit=False)
 
     class FailingProvider(EmailProviderPort):
-        async def send(self, *, to: str, template: str, payload: dict[str, Any]) -> None:
+        async def send(
+            self,
+            *,
+            to: str,
+            template: str,
+            payload: dict[str, Any],
+            idempotency_key: str | None = None,
+        ) -> None:
             raise RuntimeError("provider unavailable")
 
     monkeypatch.setattr(outbox_job, "get_email_provider", lambda settings: FailingProvider())

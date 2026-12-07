@@ -229,6 +229,31 @@ single-use token travels in the URL **fragment**:
   `?token=`, so following it from an inbox answered `405` and put the token in
   the query string (BUG-09).
 
+## Email rendering and delivery (VS-021)
+
+An outbox row is a template name plus a JSON payload; `app.integrations.email.rendering`
+turns it into a subject, a plain-text body and a simple HTML body, and the configured
+provider (`EMAIL_PROVIDER`: `console` or `resend`) delivers it as
+`EMAIL_FROM_NAME <EMAIL_FROM>` with `EMAIL_REPLY_TO` as reply-to.
+
+- Written so far (subject, text and HTML): `verification_email`, `password_reset_email`,
+  `order_payment_confirmed`, `order_checkout_expired`, `order_cash_placed`,
+  `order_awaiting_payment`, `order_refund_issued`, `order_refund_cancelled`,
+  `admin_payment_alert`.
+- Every other template (`order_stl_delivered`, `order_cancelled`, `offer_*`) gets a generic
+  "There is an update on your account" email with a link to the right account page, and a
+  `email_template_fallback` warning in the worker log. Writing their own wording is the
+  follow-up; `tests/unit/integrations/test_email_rendering.py` lists every template in the
+  code and fails when a new one has no payload there.
+- Links in order and offer emails are built from `FRONTEND_BASE_URL` (`/account/orders/{id}`,
+  `/account/offers/{id}`, `/account/stl-files`, `/admin/payments`); an id that is not a UUID
+  never reaches a URL. Only the two token emails carry a token, and their link is rebuilt
+  from the token, not copied from the payload.
+- A provider failure keeps the row `pending` and retries with backoff (up to 5 attempts);
+  a rejection that cannot succeed (`PermanentEmailError`: a recipient or payload the provider
+  refuses) fails the row at once. Either way the payload is redacted when the row is final,
+  and no error text or log line carries a token, a link or the API key.
+
 ## Retention
 
 **Intentionally undecided.** `database-design.md` records the retention policy

@@ -7,6 +7,7 @@ from pydantic import BaseModel
 from sqlalchemy import text
 
 from app.core.config import get_settings
+from app.integrations.email.config_check import email_config_problem
 
 logger = structlog.get_logger()
 
@@ -25,6 +26,10 @@ class ReadinessRead(BaseModel):
     status: Literal["ok"] = "ok"
     version: str
     commit: str
+    # `misconfigured`: the site is up but its email cannot work, so verification and reset
+    # mail is not leaving (VS-021). Deliberately not a 503: one email typo must not take the
+    # storefront down. `console`: mail is only logged (allowed outside production).
+    email: Literal["ok", "console", "misconfigured"]
 
 
 @router.get("/health/live", response_model=LivenessRead)
@@ -37,7 +42,8 @@ async def liveness() -> LivenessRead:
 @router.get("/health/ready", response_model=ReadinessRead)
 async def readiness(request: Request) -> ReadinessRead:
     """Checks dependencies this instance actually needs to serve requests.
-    Never includes secrets - only version/commit for deploy verification."""
+    Never includes secrets - only version/commit for deploy verification, and a
+    one-word email status (never the reason: that goes to the startup log)."""
     settings = get_settings()
 
     async def probe_database() -> None:
@@ -60,4 +66,10 @@ async def readiness(request: Request) -> ReadinessRead:
             status.HTTP_503_SERVICE_UNAVAILABLE, detail="Redis is unavailable."
         ) from exc
 
-    return ReadinessRead(version=settings.app_version, commit=settings.git_commit_sha)
+    if email_config_problem(settings) is not None:
+        email = "misconfigured"
+    elif settings.email_provider == "console":
+        email = "console"
+    else:
+        email = "ok"
+    return ReadinessRead(version=settings.app_version, commit=settings.git_commit_sha, email=email)

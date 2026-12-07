@@ -2,6 +2,7 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
 import redis.asyncio as redis
+import structlog
 from fastapi import FastAPI
 
 from app.api.enumeration import EnumerationFloorMiddleware
@@ -19,7 +20,10 @@ from app.core.ip_hash_keyring import refresh_ip_hash_key
 from app.core.logging import configure_logging
 from app.core.security import check_phone_hash_salt
 from app.integrations.captcha.factory import captcha_verifier
+from app.integrations.email.config_check import email_config_problem
 from app.payments.public import configured_payment_providers
+
+logger = structlog.get_logger()
 
 
 @asynccontextmanager
@@ -30,6 +34,12 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     captcha_verifier(settings)
     # VS-028: a weak PHONE_HASH_SALT outside dev/test refuses to boot (plan Q5).
     check_phone_hash_salt(settings)
+    # VS-021: unlike the checks around it, a bad email setup does NOT stop the API - the
+    # storefront keeps serving, the problem is logged loudly here and shown on
+    # /health/ready (`email: misconfigured`). The worker, which is what actually sends,
+    # does refuse to start (worker.on_startup).
+    if (email_problem := email_config_problem(settings)) is not None:
+        await logger.aerror("email_misconfigured", problem=email_problem)
     # VS-023: production + mock, or an unknown provider, refuses to boot (plan 3.9).
     app.state.payment_providers = configured_payment_providers(settings)
     app.state.db_engine = make_engine(settings.database_url)

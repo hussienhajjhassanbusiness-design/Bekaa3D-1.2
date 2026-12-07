@@ -51,7 +51,14 @@ class RecordingProvider:
         self.fail_for = fail_for or set()
         self.error = error
 
-    async def send(self, *, to: str, template: str, payload: dict[str, Any]) -> None:
+    async def send(
+        self,
+        *,
+        to: str,
+        template: str,
+        payload: dict[str, Any],
+        idempotency_key: str | None = None,
+    ) -> None:
         await asyncio.sleep(0.002)
         if to in self.fail_for:
             raise RuntimeError(self.error.format(**payload) if "{" in self.error else self.error)

@@ -44,6 +44,10 @@ if [[ $ready != *"\"$tag\""* ]]; then
 	exit 1
 fi
 echo "update: $tag is live"
+if [[ $ready == *'"email":"misconfigured"'* ]]; then
+	echo "update: WARNING the site is up but its email is misconfigured (no mail is leaving)." >&2
+	echo "update: check EMAIL_* in .env.production; the reason is in 'dc logs api | grep email_misconfigured'." >&2
+fi
 
 # Keep the three newest images of each, and never the running or the previous one.
 for repo in bekaa3d-backend bekaa3d-frontend; do
