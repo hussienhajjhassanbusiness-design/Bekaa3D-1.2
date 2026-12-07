@@ -5,6 +5,7 @@ test container, so these call the real entry point."""
 
 import uuid
 from datetime import UTC, datetime
+from typing import Any
 
 import pytest
 from sqlalchemy import select
@@ -106,7 +107,7 @@ async def test_it_refuses_an_account_that_is_not_live_and_verified(
     db_engine: object,
     db_session: AsyncSession,
     capsys: pytest.CaptureFixture[str],
-    kwargs: dict[str, bool],
+    kwargs: dict[str, Any],
     message: str,
 ) -> None:
     user = await _user(db_session, **kwargs)
