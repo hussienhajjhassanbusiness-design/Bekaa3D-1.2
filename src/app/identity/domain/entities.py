@@ -80,6 +80,18 @@ class User:
         self.auth_epoch += 1
         self.updated_at = at
 
+    def promote_to_admin(self, at: datetime) -> bool:
+        """Make this account an administrator. Returns whether anything moved.
+
+        Also ends every credential issued while it was a customer: access tokens carry the
+        role, so a session minted before the promotion would otherwise keep its old claims
+        until it expired. The caller must have checked the account is live and verified."""
+        if self.role is UserRole.ADMIN:
+            return False
+        self.role = UserRole.ADMIN
+        self.invalidate_credentials(at)
+        return True
+
     def set_active(self, *, is_active: bool, at: datetime) -> bool:
         """Activate or deactivate the account. Returns whether anything moved.
 

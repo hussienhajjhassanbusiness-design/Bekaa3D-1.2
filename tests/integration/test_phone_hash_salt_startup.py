@@ -22,6 +22,9 @@ def env(monkeypatch: pytest.MonkeyPatch) -> Iterator[Callable[[str, str], None]]
         # The captcha check runs first and refuses the fake outside development/test.
         monkeypatch.setenv("CAPTCHA_PROVIDER", "turnstile")
         monkeypatch.setenv("TURNSTILE_SECRET", "test-only")
+        # The worker resolves the email provider at startup (VS-021); these rows are about
+        # the salt, so let the console provider through in production.
+        monkeypatch.setenv("EMAIL_ALLOW_CONSOLE_IN_PRODUCTION", "true")
         monkeypatch.setenv("ENVIRONMENT", environment)
         # `none` is allowed everywhere, so only the salt can refuse the boot.
         monkeypatch.setenv("PAYMENT_PROVIDER", "none")

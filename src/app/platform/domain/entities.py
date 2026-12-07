@@ -77,6 +77,15 @@ class EmailOutboxMessage:
             self.status = OutboxStatus.PENDING
             self.send_after = next_attempt_at
 
+    def mark_failed_permanently(self, error: str, *, at: datetime) -> None:
+        """A failure that retrying cannot fix (the provider rejected the message itself):
+        terminal at once, scrubbed and redacted like the last attempt would be."""
+        self.attempt_count += 1
+        self.last_error = self.scrub(error)[:1000]
+        self.updated_at = at
+        self.status = OutboxStatus.FAILED
+        self._redact_payload()
+
     def abandon(self, reason: str, *, at: datetime) -> None:
         """Never sent: the recipient no longer exists (VS-045). Terminal, so redacted."""
         self.status = OutboxStatus.FAILED

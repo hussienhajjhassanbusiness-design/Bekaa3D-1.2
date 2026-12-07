@@ -5,7 +5,7 @@ the email last, so the provider sees nothing before it runs."""
 import json
 import uuid
 from typing import Any
-from unittest.mock import AsyncMock
+from unittest.mock import ANY, AsyncMock
 
 import pytest
 from fastapi.testclient import TestClient
@@ -181,6 +181,7 @@ async def test_register_buy_queue_mark_sent_customer_notified(
                 "item_id": row["item_id"],
                 "product_name": row["product_name"],
             },
+            "idempotency_key": ANY,  # the outbox row id (VS-021)
         }
     ]
 

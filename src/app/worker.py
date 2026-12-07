@@ -42,7 +42,7 @@ async def on_startup(ctx: dict[str, Any]) -> None:
     # is claimed, so no message ever records an attempt or an error - the queue
     # just stops, indistinguishable from an idle one. Failing at startup is loud
     # and the container restart loop makes it impossible to miss.
-    get_email_provider(settings)
+    ctx["email_provider"] = get_email_provider(settings)
     # VS-028: the same PHONE_HASH_SALT refusal as the API's lifespan (plan Q5).
     check_phone_hash_salt(settings)
     # VS-023: the same payment refusal as the API's lifespan (plan 3.9).

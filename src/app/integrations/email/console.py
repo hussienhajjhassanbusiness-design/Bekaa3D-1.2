@@ -9,10 +9,17 @@ logger = structlog.get_logger()
 
 class ConsoleEmailProvider(EmailProviderPort):
     """Local-dev adapter: logs the email instead of sending it. Selected via
-    EMAIL_PROVIDER=console (the .env.example default) until a real provider is
-    chosen - see SRS §30.2 (Awaiting Client)."""
+    EMAIL_PROVIDER=console (the .env.example default). Production refuses it unless
+    EMAIL_ALLOW_CONSOLE_IN_PRODUCTION=true (see config_check)."""
 
-    async def send(self, *, to: str, template: str, payload: dict[str, Any]) -> None:
+    async def send(
+        self,
+        *,
+        to: str,
+        template: str,
+        payload: dict[str, Any],
+        idempotency_key: str | None = None,
+    ) -> None:
         # Deliberately logs the payload's *keys* and never its values: the
         # payload carries the raw verification token and a token-bearing URL, and
         # a structured log is copied, shipped and retained far more widely than

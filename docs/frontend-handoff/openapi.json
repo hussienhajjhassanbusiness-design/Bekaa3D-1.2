@@ -10290,6 +10290,15 @@
             "title": "Commit",
             "type": "string"
           },
+          "email": {
+            "enum": [
+              "ok",
+              "console",
+              "misconfigured"
+            ],
+            "title": "Email",
+            "type": "string"
+          },
           "status": {
             "const": "ok",
             "default": "ok",
@@ -10303,7 +10312,8 @@
         },
         "required": [
           "version",
-          "commit"
+          "commit",
+          "email"
         ],
         "title": "ReadinessRead",
         "type": "object"
@@ -30928,7 +30938,7 @@
     },
     "/health/ready": {
       "get": {
-        "description": "Checks dependencies this instance actually needs to serve requests.\nNever includes secrets - only version/commit for deploy verification.",
+        "description": "Checks dependencies this instance actually needs to serve requests.\nNever includes secrets - only version/commit for deploy verification, and a\none-word email status (never the reason: that goes to the startup log).",
         "operationId": "readiness_health_ready_get",
         "responses": {
           "200": {

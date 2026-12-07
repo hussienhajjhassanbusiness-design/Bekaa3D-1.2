@@ -97,7 +97,14 @@ async def test_permanently_failed_message_also_drops_the_raw_token(
         )
 
     class Failing:
-        async def send(self, *, to: str, template: str, payload: dict[str, Any]) -> None:
+        async def send(
+            self,
+            *,
+            to: str,
+            template: str,
+            payload: dict[str, Any],
+            idempotency_key: str | None = None,
+        ) -> None:
             raise RuntimeError("provider is down")
 
     monkeypatch.setattr(outbox_job, "get_email_provider", lambda settings: Failing())
@@ -185,7 +192,14 @@ async def test_one_failing_message_does_not_undo_the_others(db_engine: AsyncEngi
         def __init__(self) -> None:
             self.sent: list[str] = []
 
-        async def send(self, *, to: str, template: str, payload: dict[str, Any]) -> None:
+        async def send(
+            self,
+            *,
+            to: str,
+            template: str,
+            payload: dict[str, Any],
+            idempotency_key: str | None = None,
+        ) -> None:
             self.sent.append(to)
             if to == doomed:
                 raise RuntimeError("provider rejected this one")
@@ -250,7 +264,14 @@ async def test_a_worker_killed_mid_batch_keeps_the_messages_it_already_delivered
     delivered: list[str] = []
 
     class DiesOnTheThird:
-        async def send(self, *, to: str, template: str, payload: dict[str, Any]) -> None:
+        async def send(
+            self,
+            *,
+            to: str,
+            template: str,
+            payload: dict[str, Any],
+            idempotency_key: str | None = None,
+        ) -> None:
             if len(delivered) == 2:
                 raise KeyboardInterrupt("worker killed")
             delivered.append(to)
