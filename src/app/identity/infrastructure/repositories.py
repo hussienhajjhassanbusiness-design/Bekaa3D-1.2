@@ -419,6 +419,8 @@ class UserRepository:
         model.anonymized_at = user.anonymized_at
         model.deleted_at = user.deleted_at
         model.auth_epoch = user.auth_epoch
+        # VS-021: `create-admin` is the one place a role changes after registration.
+        model.role = user.role
         await self._session.flush()
 
     async def save_anonymised(self, user: User) -> None:
