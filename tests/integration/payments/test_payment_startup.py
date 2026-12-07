@@ -41,6 +41,9 @@ def env(monkeypatch: pytest.MonkeyPatch) -> Iterator[Callable[..., None]]:
         # The captcha check runs first and refuses the fake outside development/test.
         monkeypatch.setenv("CAPTCHA_PROVIDER", "turnstile")
         monkeypatch.setenv("TURNSTILE_SECRET", "test-only")
+        # The worker resolves the email provider at startup (VS-021); these rows are about
+        # payments, so let the console provider through in production.
+        monkeypatch.setenv("EMAIL_ALLOW_CONSOLE_IN_PRODUCTION", "true")
         monkeypatch.setenv("ENVIRONMENT", environment)
         monkeypatch.setenv("PAYMENT_PROVIDER", provider)
         if secret is not None:
