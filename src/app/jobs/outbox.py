@@ -4,6 +4,7 @@ from typing import Any
 import structlog
 
 from app.core.config import get_settings
+from app.integrations.email.errors import PermanentEmailError
 from app.integrations.email.factory import get_email_provider
 from app.platform.domain.enums import OutboxStatus
 from app.platform.infrastructure.repositories import EmailOutboxRepository
@@ -33,7 +34,8 @@ async def dispatch_outbox(ctx: dict[str, Any]) -> int:
     messages, they just hold one row lock at a time instead of twenty.
     """
     session_factory = ctx["session_factory"]
-    provider = get_email_provider(get_settings())
+    # The worker resolves it once at startup; resolving here is the path for direct callers.
+    provider = ctx.get("email_provider") or get_email_provider(get_settings())
 
     processed = 0
     for _ in range(BATCH_SIZE):
@@ -49,6 +51,18 @@ async def dispatch_outbox(ctx: dict[str, Any]) -> int:
                     to=message.recipient_email,
                     template=message.template,
                     payload=message.payload,
+                    # Lets the provider drop a duplicate when a commit failure after a
+                    # successful send re-delivers this row.
+                    idempotency_key=str(message.id),
+                )
+            except PermanentEmailError as exc:
+                # The provider will reject this message every time: no point in 4 more tries.
+                message.mark_failed_permanently(str(exc), at=datetime.now(UTC))
+                await logger.aerror(
+                    "outbox_message_permanently_failed",
+                    outbox_id=str(message.id),
+                    attempts=message.attempt_count,
+                    error=message.last_error,
                 )
             except Exception as exc:
                 next_attempt = datetime.now(UTC) + timedelta(

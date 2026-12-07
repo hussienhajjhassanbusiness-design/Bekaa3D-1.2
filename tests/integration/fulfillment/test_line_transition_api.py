@@ -449,7 +449,14 @@ async def test_an_email_outage_does_not_block_a_transition(
         assert move(client, order, "ready_to_ship").status_code == 200
 
     class Down(EmailProviderPort):
-        async def send(self, *, to: str, template: str, payload: dict[str, Any]) -> None:
+        async def send(
+            self,
+            *,
+            to: str,
+            template: str,
+            payload: dict[str, Any],
+            idempotency_key: str | None = None,
+        ) -> None:
             raise RuntimeError("email provider unavailable")
 
     monkeypatch.setattr(outbox_job, "get_email_provider", lambda settings: Down())

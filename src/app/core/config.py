@@ -61,9 +61,18 @@ class Settings(BaseSettings):
     whish_webhook_ips: str = ""
     whish_verify_signature: bool = False
 
+    # `console` (logs only; refused in production unless allowed below) or `resend` (VS-021).
     email_provider: str = "console"
-    email_provider_key: str = ""
+    email_provider_key: SecretStr = SecretStr("")
+    # The bare sender address and its display name: mail goes out as `Bekaa3D <orders@...>`.
     email_from: str = "no-reply@example.com"
+    email_from_name: str = "Bekaa3D"
+    # Where customers' replies land (a real inbox: the sender domain receives no mail).
+    email_reply_to: str = ""
+    email_timeout_seconds: float = 10.0
+    # A deliberate "browse-only" production: console would mark every email sent while
+    # dropping it, so production refuses it unless this is set.
+    email_allow_console_in_production: bool = False
 
     captcha_provider: str = "turnstile"
     turnstile_secret: str = ""
