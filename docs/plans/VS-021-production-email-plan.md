@@ -1,9 +1,47 @@
 # VS-021 — Production email (+ admin bootstrap CLI)
 
-Status: **PLAN — awaiting approval. Nothing is implemented yet.**
+Status: **APPROVED and implemented** on this branch (not merged). The "Approved decisions" section below
+supersedes anything further down that differs; the rest is kept as the reasoning.
 Branch: `feature/VS-021-production-email` (from `main` at `00cf87c`).
 Urgency: production (https://bekaa3d.com) runs `EMAIL_PROVIDER=console`, so every email is
 dropped and no one can verify an address, which means no one can order. Target: live within ~1 day.
+
+---
+
+## Approved decisions (these override the text below where they differ)
+
+**Scope shipped:** Resend provider (httpx; the outbox row id as `Idempotency-Key`; click tracking
+off in the Resend dashboard), real subject + text + HTML for `verification_email`,
+`password_reset_email`, `order_payment_confirmed`, `order_checkout_expired`, `order_cash_placed`,
+`order_awaiting_payment`, `order_refund_issued`, `order_refund_cancelled` and `admin_payment_alert`,
+and a generic fallback email for every other template; the console-in-production refusal; the
+`create-admin` and `send-test-email` CLI commands.
+
+**Answers to §11:**
+1. Reply-to `bekaa3d.store@gmail.com`. DMARC `p=none` **without `rua`** for now: reports to an
+   external gmail.com address need an authorisation record that Gmail will not publish. Later: add
+   `rua=mailto:dmarc@bekaa3d.com`, with `dmarc@bekaa3d.com` forwarded to the Gmail through
+   Cloudflare Email Routing.
+2. From: `Bekaa3D <orders@bekaa3d.com>` (`EMAIL_FROM=orders@bekaa3d.com`, `EMAIL_FROM_NAME=Bekaa3D`).
+3. The payment alert links to `/admin/payments`.
+4. Only the **worker** refuses to start on a bad email configuration or on console-in-production.
+   The **API keeps serving**: it logs `email_misconfigured` (with the reason, never a secret) at
+   startup and `/api/health/ready` returns `"email": "ok" | "console" | "misconfigured"` (still
+   HTTP 200). `deploy/update.sh` prints a warning when the status is `misconfigured`.
+
+**Deviations from the sketch below:**
+- The console provider is unchanged (it still logs payload keys only); only the Resend provider renders.
+- The provider opens one short-lived `httpx.AsyncClient` per send (no client lifecycle to manage);
+  the worker resolves the provider once at startup and hands it to `dispatch_outbox` through `ctx`.
+- `EMAIL_PROVIDER_KEY` is a `SecretStr`. Config validation lives in one function
+  (`integrations/email/config_check.py`) shared by the factory, the API startup log and `/health/ready`.
+- Verification and reset links are rebuilt at send time from the token and `FRONTEND_BASE_URL`
+  (the payload's URL is ignored).
+- `User` gained `promote_to_admin`, and `UserRepository.save` now persists `role`.
+
+**Follow-up (tomorrow):** dedicated wording for `order_stl_delivered`, `order_cancelled`,
+`offer_countered`, `offer_accepted`, `offer_rejected`, `offer_expiring_soon` (today they use the
+generic email); Resend bounce/complaint webhooks; the `rua` DMARC address above.
 
 ---
 
@@ -93,7 +131,7 @@ src/app/integrations/email/
   factory.py      # "console" | "resend"; production guard (§7)
   errors.py       # NEW: EmailSendError, PermanentEmailError
 src/app/jobs/outbox.py   # pass idempotency_key=str(message.id); PermanentEmailError -> straight to FAILED
-src/app/main.py          # lifespan also calls get_email_provider(settings) (fail fast, same as worker)
+src/app/main.py          # lifespan logs email_misconfigured (does NOT refuse to boot); health.py reports it
 src/app/core/config.py   # + email_from_name, email_reply_to, email_timeout_seconds, email_allow_console_in_production
 ```
 
@@ -103,9 +141,9 @@ src/app/core/config.py   # + email_from_name, email_reply_to, email_timeout_seco
 | --- | --- | --- |
 | `EMAIL_PROVIDER` | `console` | `resend` |
 | `EMAIL_PROVIDER_KEY` | `""` | Resend API key (`re_...`), **sending-only** permission, scoped to `bekaa3d.com`. Becomes `SecretStr`. |
-| `EMAIL_FROM` | `no-reply@example.com` | `no-reply@bekaa3d.com` |
+| `EMAIL_FROM` | `no-reply@example.com` | `orders@bekaa3d.com` |
 | `EMAIL_FROM_NAME` (new) | `Bekaa3D` | `Bekaa3D` → header `Bekaa3D <no-reply@bekaa3d.com>` |
-| `EMAIL_REPLY_TO` (new) | `""` | the store's Gmail address (replies go to a real inbox) |
+| `EMAIL_REPLY_TO` (new) | `""` | `bekaa3d.store@gmail.com` (replies go to a real inbox) |
 | `EMAIL_TIMEOUT_SECONDS` (new) | `10` | `10` |
 | `EMAIL_ALLOW_CONSOLE_IN_PRODUCTION` (new) | `false` | unset (§7) |
 
@@ -151,7 +189,7 @@ redact). Everything else in `dispatch_outbox` stays as it is.
 - Every email: **plain text + simple HTML** (inline styles, a single 600 px column, no images,
   no tracking pixels, no external CSS). Turn off Resend open/click tracking (click tracking would
   rewrite the token link through Resend's domain — **must stay off**).
-- Sender `Bekaa3D <no-reply@bekaa3d.com>`, reply-to the store's Gmail.
+- Sender `Bekaa3D <orders@bekaa3d.com>`, reply-to the store's Gmail.
 - Templates in Python (`templates.py`): a subject string + a text function + an html function per
   template. All payload values HTML-escaped (`html.escape`) in the HTML part. Money formatted from
   cents + currency with one shared helper; dates formatted from ISO strings in one helper.
@@ -211,7 +249,7 @@ A tiny helper is included for this: `python -m app.cli send-test-email --to you@
 | TXT | `resend._domainkey` | `p=MIGfMA0...` (from Resend) | — | DKIM, `d=bekaa3d.com` |
 | MX | `send` | `feedback-smtp.<region>.amazonses.com` | 10 | bounce/return-path for `send.bekaa3d.com` |
 | TXT | `send` | `v=spf1 include:amazonses.com ~all` | — | SPF for the return-path domain |
-| TXT | `_dmarc` | `v=DMARC1; p=none; rua=mailto:<store-gmail>; adkim=r; aspf=r` | — | DMARC monitor mode |
+| TXT | `_dmarc` | `v=DMARC1; p=none; adkim=r; aspf=r` | — | DMARC monitor mode (no `rua` yet) |
 
 Notes:
 - The SPF record lives on `send.bekaa3d.com` (the envelope sender), **not** the apex — the apex
@@ -220,7 +258,7 @@ Notes:
 - If an apex SPF ever gets added (e.g. for Google Workspace later), there must be exactly one
   `v=spf1` TXT per name.
 - `p=none` now; after ~2 weeks of clean aggregate reports, move to `p=quarantine`.
-- `rua` to a Gmail address works but is noisy XML; optional — drop the `rua=` tag if unwanted.
+- No `rua` yet (see Approved decisions); add it once `dmarc@bekaa3d.com` forwards to the Gmail.
 - No MX on the apex → bekaa3d.com cannot *receive* mail; that's fine because reply-to is the Gmail.
 
 3. Click **Verify** in Resend; wait until all records show *Verified* (minutes to an hour).
@@ -235,9 +273,9 @@ Notes:
 ```
 EMAIL_PROVIDER=resend
 EMAIL_PROVIDER_KEY=re_xxxxxxxxxxxxxxxxx
-EMAIL_FROM=no-reply@bekaa3d.com
+EMAIL_FROM=orders@bekaa3d.com
 EMAIL_FROM_NAME=Bekaa3D
-EMAIL_REPLY_TO=<store gmail address>
+EMAIL_REPLY_TO=bekaa3d.store@gmail.com
 ```
 `.env.production.example` gets the same keys (with empty values) in this slice.
 
@@ -278,8 +316,7 @@ outbox rows are not lost by a rollback — they retry when a real provider is ba
 Today console in production silently marks every email *sent* — exactly the failure we're fixing.
 Proposal: in `get_email_provider`, if `settings.is_production and provider == "console"` and not
 `EMAIL_ALLOW_CONSOLE_IN_PRODUCTION`, raise. Called at startup in **both** the worker (already) and
-the API lifespan (new), matching the existing `mock` payment-provider and `PHONE_HASH_SALT`
-refusals. The escape hatch exists for a deliberate browse-only emergency and is visible in the env
+**the worker only** (decision 4: the API logs and reports it on `/health/ready` instead). The escape hatch exists for a deliberate browse-only emergency and is visible in the env
 file. Also log a startup warning whenever console is active with the override.
 
 ---
@@ -360,7 +397,7 @@ Ship in this order; each step is deployable:
 - Localisation of emails.
 - Recovering mail "sent" by console before this slice (impossible — payloads were redacted).
 
-## 11. Open questions for you
+## 11. Open questions for you (answered: see Approved decisions)
 
 1. The store Gmail address for `EMAIL_REPLY_TO` and DMARC `rua` (or no `rua`)?
 2. `no-reply@bekaa3d.com` as the sender, or something like `orders@bekaa3d.com`?
