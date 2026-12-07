@@ -60,4 +60,17 @@ describe("ConsentCheckboxGroup", () => {
     expect(screen.getByRole("checkbox", { name: CONSENT_COPY.digitalFinalSale })).not.toBeChecked();
     expect(screen.getByRole("checkbox", { name: CONSENT_COPY.cashTerms })).not.toBeChecked();
   });
+
+  it("links the terms of sale and privacy policy, each in a new tab, outside every checkbox label", () => {
+    render(<ConsentCheckboxGroup showDigital showCash values={NONE} onChange={vi.fn()} errors={{}} />);
+    const terms = screen.getByRole("link", { name: "terms of sale" });
+    const privacy = screen.getByRole("link", { name: "privacy policy" });
+    expect(terms).toHaveAttribute("href", "/terms");
+    expect(privacy).toHaveAttribute("href", "/privacy");
+    for (const link of [terms, privacy]) {
+      expect(link).toHaveAttribute("target", "_blank");
+      expect(link).toHaveAttribute("rel", "noopener noreferrer");
+      expect(link.closest("label")).toBeNull();
+    }
+  });
 });

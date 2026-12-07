@@ -34,6 +34,13 @@ const COLUMNS: readonly FooterColumn[] = [
   },
 ];
 
+// The legal pages (C4, DEPLOY-production-plan.md §11), in the bottom bar
+// beside the copyright rather than as a fourth column.
+const LEGAL_LINKS: readonly { href: string; label: string }[] = [
+  { href: "/privacy", label: "Privacy policy" },
+  { href: "/terms", label: "Terms of sale" },
+];
+
 // Content for AppLayout's <footer> landmark — not a second <footer>
 // element.
 //
@@ -43,7 +50,7 @@ const COLUMNS: readonly FooterColumn[] = [
 // (on-surface-variant → primary), and a bottom bar with the copyright.
 // Deliberately absent (no real source exists): newsletter (no endpoint),
 // social circles (no profiles), payment logos, and Stitch's placeholder
-// Documentation / Privacy / Terms links (no such pages).
+// Documentation link (no such page).
 export function Footer() {
   const year = new Date().getFullYear();
 
@@ -84,6 +91,20 @@ export function Footer() {
 
         <div className="mt-16 flex flex-col gap-3 border-t border-outline-variant/30 pt-8 tablet:mt-20 tablet:flex-row tablet:items-center tablet:justify-between">
           <p className="font-body text-sm text-on-surface-variant">© {year} Bekaa3D. All rights reserved.</p>
+          <nav aria-label="Legal">
+            <ul className="flex gap-6">
+              {LEGAL_LINKS.map((link) => (
+                <li key={link.href}>
+                  <Link
+                    href={link.href}
+                    className="inline-flex min-h-11 items-center rounded-badge font-body text-sm text-on-surface-variant transition-colors duration-200 hover:text-primary tablet:min-h-0"
+                  >
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
           <p className="font-label text-label-caps uppercase text-on-surface-variant">Engineered Grade 3D Solutions</p>
         </div>
       </div>

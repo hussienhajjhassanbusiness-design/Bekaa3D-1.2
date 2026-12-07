@@ -1,6 +1,7 @@
 "use client";
 
 import { useId } from "react";
+import Link from "next/link";
 import { Icon } from "@/components/ui/Icon";
 import { CONSENT_COPY } from "@/lib/checkout/checkoutCopy";
 import { CheckoutStepHeading } from "./CheckoutStepHeading";
@@ -32,6 +33,13 @@ export interface ConsentCheckboxGroupProps {
 // bordered row whose whole surface is the <label> (a 20px native
 // checkbox, text wraps freely). Same booleans, same wording, never
 // pre-ticked; an error turns the row's border red AND adds text.
+//
+// C4 (DEPLOY-production-plan.md §11): the terms and privacy pages are linked
+// below the boxes, not inside a <label> (a link nested in a label is
+// interactive content inside interactive content). They open in a new tab
+// so a half-filled checkout is never lost.
+const LEGAL_LINK_CLASSES =
+  "font-medium text-primary underline underline-offset-4 decoration-primary/40 transition-colors duration-200 hover:decoration-primary";
 export function ConsentCheckboxGroup({
   showDigital,
   showCash,
@@ -67,6 +75,17 @@ export function ConsentCheckboxGroup({
           onChange={(checked) => onChange(item.key, checked)}
         />
       ))}
+      <p className="text-body-md text-on-surface-variant">
+        Read our{" "}
+        <Link href="/terms" target="_blank" rel="noopener noreferrer" className={LEGAL_LINK_CLASSES}>
+          terms of sale
+        </Link>{" "}
+        and{" "}
+        <Link href="/privacy" target="_blank" rel="noopener noreferrer" className={LEGAL_LINK_CLASSES}>
+          privacy policy
+        </Link>{" "}
+        (each opens in a new tab).
+      </p>
     </fieldset>
   );
 }
