@@ -26,6 +26,8 @@ coverage.xml
 .env
 .env.*
 !.env.example
+# The production stack's template of variable names (docs/plans/DEPLOY-production-plan.md §6).
+!.env.production.example
 # The frontend's template of variable names (no values); its real files stay ignored.
 !frontend/.env.local.example
 
@@ -39,6 +41,14 @@ storage/media_public/*
 !storage/stl_private/.gitkeep
 !storage/uploads_private/.gitkeep
 !storage/media_public/.gitkeep
+# Production database dumps and uploads archives (deploy/backup.sh)
+backups/
+
+# ---- Production deploy state (generated on the server) ----
+# Cloudflare's current ranges, written by deploy/update-cloudflare-ips.sh on every deploy.
+deploy/cloudflare-ips.caddy
+# The image tag before the last update (deploy/update.sh, read by deploy/rollback.sh).
+.prev-tag
 
 # ---- Docker ----
 *.pid

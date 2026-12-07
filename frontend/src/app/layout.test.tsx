@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/components/feedback/ToastProvider";
 import { useAuth } from "@/lib/auth/AuthProvider";
-import RootLayout from "./layout";
+import RootLayout, { metadata } from "./layout";
 
 // FVS001-T14 — the one composition-level integration test: proves the REAL
 // provider/shell nesting (QueryProvider -> ToastProvider -> AppLayout ->
@@ -110,5 +110,13 @@ describe("RootLayout composition (FVS001-T14)", () => {
     const doc = renderLayoutDocument(<p>Route content</p>);
 
     expect(doc.querySelector('[data-testid="dev-banner-marker"]')).not.toBeNull();
+  });
+});
+
+describe("RootLayout metadata", () => {
+  it("names the shop, not the create-next-app scaffold", () => {
+    expect(metadata.title).toMatch(/Bekaa3D/);
+    expect(String(metadata.title)).not.toMatch(/create next app/i);
+    expect(String(metadata.description)).not.toMatch(/create next app/i);
   });
 });

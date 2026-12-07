@@ -16,7 +16,7 @@ describe("Footer", () => {
     expect(container.querySelector("footer")).toBeNull();
   });
 
-  it("links only to routes actually mounted — no invented legal, social, newsletter or payment links", () => {
+  it("links only to routes actually mounted — no invented social, newsletter or payment links", () => {
     render(<Footer />);
 
     const nav = screen.getByRole("navigation", { name: "Footer" });
@@ -32,10 +32,23 @@ describe("Footer", () => {
       ["Wishlist", "/account/wishlist"],
       ["Cart", "/cart"],
     ]);
-    // Every link lives in the labelled footer nav.
-    expect(screen.getAllByRole("link")).toHaveLength(7);
+    // Every link lives in the labelled footer nav or the legal nav.
+    expect(screen.getAllByRole("link")).toHaveLength(9);
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
-    expect(screen.queryByText(/privacy|terms|newsletter|subscribe/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/newsletter|subscribe/i)).not.toBeInTheDocument();
+  });
+
+  it("links the privacy policy and terms of sale from a labelled legal nav", () => {
+    render(<Footer />);
+
+    const legal = screen.getByRole("navigation", { name: "Legal" });
+    const hrefs = within(legal)
+      .getAllByRole("link")
+      .map((link) => [link.textContent, link.getAttribute("href")]);
+    expect(hrefs).toEqual([
+      ["Privacy policy", "/privacy"],
+      ["Terms of sale", "/terms"],
+    ]);
   });
 
   it("never links into the admin area", () => {
@@ -51,7 +64,8 @@ describe("Footer", () => {
 
     const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
     expect(headings).toEqual(["Shop", "Company", "Your account"]);
-    expect(screen.getAllByRole("list")).toHaveLength(3);
+    // Three headed link columns, plus the legal list in the bottom bar.
+    expect(screen.getAllByRole("list")).toHaveLength(4);
   });
 
   it("shows the real logo mark as a decorative image (the wordmark text names the brand)", () => {

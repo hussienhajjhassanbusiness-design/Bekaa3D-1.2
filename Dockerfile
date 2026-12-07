@@ -48,6 +48,11 @@ COPY --chown=appuser:appuser src ./src
 COPY --chown=appuser:appuser alembic.ini ./
 COPY --chown=appuser:appuser migrations ./migrations
 
+# Storage roots owned by appuser: an empty named volume mounted on /data copies this
+# ownership on first use, so the app can write uploads. Dev bind-mounts over these paths.
+RUN mkdir -p /data/media_public /data/uploads_private /data/stl_private \
+    && chown -R appuser:appuser /data
+
 USER appuser
 EXPOSE 8000
 

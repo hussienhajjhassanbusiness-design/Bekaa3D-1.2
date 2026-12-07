@@ -1,0 +1,185 @@
+# Production stack on one VPS (docs/plans/DEPLOY-production-plan.md §4).
+#
+#   docker compose --env-file .env.production -f docker-compose.prod.yml <cmd>
+#
+# Caddy is the only service with published ports. Docker-published ports bypass ufw,
+# so nothing else may publish one: postgres, redis, clamav, api and worker are reachable
+# only on the compose network.
+name: bekaa3d
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    logging: *logging
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:?set SITE_DOMAIN in .env.production}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env.production}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Written by deploy/update-cloudflare-ips.sh before every start.
+      - ./deploy/cloudflare-ips.caddy:/etc/caddy/cloudflare-ips.caddy:ro
+      # Certificates and ACME account: never remove this volume.
+      - caddy_data:/data
+      - caddy_config:/config
+      # Only media_public, read-only: Caddy never sees uploads_private or stl_private.
+      - type: volume
+        source: appdata
+        target: /srv/media
+        read_only: true
+        volume:
+          subpath: media_public
+    depends_on:
+      api:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      # NEXT_PUBLIC_* are inlined by `next build`. API_PROXY_TARGET stays unset on purpose:
+      # Caddy routes /api straight to the api (BYI uploads exceed Next's 10 MB proxy limit).
+      args:
+        NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY:?set NEXT_PUBLIC_TURNSTILE_SITE_KEY in .env.production}
+        # Hard-coded: production never offers the mock payment page.
+        NEXT_PUBLIC_ALLOW_MOCK_PAYMENTS: "false"
+    image: bekaa3d-frontend:${APP_TAG:-dev}
+    restart: unless-stopped
+    logging: *logging
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  api:
+    build: .
+    # Tagged per commit so deploy/rollback.sh can return to the previous image.
+    image: bekaa3d-backend:${APP_TAG:-dev}
+    restart: unless-stopped
+    logging: *logging
+    env_file: .env.production
+    environment:
+      # Derived from SITE_DOMAIN, so email links can never point at localhost.
+      BASE_URL: https://${SITE_DOMAIN}
+      FRONTEND_BASE_URL: https://${SITE_DOMAIN}
+      GIT_COMMIT_SHA: ${APP_TAG:-dev}
+      # Trust X-Forwarded-For from any peer: only Caddy can reach the api (no ports), and
+      # Caddy replaces X-Forwarded-For with the one client IP it resolved.
+      FORWARDED_ALLOW_IPS: "*"
+    volumes:
+      - appdata:/data
+    # Command and healthcheck (/health/live) come from the Dockerfile.
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      clamav:
+        condition: service_healthy
+
+  worker:
+    # The api's image; `build` lives on the api service only.
+    image: bekaa3d-backend:${APP_TAG:-dev}
+    restart: unless-stopped
+    logging: *logging
+    env_file: .env.production
+    environment:
+      BASE_URL: https://${SITE_DOMAIN}
+      FRONTEND_BASE_URL: https://${SITE_DOMAIN}
+      GIT_COMMIT_SHA: ${APP_TAG:-dev}
+      PYTHONPATH: /app/src
+    command: ["python", "-m", "app.worker"]
+    volumes:
+      - appdata:/data
+    healthcheck:
+      # The image's HEALTHCHECK probes the api on :8000; the worker's is arq's heartbeat.
+      test: ["CMD", "python", "-m", "app.worker_health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      clamav:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    logging: *logging
+    # Only its own three variables, not the application's secrets.
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env.production}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.production}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env.production}
+    command:
+      - postgres
+      - -c
+      - shared_buffers=512MB
+      - -c
+      - effective_cache_size=2GB
+      - -c
+      - log_min_duration_statement=1000
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    # Rate-limit counters and the arq job queue.
+    image: redis:7-alpine
+    restart: unless-stopped
+    logging: *logging
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  clamav:
+    image: clamav/clamav:stable
+    restart: unless-stopped
+    logging: *logging
+    volumes:
+      - clamav_db:/var/lib/clamav
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/clamdcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 180s # first boot downloads virus definitions
+
+volumes:
+  appdata:
+  pgdata:
+  redisdata:
+  clamav_db:
+  caddy_data:
+  caddy_config:

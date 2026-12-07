@@ -13,6 +13,8 @@ import { useRegister } from "@/lib/auth/useRegister";
 import { CaptchaWidget } from "@/components/forms/CaptchaWidget";
 import { useCaptchaToken } from "@/lib/captcha/useCaptchaToken";
 import { captchaFailureMessage, classifyCaptchaFailure } from "@/lib/captcha/captchaErrors";
+import type { ApiError } from "@/lib/api/ApiError";
+import { mapValidationErrorsToFields } from "@/lib/api/validationErrors";
 import type { ReactNode } from "react";
 import { AuthShell, AUTH_INLINE_LINK_CLASSES } from "@/components/auth/AuthShell";
 import { Icon } from "@/components/ui/Icon";
@@ -56,21 +58,61 @@ const registerSchema = z.object({
 
 type RegisterFormValues = z.infer<typeof registerSchema>;
 
-// §12: only a safe, hardcoded message ever reaches the user — never
-// ApiError.raw/detail/type/title/instance. §1 row 13: a 429 gets its own
-// safe copy, without fabricating a countdown from the Retry-After header
-// (that belongs to the resend flow's confirmed 120s cooldown, T10 — not
-// invented here for registration).
-const GENERIC_FAILURE_MESSAGE = "Something went wrong. Please try again.";
+// §12: only frontend-owned copy ever reaches the user — never
+// ApiError.raw/detail/type/title/instance or a validation `msg`. §1 row 13:
+// a 429 gets its own safe copy, without fabricating a countdown from the
+// Retry-After header (that belongs to the resend flow's confirmed 120s
+// cooldown, T10 — not invented here for registration).
+//
+// Each failure kind gets its own copy, plus the HTTP status or the problem
+// `code` as a reference (DEPLOY-production-plan.md §8): a single catch-all
+// hid whether a failed sign-up never reached the server, timed out, or was
+// refused. Register answers 202 for new and existing accounts alike, so a
+// status or code reveals nothing about an account.
+//
+// Not an ApiError at all: something failed in the page before or after the request.
+const GENERIC_FAILURE_MESSAGE = "Something went wrong (unexpected error). Please reload the page and try again.";
 const RATE_LIMIT_MESSAGE = "Too many attempts. Please wait a bit and try again.";
+const NETWORK_MESSAGE = "We couldn't reach the server. Check your connection and try again.";
+const TIMEOUT_MESSAGE = "The server took too long to respond. Please try again.";
+const UNREADABLE_RESPONSE_MESSAGE = "The server sent a response we couldn't read. Please try again in a few minutes.";
+// A problem `code` is shown only in its documented shape (UPPER_SNAKE_CASE),
+// so arbitrary backend text can never reach the page through it.
+const PROBLEM_CODE_PATTERN = /^[A-Z][A-Z0-9_]{1,63}$/;
+const FIELD_LABELS: Readonly<Record<string, string>> = { email: "Email", password: "Password" };
 // §2: identical copy regardless of whether the backend implies a new or
 // an existing account — the backend's own `message` field is never read or
 // rendered (§1 row 6), since doing so risks silently reintroducing
 // enumeration through backend copy this page doesn't control.
 const SUCCESS_MESSAGE = "Check your email for a link to verify your account.";
 
-function isRecognizedApiError(value: unknown): value is { kind: string; status?: number } {
+function isRecognizedApiError(value: unknown): value is ApiError {
   return typeof value === "object" && value !== null && "kind" in value;
+}
+
+function reference(error: ApiError): string {
+  if (error.code && PROBLEM_CODE_PATTERN.test(error.code)) {
+    return error.code;
+  }
+  return error.status === undefined ? "unknown error" : `error ${error.status}`;
+}
+
+function httpFailureMessage(error: ApiError): string {
+  const status = error.status ?? 0;
+  if (status === 429) {
+    return RATE_LIMIT_MESSAGE;
+  }
+  if (status >= 500) {
+    return `The server had a problem (${reference(error)}). Please try again in a few minutes.`;
+  }
+  if (status === 422) {
+    // The first field the backend named, with frontend-owned wording.
+    const fieldError = mapValidationErrorsToFields(error.errors).find((item) => item.field in FIELD_LABELS);
+    if (fieldError) {
+      return `${FIELD_LABELS[fieldError.field]}: ${fieldError.message}`;
+    }
+  }
+  return `Registration failed (${reference(error)}). Please check your details and try again.`;
 }
 
 function failureMessage(error: unknown): string {
@@ -80,10 +122,21 @@ function failureMessage(error: unknown): string {
   if (captchaFailure) {
     return captchaFailureMessage(captchaFailure);
   }
-  if (isRecognizedApiError(error) && error.kind === "http" && error.status === 429) {
-    return RATE_LIMIT_MESSAGE;
+  if (!isRecognizedApiError(error)) {
+    return GENERIC_FAILURE_MESSAGE;
   }
-  return GENERIC_FAILURE_MESSAGE;
+  switch (error.kind) {
+    case "http":
+      return httpFailureMessage(error);
+    case "network":
+      return NETWORK_MESSAGE;
+    case "timeout":
+      return TIMEOUT_MESSAGE;
+    case "parse":
+      return UNREADABLE_RESPONSE_MESSAGE;
+    default:
+      return GENERIC_FAILURE_MESSAGE;
+  }
 }
 
 // A small bridge between Form's React-Hook-Form context and the

@@ -251,30 +251,65 @@ describe("Register (/register)", () => {
     expect(newAccountCopy).not.toMatch(/already registered/i);
   });
 
-  it("shows a safe generic alert on a network failure, never a raw diagnostic", async () => {
+  // DEPLOY-production-plan.md §8: each failure kind has its own frontend-owned
+  // copy, with the status or problem code as a reference, never backend text.
+  async function submitAndReadAlert(rejection: unknown) {
     const user = userEvent.setup();
-    const mutateAsync = vi.fn().mockRejectedValue(networkError());
+    const mutateAsync = vi.fn().mockRejectedValue(rejection);
     mockedUseRegister.mockReturnValue({ mutateAsync } as never);
     render(<Register />);
 
     await fillValidForm(user);
     await user.click(screen.getByRole("button", { name: /create account/i }));
 
-    const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent(/something went wrong|try again/i);
+    return screen.findByRole("alert");
+  }
+
+  it("says the server could not be reached on a network failure", async () => {
+    const alert = await submitAndReadAlert(networkError());
+    expect(alert).toHaveTextContent("We couldn't reach the server. Check your connection and try again.");
   });
 
-  it("shows a safe generic alert on an HTTP/server failure, never ApiError.raw", async () => {
-    const user = userEvent.setup();
-    const mutateAsync = vi.fn().mockRejectedValue(httpError(400));
-    mockedUseRegister.mockReturnValue({ mutateAsync } as never);
-    render(<Register />);
+  it("says the server took too long on a timeout", async () => {
+    const alert = await submitAndReadAlert({ kind: "timeout", message: "timeout", raw: undefined });
+    expect(alert).toHaveTextContent("The server took too long to respond. Please try again.");
+  });
 
-    await fillValidForm(user);
-    await user.click(screen.getByRole("button", { name: /create account/i }));
+  it("names the status on a 5xx without a problem code (e.g. a proxy's 502)", async () => {
+    const alert = await submitAndReadAlert(httpError(502));
+    expect(alert).toHaveTextContent("The server had a problem (error 502). Please try again in a few minutes.");
+  });
 
-    const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent(/something went wrong|try again/i);
+  it("names the problem code on a 5xx that carries one", async () => {
+    const alert = await submitAndReadAlert({ ...httpError(500), code: "INTERNAL_ERROR" });
+    expect(alert).toHaveTextContent("The server had a problem (INTERNAL_ERROR).");
+  });
+
+  it("names the status on another 4xx without a problem code, never ApiError.raw", async () => {
+    const alert = await submitAndReadAlert(httpError(400));
+    expect(alert).toHaveTextContent("Registration failed (error 400). Please check your details and try again.");
+  });
+
+  it("names the problem code on another 4xx", async () => {
+    const alert = await submitAndReadAlert({ ...httpError(413), code: "PAYLOAD_TOO_LARGE" });
+    expect(alert).toHaveTextContent("Registration failed (PAYLOAD_TOO_LARGE).");
+  });
+
+  it("never shows a problem code outside the UPPER_SNAKE_CASE shape; falls back to the status", async () => {
+    const alert = await submitAndReadAlert({ ...httpError(400), code: "<b>RAW backend text</b>" });
+    expect(alert).toHaveTextContent("Registration failed (error 400).");
+    expect(alert).not.toHaveTextContent(/RAW backend text/);
+  });
+
+  it("says the response was unreadable on a parse failure", async () => {
+    const alert = await submitAndReadAlert({ kind: "parse", message: "parse", raw: "<html>" });
+    expect(alert).toHaveTextContent("The server sent a response we couldn't read.");
+  });
+
+  it("keeps a generic message, marked unexpected, for anything that is not an ApiError", async () => {
+    const alert = await submitAndReadAlert(new TypeError("SECRET_INTERNAL_MESSAGE"));
+    expect(alert).toHaveTextContent("Something went wrong (unexpected error). Please reload the page and try again.");
+    expect(alert).not.toHaveTextContent(/SECRET_INTERNAL_MESSAGE/);
   });
 
   it("shows a safe rate-limit alert on a 429, without fabricating a countdown", async () => {
@@ -409,7 +444,7 @@ describe("Register (/register)", () => {
       expect(screen.queryByText(/RAW_PYDANTIC_MSG/)).toBeNull();
     });
 
-    it("on another 422 shows the generic safe copy", async () => {
+    it("on a 422 for body.email names the field with frontend-owned copy, never the raw msg", async () => {
       const user = userEvent.setup();
       const mutateAsync = vi.fn().mockRejectedValue(
         captchaHttpError(422, "VALIDATION_ERROR", {
@@ -422,7 +457,24 @@ describe("Register (/register)", () => {
       await fillValidForm(user);
       await user.click(screen.getByRole("button", { name: /create account/i }));
 
-      expect(await screen.findByRole("alert")).toHaveTextContent(/something went wrong/i);
+      expect(await screen.findByRole("alert")).toHaveTextContent("Email: Enter a valid value.");
+      expect(screen.queryByText(/RAW_PYDANTIC_MSG/)).toBeNull();
+    });
+
+    it("on a 422 for an unknown field shows the problem code, never the raw msg", async () => {
+      const user = userEvent.setup();
+      const mutateAsync = vi.fn().mockRejectedValue(
+        captchaHttpError(422, "VALIDATION_ERROR", {
+          errors: [{ loc: ["body"], msg: "RAW_PYDANTIC_MSG", type: "json_invalid" }],
+        })
+      );
+      mockedUseRegister.mockReturnValue({ mutateAsync } as never);
+      render(<Register />);
+
+      await fillValidForm(user);
+      await user.click(screen.getByRole("button", { name: /create account/i }));
+
+      expect(await screen.findByRole("alert")).toHaveTextContent("Registration failed (VALIDATION_ERROR).");
       expect(screen.queryByText(/RAW_PYDANTIC_MSG/)).toBeNull();
     });
 

@@ -1,0 +1,74 @@
+# Production reverse proxy (docs/plans/DEPLOY-production-plan.md §3, §5).
+# Automatic HTTPS for {$SITE_DOMAIN}; Cloudflare proxies in front (SSL mode Full (strict)).
+{
+	email {$ACME_EMAIL}
+	servers {
+		# One line, `trusted_proxies static <Cloudflare's v4 + v6 ranges>`, written by
+		# deploy/update-cloudflare-ips.sh. CF-Connecting-IP is believed only when the TCP
+		# peer is one of those ranges; a visitor who connects to the server's IP directly
+		# cannot choose their own address.
+		import cloudflare-ips.caddy
+		client_ip_headers CF-Connecting-IP
+	}
+}
+
+(to_api) {
+	reverse_proxy api:8000 {
+		# Replaces any X-Forwarded-For the visitor sent: the api sees exactly one IP.
+		header_up X-Forwarded-For {client_ip}
+		header_up X-Forwarded-Proto https
+	}
+}
+
+www.{$SITE_DOMAIN} {
+	redir https://{$SITE_DOMAIN}{uri} permanent
+}
+
+{$SITE_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		# One week to start. After ~2 stable weeks raise it to
+		# "max-age=31536000; includeSubDomains" (checklist, plan §11 item 9).
+		Strict-Transport-Security "max-age=604800"
+		-Server
+	}
+
+	# JSON access log on stdout. The query string is dropped: admin searches carry
+	# customer emails and phones. Cookie/Authorization are not logged (log_credentials off).
+	log {
+		output stdout
+		format filter {
+			fields {
+				request>uri regexp \?.* ?[redacted]
+			}
+			wrap json
+		}
+	}
+
+	# The backend serves health under /health, the frontend calls /api/health.
+	handle /api/health/* {
+		uri strip_prefix /api
+		import to_api
+	}
+
+	handle /api/* {
+		request_body {
+			# Bring Your Idea: 5 attachments x 10 MB plus multipart overhead
+			# (contract maximum 52,494,336 bytes).
+			max_size 60MB
+		}
+		import to_api
+	}
+
+	handle_path /media/* {
+		root * /srv/media
+		file_server
+		header Cache-Control "public, max-age=3600"
+		header X-Content-Type-Options nosniff
+	}
+
+	handle {
+		reverse_proxy frontend:3000
+	}
+}
