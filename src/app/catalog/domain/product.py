@@ -116,7 +116,7 @@ def check_product(product_type: ProductType, attrs: ProductAttributes) -> None:
     else:
         for name in PHYSICAL_ONLY_FIELDS:
             if getattr(attrs, name) is not None:
-                errors[name] = "is not allowed on an STL product"
+                errors[name] = "is not allowed on a digital file product"
     if errors:
         raise ProductValidationError(errors)
 

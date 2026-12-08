@@ -126,7 +126,7 @@ export function OfferCheckoutPanel({ offer }: { offer: OfferDetailReadDTO }) {
     if (inFlight.current) return;
     const errors: Partial<Record<ConsentKey, string>> = {};
     if (!consents.acceptTerms) errors.acceptTerms = "Please accept the terms of sale to check out.";
-    if (!consents.acceptDigitalFinalSale) errors.acceptDigitalFinalSale = "Please confirm you understand that STL files are final sale.";
+    if (!consents.acceptDigitalFinalSale) errors.acceptDigitalFinalSale = "Please confirm you understand that digital files are final sale.";
     setConsentErrors(errors);
     const missingPhone = phoneRequired && phone.trim() === "";
     if (missingPhone) setPhoneError(OFFER_PHONE_MISSING);
@@ -236,7 +236,7 @@ export function OfferCheckoutPanel({ offer }: { offer: OfferDetailReadDTO }) {
           <span className="font-label text-headline-md font-bold text-primary">
             {offer.agreed_amount ? formatMoney(offer.agreed_amount) : formatMoney(offer.current_amount)}
           </span>
-          . If the shop&apos;s price is lower when you check out, you pay the lower price. Paid online; the STL
+          . If the shop&apos;s price is lower when you check out, you pay the lower price. Paid online; the digital
           file is delivered by email after payment.
         </p>
         {offer.checkout_expires_at && (

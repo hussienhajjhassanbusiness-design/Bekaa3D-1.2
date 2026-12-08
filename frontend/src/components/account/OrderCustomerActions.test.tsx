@@ -91,7 +91,7 @@ describe("OrderCustomerActions — cancel", () => {
     renderActions(detailDTO({ can_cancel: true, lines: [lineDTO(), stlLineDTO()] }));
     await user.click(screen.getByRole("button", { name: "Cancel order" }));
     const dialog = screen.getByRole("dialog", { name: "Cancel this order?" });
-    expect(within(dialog).getByText(/STL files in this order aren't affected/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Digital files in this order aren't affected/)).toBeInTheDocument();
     expect(within(dialog).getByText(/won't need to pay for the cancelled items/)).toBeInTheDocument();
     // ADR-038 d23: a self-cancelled cash order counts as an open cash order for 24 hours.
     expect(within(dialog).getByText(/may not be able to choose cash payment for a new order for 24 hours/)).toBeInTheDocument();

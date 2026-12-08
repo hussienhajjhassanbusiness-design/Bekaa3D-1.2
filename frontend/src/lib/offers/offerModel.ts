@@ -42,8 +42,8 @@ const STATUS: Record<OfferStatus, Record<OfferPerspective, { label: string; tone
     admin: { label: "Checkout window ended", tone: "neutral" },
   },
   auto_closed: {
-    customer: { label: "Closed: STL bought another way", tone: "neutral" },
-    admin: { label: "Closed: STL bought another way", tone: "neutral" },
+    customer: { label: "Closed: digital file bought another way", tone: "neutral" },
+    admin: { label: "Closed: digital file bought another way", tone: "neutral" },
   },
 };
 
@@ -122,7 +122,7 @@ export function describeRound(round: OfferRoundReadDTO, perspective: OfferPerspe
     case "checkout_expired":
       return "The checkout window ended";
     case "auto_closed":
-      return "Closed: the STL was bought another way";
+      return "Closed: the digital file was bought another way";
     default:
       return "Offer updated";
   }
@@ -141,7 +141,7 @@ export function offerDeadline(
   return null;
 }
 
-export const UNNAMED_OFFER_PRODUCT = "STL product";
+export const UNNAMED_OFFER_PRODUCT = "Digital file";
 
 export function offerProductName(name: string | null): string {
   return name ?? UNNAMED_OFFER_PRODUCT;

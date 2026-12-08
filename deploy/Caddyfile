@@ -69,6 +69,9 @@ www.{$SITE_DOMAIN} {
 	}
 
 	handle {
-		reverse_proxy frontend:3000
+		# The real client IP, as for the api: SSR passes it on to the api's per-IP limits.
+		reverse_proxy frontend:3000 {
+			header_up X-Forwarded-For {client_ip}
+		}
 	}
 }

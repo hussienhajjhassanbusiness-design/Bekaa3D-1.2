@@ -18,8 +18,10 @@ export function BrandMark({ tone = "primary" }: BrandMarkProps) {
     <span className="inline-flex items-center gap-2.5">
       {/* eslint-disable-next-line @next/next/no-img-element -- a 19 KB static
           PNG at a fixed size: next/image's optimiser adds nothing here. */}
-      <img src="/brand/bekaa3d-mark.png" alt="" width={129} height={144} className="h-9 w-auto shrink-0" />
+      <img src="/brand/bekaa3d-mark.png" alt="Bekaa3D" width={129} height={144} className="h-9 w-auto shrink-0" />
+      {/* The image's alt names the brand; the wordmark would only repeat it. */}
       <span
+        aria-hidden="true"
         className={`font-headline text-headline-md font-extrabold leading-none tracking-tight ${
           tone === "primary" ? "text-primary" : "text-on-surface"
         }`}

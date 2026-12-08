@@ -15,6 +15,7 @@ import { usePathname } from "next/navigation";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { ACCOUNT_NAV_ITEMS } from "./accountNavItems";
 import { LogoutButton } from "@/components/auth/LogoutButton";
+import { AdminPanelLink } from "@/components/layout/AdminPanelLink";
 import { Container } from "@/components/ui/Container";
 import { Icon } from "@/components/ui/Icon";
 
@@ -71,6 +72,7 @@ function AccountShell({ children }: { children: ReactNode }) {
               </Link>
             );
           })}
+          <AdminPanelLink variant="nav" className={`${NAV_LINK_BASE} ${NAV_LINK_IDLE}`} />
           <div className="shrink-0 desktop:mt-3 desktop:border-t desktop:border-outline-variant/30 desktop:pt-3">
             <LogoutButton appearance="nav" />
           </div>

@@ -62,7 +62,7 @@ export function Footer() {
             <BrandMark tone="on-surface" />
             {/* Copy condensed from the approved /about text. */}
             <p className="max-w-sm font-body text-body-md text-on-surface-variant">
-              3D-printed goods made to order, and STL files for makers who print their own.
+              3D-printed goods made to order, and digital design files for makers who print their own.
             </p>
           </div>
 

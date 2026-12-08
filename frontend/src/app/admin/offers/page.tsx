@@ -80,7 +80,7 @@ export default function AdminOffersPage() {
     <>
       <h1 className="break-words font-headline text-headline-lg text-on-surface">Offers</h1>
       <p className="mt-2 max-w-3xl font-body text-body-md text-on-surface-variant">
-        Customers&apos; price offers on STL products. Offers waiting for your reply come first, soonest deadline first.
+        Customers&apos; price offers on digital files. Offers waiting for your reply come first, soonest deadline first.
         An offer expires if its reply deadline passes.
       </p>
       <div className="mt-4 max-w-xs">

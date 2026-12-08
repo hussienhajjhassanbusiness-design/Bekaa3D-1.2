@@ -30,12 +30,12 @@ export default function AboutPage() {
         <div className="mt-10 flex flex-col gap-6 rounded-card border border-outline-variant/30 bg-surface-container-lowest p-6 text-body-md text-on-surface-variant shadow-sm tablet:p-8">
           <p>
             Bekaa3D designs and produces 3D-printed goods, made to order rather than pulled from a warehouse shelf.
-            Every physical piece is printed specifically for the order that requests it, and every STL file is prepared
+            Every physical piece is printed specifically for the order that requests it, and every digital design file is prepared
             for makers who want to print it themselves.
           </p>
           <p>
             Our catalogue covers two kinds of products: ready-made physical prints, available in a choice of material
-            and colour where applicable, and downloadable STL files for anyone running their own printer. Each product
+            and color where applicable, and digital design files, emailed after payment, for anyone running their own printer. Each product
             page lists exactly what that item includes and how it can be purchased.
           </p>
           <p>

@@ -60,6 +60,7 @@ Only expensive-to-reverse decisions belong here. Folder names and small refactor
 - [ADR-052: Homepage hero image - one administrator-uploaded image in an audited setting, through the product-image pipeline (PR #71) - Accepted](ADR-052-homepage-hero-image.md)
 - [ADR-053: Local media service and worker healthcheck - public media served read-only on :8001 in development, and an import-light worker probe (PR #71) - Accepted](ADR-053-local-media-service-and-worker-healthcheck.md)
 - [ADR-054: Restore archived reference values - an archived category, material or colour comes back disabled, audited, never over a live slug or name (NEW-01) - Accepted](ADR-054-restore-archived-reference-values.md)
+- [ADR-055: "Digital file" is the display name of the `stl` product type - any 3D design file format, same manual email delivery, internal names unchanged - Accepted](ADR-055-digital-file-display-name.md)
 
 ## Governance
 

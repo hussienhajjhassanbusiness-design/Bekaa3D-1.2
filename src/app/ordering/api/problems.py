@@ -14,8 +14,8 @@ def already_owned_error(product_ids: Sequence[UUID]) -> ApiError:
     return ApiError(
         status_code=status.HTTP_409_CONFLICT,
         code="PRODUCT_ALREADY_OWNED",
-        title="STL already owned",
-        detail="You already own this STL, or it is in another of your unpaid orders.",
+        title="Digital file already owned",
+        detail="You already own this digital file, or it is in another of your unpaid orders.",
         extensions={"product_ids": [str(p) for p in product_ids]},
     )
 

@@ -55,7 +55,7 @@ export function CancelOrderDialog({ open, order, pending, error, onConfirm, onCl
       </h2>
       <div id={descriptionId} className="mt-3 flex flex-col gap-2 text-body-md text-on-surface-variant">
         <p>The printed items in this order will be cancelled before we start making them. This can&apos;t be undone.</p>
-        {order.containsStl && <p>STL files in this order aren&apos;t affected and will still be emailed to you.</p>}
+        {order.containsStl && <p>Digital files in this order aren&apos;t affected and will still be emailed to you.</p>}
         {paid && <p>You paid online, so the cancelled items will be refunded. The refund will show on this page.</p>}
         {order.paymentMethod === "cash" && !paid && <p>You won&apos;t need to pay for the cancelled items.</p>}
         {order.paymentMethod === "cash" && (

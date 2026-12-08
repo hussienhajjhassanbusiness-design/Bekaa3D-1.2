@@ -176,7 +176,7 @@ describe("ProductDetailView", () => {
     // Batch 3: the labels are spec-tile terms (no trailing colon); none of
     // them, nor the Specifications section itself, may render for an STL.
     expect(screen.queryByText("Material", { exact: true })).not.toBeInTheDocument();
-    expect(screen.queryByText("Colour", { exact: true })).not.toBeInTheDocument();
+    expect(screen.queryByText("Color", { exact: true })).not.toBeInTheDocument();
     expect(screen.queryByText("Dimensions", { exact: true })).not.toBeInTheDocument();
     expect(screen.queryByText(/production lead time/i)).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Specifications" })).not.toBeInTheDocument();
@@ -350,7 +350,7 @@ describe("ProductDetailView", () => {
       renderDetail("dragon");
 
       await screen.findByRole("heading", { level: 1 });
-      expect(screen.getAllByRole("term").map((t) => t.textContent)).toEqual(["Material", "Colour", "Dimensions", "Production lead time"]);
+      expect(screen.getAllByRole("term").map((t) => t.textContent)).toEqual(["Material", "Color", "Dimensions", "Production lead time"]);
       expect(screen.getAllByRole("definition").map((d) => d.textContent)).toEqual(["PLA", "Red", "120 × 80 × 60 mm", "2 days"]);
     });
 

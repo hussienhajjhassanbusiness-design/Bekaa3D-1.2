@@ -264,7 +264,7 @@ export function CustomRequestView({ requestId }: { requestId: string }) {
         </p>
         <dl className="mt-3 grid gap-3 tablet:grid-cols-3">
           <Field label="Preferred material">{lead.preferred_material ?? "—"}</Field>
-          <Field label="Preferred colour">{lead.preferred_colour ?? "—"}</Field>
+          <Field label="Preferred color">{lead.preferred_colour ?? "—"}</Field>
           <Field label="Dimensions">{lead.dimensions ?? "—"}</Field>
         </dl>
       </section>

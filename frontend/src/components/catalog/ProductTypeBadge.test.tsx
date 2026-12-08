@@ -16,6 +16,6 @@ describe("ProductTypeBadge", () => {
 
   it("shows readable text for an STL product", () => {
     render(<ProductTypeBadge type="stl" />);
-    expect(screen.getByText("STL")).toBeInTheDocument();
+    expect(screen.getByText("Digital file")).toBeInTheDocument();
   });
 });

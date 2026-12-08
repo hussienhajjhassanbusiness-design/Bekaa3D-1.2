@@ -9,7 +9,7 @@
 export const CONSENT_COPY = {
   terms: "I agree to the Bekaa3D terms of sale for this order.",
   digitalFinalSale:
-    "I understand that STL files are digital products sold as final sale: an STL purchase can't be cancelled or returned.",
+    "I understand that digital design files are sold as final sale: a digital file purchase can't be cancelled or returned.",
   cashTerms: "I agree to pay the full amount in cash to the courier on delivery, or at pickup.",
 } as const;
 
@@ -23,9 +23,9 @@ export const FULFILLMENT_COPY = {
   // ADR-019: STL files are emailed by our team, never downloaded from the
   // site (phase 5E fixed copy that promised a download).
   digitalOnly:
-    "Your order only has STL files, so nothing is shipped. Our team emails each file to you once your payment is confirmed.",
+    "Your order only has digital files, so nothing is shipped. Our team emails each file to you once your payment is confirmed.",
   mixedDigital:
-    "STL files in this order aren't shipped: our team emails them to you once your payment is confirmed.",
+    "Digital files in this order aren't shipped: our team emails them to you once your payment is confirmed.",
 } as const;
 
 export const PAYMENT_COPY = {
@@ -35,7 +35,7 @@ export const PAYMENT_COPY = {
   cashLabel: "Pay in cash",
   cashHint: "Pay the courier on delivery, or pay when you pick up your order.",
   cashNeedsPhysical:
-    "Cash isn't available because this order includes STL files. Cash is only for orders of physical items.",
+    "Cash isn't available because this order includes digital files. Cash is only for orders of physical items.",
 } as const;
 
 // Why a line can't be checked out (PurchaseRefusal + over_cap).

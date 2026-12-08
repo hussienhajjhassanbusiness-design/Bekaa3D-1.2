@@ -68,12 +68,12 @@ describe("Footer", () => {
     expect(screen.getAllByRole("list")).toHaveLength(4);
   });
 
-  it("shows the real logo mark as a decorative image (the wordmark text names the brand)", () => {
+  it("gives the logo mark the alt text Bekaa3D", () => {
     const { container } = render(<Footer />);
 
     const logo = container.querySelector("img");
     expect(logo).toHaveAttribute("src", "/brand/bekaa3d-mark.png");
-    expect(logo).toHaveAttribute("alt", "");
+    expect(logo).toHaveAttribute("alt", "Bekaa3D");
   });
 
   it("shows the current year in the copyright line", () => {

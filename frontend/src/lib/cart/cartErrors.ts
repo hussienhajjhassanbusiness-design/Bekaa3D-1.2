@@ -26,7 +26,7 @@ export const CART_MESSAGES = {
   // whose max_quantity_per_line is 1, so the copy must not claim "STL".
   singleCopy: "Only one of this item can be in your cart, and it's already there.",
   lineLimit: "Your cart is full. Remove a product to add another.",
-  alreadyOwned: "You already own this STL file, so it can't be added again.",
+  alreadyOwned: "You already own this digital file, so it can't be added again.",
   lineGone: "This item is no longer in your cart. Your cart has been refreshed.",
   verifyEmail: "Verify your email address to add or change items in your cart, or to check out.",
   csrf: "Unable to verify your session. Please refresh the page and try again.",

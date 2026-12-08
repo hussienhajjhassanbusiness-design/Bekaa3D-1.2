@@ -9,7 +9,7 @@ import { useId, useState } from "react";
 
 export const SERIES = {
   physical: { label: "Physical", swatch: "bg-primary" },
-  stl: { label: "STL files", swatch: "bg-info" },
+  stl: { label: "Digital files", swatch: "bg-info" },
 } as const;
 
 export function Legend() {
@@ -68,7 +68,7 @@ export function StackedColumnChart({
               <button
                 key={c.key}
                 type="button"
-                aria-label={`${c.label}: physical ${format(c.physical)}, STL ${format(c.stl)}`}
+                aria-label={`${c.label}: physical ${format(c.physical)}, digital files ${format(c.stl)}`}
                 aria-describedby={active === i ? tooltipId : undefined}
                 // Too narrow to tap on a phone; touch users get the same data from "Show as table".
                 className="pointer-events-none flex h-full min-w-[6px] flex-1 flex-col items-stretch justify-end gap-[2px] rounded-t-[4px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary tablet:pointer-events-auto"
@@ -92,7 +92,7 @@ export function StackedColumnChart({
           >
             <p className="font-semibold">{shown.label}</p>
             <p>Physical: {format(shown.physical)}</p>
-            <p>STL files: {format(shown.stl)}</p>
+            <p>Digital files: {format(shown.stl)}</p>
             <p>Total: {format(shown.physical + shown.stl)}</p>
           </div>
         )}

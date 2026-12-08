@@ -197,7 +197,7 @@ export function CustomerOfferView({ offerId }: { offerId: string }) {
           <p className="flex items-start gap-3 rounded-card border border-info-outline bg-info-container p-4 text-body-md text-on-info-container">
             <Icon name="mail" className="mt-0.5 h-5 w-5 shrink-0 text-info" />
             <span className="min-w-0">
-              This offer has been paid. Your STL file is delivered by email; see{" "}
+              This offer has been paid. Your digital file is delivered by email; see{" "}
               <Link href="/account/orders" className="font-semibold underline">
                 your orders
               </Link>{" "}

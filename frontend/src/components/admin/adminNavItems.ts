@@ -32,7 +32,7 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
     label: "Fulfilment",
     items: [
       { label: "Orders", href: "/admin/orders", icon: "receipt-long" },
-      { label: "STL deliveries", href: "/admin/stl-deliveries", icon: "mail" },
+      { label: "Digital file deliveries", href: "/admin/stl-deliveries", icon: "mail" },
       { label: "Offers", href: "/admin/offers", icon: "sell" },
     ],
   },
@@ -74,7 +74,7 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
     items: [
       { label: "Categories", href: "/admin/categories", icon: "category" },
       { label: "Materials", href: "/admin/materials", icon: "layers" },
-      { label: "Colours", href: "/admin/colours", icon: "palette" },
+      { label: "Colors", href: "/admin/colours", icon: "palette" },
       { label: "Products", href: "/admin/products", icon: "storefront" },
     ],
   },

@@ -41,7 +41,7 @@ export function HeroVisual() {
           {/* eslint-disable-next-line @next/next/no-img-element -- static local brand asset */}
           <img
             src="/brand/bekaa3d-mark.png"
-            alt=""
+            alt="Bekaa3D"
             width={129}
             height={144}
             className="relative w-2/5 drop-shadow-xl"

@@ -32,7 +32,7 @@ export function CategoryShowcaseSection() {
         <SectionHeader
           headingId="categories-heading"
           title="Shop by Category"
-          description="Physical prints and STL files, organised the way you look for them."
+          description="Physical prints and digital files, organised the way you look for them."
         />
         <ul className="grid grid-cols-1 gap-gutter sm:grid-cols-2 lg:grid-cols-4">
           <li className="sm:col-span-2 lg:row-span-2">
@@ -44,7 +44,7 @@ export function CategoryShowcaseSection() {
               <span className="relative mb-3 font-label text-label-caps uppercase tracking-widest text-on-primary-container">Full catalogue</span>
               <span className="relative mb-3 font-headline text-headline-lg">Shop all products</span>
               <span className="relative mb-6 max-w-sm font-body text-body-md text-on-primary">
-                Every physical print and STL file in one place.
+                Every physical print and digital file in one place.
               </span>
               <span className="relative inline-flex items-center gap-2 font-label text-label-caps uppercase">
                 Browse the shop

@@ -54,6 +54,11 @@ services:
         # Hard-coded: production never offers the mock payment page.
         NEXT_PUBLIC_ALLOW_MOCK_PAYMENTS: "false"
     image: bekaa3d-frontend:${APP_TAG:-dev}
+    # Runtime, server-only: SSR reads the catalogue from the api over the compose network,
+    # and robots.txt / sitemap.xml name the public origin.
+    environment:
+      API_INTERNAL_URL: http://api:8000
+      SITE_URL: https://${SITE_DOMAIN}
     restart: unless-stopped
     logging: *logging
     healthcheck:
@@ -81,8 +86,8 @@ services:
       BASE_URL: https://${SITE_DOMAIN}
       FRONTEND_BASE_URL: https://${SITE_DOMAIN}
       GIT_COMMIT_SHA: ${APP_TAG:-dev}
-      # Trust X-Forwarded-For from any peer: only Caddy can reach the api (no ports), and
-      # Caddy replaces X-Forwarded-For with the one client IP it resolved.
+      # Trust X-Forwarded-For from any peer: only Caddy and the frontend's SSR reach the api
+      # (no ports); Caddy sets it to the one client IP it resolved and SSR passes that on.
       FORWARDED_ALLOW_IPS: "*"
     volumes:
       - appdata:/data

@@ -56,13 +56,13 @@ describe("Header", () => {
     expect(brandLink).toHaveAttribute("href", "/");
   });
 
-  it("uses the real logo mark as a decorative image inside the brand link (the text names the link)", () => {
+  it("names the brand link through the logo image's alt text, said once", () => {
     render(<Header />);
 
     const logo = screen.getByRole("link", { name: "Bekaa3D" }).querySelector("img");
     expect(logo).not.toBeNull();
     expect(logo).toHaveAttribute("src", "/brand/bekaa3d-mark.png");
-    expect(logo).toHaveAttribute("alt", "");
+    expect(logo).toHaveAttribute("alt", "Bekaa3D");
   });
 
   it("does not render its own <header> landmark — AppLayout already owns that landmark", () => {

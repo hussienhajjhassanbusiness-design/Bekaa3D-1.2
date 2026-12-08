@@ -4,6 +4,9 @@ import { HomePromotionBanner } from "@/components/home/HomePromotionBanner";
 import { CategoryShowcaseSection } from "@/components/home/CategoryShowcaseSection";
 import { WhyChooseSection } from "@/components/home/WhyChooseSection";
 import { CustomRequestCtaSection } from "@/components/home/CustomRequestCtaSection";
+import { QueryClient, HydrationBoundary, dehydrate } from "@tanstack/react-query";
+import { FEATURED_PRODUCTS_PARAMS } from "@/components/home/featuredProducts";
+import { seedProductList, seedReferenceData } from "@/lib/catalog/serverCatalog";
 
 // REAL STOREFRONT INTEGRATION — PHASE 1: the real Bekaa3D home surface.
 // Featured products and categories come from the real backend (FVS-013's
@@ -20,11 +23,16 @@ import { CustomRequestCtaSection } from "@/components/home/CustomRequestCtaSecti
 // built (redesign plan, Batch 3 deviations). The promo banner now sits after
 // the products, as in Stitch, but only while the backend reports an active
 // promotion — it is driven entirely by GET /api/v1/promotions.
-export default function Home() {
+// Featured products and categories are server-rendered too (serverCatalog.ts).
+export const dynamic = "force-dynamic";
+
+export default async function Home() {
+  const queryClient = new QueryClient();
+  await Promise.all([seedProductList(queryClient, FEATURED_PRODUCTS_PARAMS), seedReferenceData(queryClient, "categories")]);
   return (
-    <>
+    <HydrationBoundary state={dehydrate(queryClient)}>
       <HeroSection
-        supportingCopy="Ready-made physical prints in a choice of material and colour, and downloadable STL files for anyone running their own printer."
+        supportingCopy="Ready-made physical prints in a choice of material and color, and digital design files, emailed after payment, for anyone running their own printer."
         primaryCta={{ label: "Shop Now", href: "/shop" }}
         secondaryCta={{ label: "Learn More", href: "/about" }}
       />
@@ -33,6 +41,6 @@ export default function Home() {
       <HomePromotionBanner />
       <WhyChooseSection />
       <CustomRequestCtaSection />
-    </>
+    </HydrationBoundary>
   );
 }

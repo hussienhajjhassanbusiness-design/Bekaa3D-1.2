@@ -157,7 +157,7 @@ export function AnalyticsView() {
             <dl className="grid grid-cols-2 gap-3 tablet:grid-cols-3 desktop:grid-cols-6">
               <Stat
                 label="Net revenue"
-                hint={`Physical ${formatCents(overview.data.net.physical_cents, overview.data.currency)} · STL ${formatCents(overview.data.net.stl_cents, overview.data.currency)}`}
+                hint={`Physical ${formatCents(overview.data.net.physical_cents, overview.data.currency)} · Digital files ${formatCents(overview.data.net.stl_cents, overview.data.currency)}`}
               >
                 {formatCents(overview.data.net.total_cents, overview.data.currency)}
               </Stat>
@@ -170,7 +170,7 @@ export function AnalyticsView() {
               >
                 {overview.data.pending_offers.total}
               </Stat>
-              <Stat label="STL files to email">{overview.data.stl_lines_awaiting_delivery}</Stat>
+              <Stat label="Digital files to email">{overview.data.stl_lines_awaiting_delivery}</Stat>
             </dl>
           )}
         </AdminSection>
@@ -212,7 +212,7 @@ export function AnalyticsView() {
                       <tr className="border-b border-outline-variant text-on-surface-variant">
                         <th scope="col" className="py-2 pr-4">Period from</th>
                         <th scope="col" className="py-2 pr-4">Physical</th>
-                        <th scope="col" className="py-2 pr-4">STL files</th>
+                        <th scope="col" className="py-2 pr-4">Digital files</th>
                         <th scope="col" className="py-2">Total</th>
                       </tr>
                     </thead>
@@ -264,14 +264,14 @@ export function AnalyticsView() {
         </AdminSection>
 
         <div className="grid gap-6 desktop:grid-cols-2">
-          <AdminSection title="Best-selling STL files" description="Paid, unrefunded lines in the range, by units.">
+          <AdminSection title="Best-selling digital files" description="Paid, unrefunded lines in the range, by units.">
             <QueryState query={stl} />
             {stl.data &&
               (stl.data.items.length === 0 ? (
-                <p className="text-body-md text-on-surface-variant">No STL sales in this range.</p>
+                <p className="text-body-md text-on-surface-variant">No digital file sales in this range.</p>
               ) : (
                 <BarList
-                  label="STL units sold"
+                  label="Digital file units sold"
                   items={stl.data.items.map((i) => ({
                     key: i.product_id,
                     label: i.name,

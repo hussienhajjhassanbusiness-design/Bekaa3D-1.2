@@ -63,7 +63,7 @@ describe("FilterPanel", () => {
   it("keeps a colour-style facet's labels textual, never color-only", () => {
     render(
       <FilterPanel
-        groups={[{ id: "colour", legend: "Colour", options: [{ value: "red", label: "Red", checked: false }] }]}
+        groups={[{ id: "colour", legend: "Color", options: [{ value: "red", label: "Red", checked: false }] }]}
         onChange={vi.fn()}
       />
     );

@@ -18,7 +18,7 @@ export default function AccountOffersPage() {
       <PageHeader
         eyebrow="Account"
         title="Offers"
-        description="Your price offers on STL files. When it's your turn, reply before the deadline or the offer expires."
+        description="Your price offers on digital files. When it's your turn, reply before the deadline or the offer expires."
       />
       <div>
         <OfferList

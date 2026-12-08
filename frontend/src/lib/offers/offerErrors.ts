@@ -28,7 +28,7 @@ export const OFFER_MESSAGES = {
   verifyEmail: "Verify your email address before making or answering offers.",
   sessionExpired: "Your session has expired. Please sign in again.",
   alreadyActive: "You already have an offer in progress on this product.",
-  owned: "You already own this STL, so there's nothing to offer on.",
+  owned: "You already own this digital file, so there's nothing to offer on.",
   notOfferable: "Offers aren't open on this product right now.",
   belowMinimum: "This offer is below the lowest amount we can accept for this product.",
   aboveList: "An offer can't be more than the product's current price.",
@@ -198,9 +198,9 @@ export const OFFER_CHECKOUT_MESSAGES = {
   alreadyActiveProcessing:
     "A payment for this offer's order is already being processed. Check your orders for its result.",
   owned:
-    "You already own this STL, or it's waiting in another of your unpaid orders. Check your orders to complete that payment.",
+    "You already own this digital file, or it's waiting in another of your unpaid orders. Check your orders to complete that payment.",
   notPurchasable: "This product can't be bought right now. Nothing has been charged.",
-  termsRequired: "Please accept the terms of sale and confirm that STL files are final sale.",
+  termsRequired: "Please accept the terms of sale and confirm that digital files are final sale.",
   paused: "The shop isn't accepting orders right now. Your accepted offer is kept until its checkout window ends.",
   onlineUnavailable: "Paying by transfer isn't available right now. Your accepted offer is kept until its checkout window ends.",
   methodNotAllowed: "Paying by transfer can't be used for this order.",

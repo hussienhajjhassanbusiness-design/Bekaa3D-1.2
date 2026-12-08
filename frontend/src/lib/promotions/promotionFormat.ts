@@ -36,7 +36,7 @@ export function discountBadge(type: DiscountType, value: number, currency: strin
 const SCOPE_LABELS: Record<PromotionScope, string> = {
   all: "All products",
   physical: "Physical products",
-  stl: "STL files",
+  stl: "Digital files",
   selected: "Selected products",
 };
 
@@ -47,7 +47,7 @@ export function promotionScopeLabel(scope: PromotionScope): string {
 const SCOPE_PHRASES: Record<PromotionScope, string> = {
   all: "on everything in the shop",
   physical: "on physical prints",
-  stl: "on STL files",
+  stl: "on digital files",
   selected: "on selected products",
 };
 
