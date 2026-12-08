@@ -206,6 +206,8 @@ async def test_an_unverified_user_reads_an_empty_cart_and_cannot_write(
         "contains_physical": False,
         "contains_digital": False,
         "payment_methods": ["online", "cash"],
+        "subtotal": None,
+        "total": None,
         "updated_at": None,
     }
     for response in writes:
