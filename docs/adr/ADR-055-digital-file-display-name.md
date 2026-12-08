@@ -15,7 +15,7 @@ Every visible text called the digital product "STL" or "STL file": the product t
 2. **Every visible text uses it:** customer pages, admin pages, the email action label, in-app notification titles and bodies, frontend error messages, and the API's user-facing problem titles and details.
 3. **Internal names do not change.** The `product_type` / `ProductType` value stays `stl`, as do API fields and enums, database columns, constraints and migrations, code identifiers, the notification template `order_stl_delivered`, the event `stl.delivered`, audit action names, and route paths (`/account/stl-files`, `/admin/stl-deliveries`, `/api/v1/admin/stl-deliveries`), so existing links, stored rows and audit history keep working.
 4. **ADR-019's delivery rules apply to any format.** The administrator emails the file from their own drive, the line waits in `awaiting_delivery`, ownership is a paid unrefunded line, and the platform stores no design file.
-5. **The digital final-sale consent keeps its meaning.** Its wording changes ("digital design files are sold as final sale"), and `DIGITAL_TERMS_VERSION` stays `2026-10-17`. If the owner or legal review treats the new wording as new terms, bumping that version is a one-line follow-up.
+5. **The digital final-sale consent gets a new version.** Its wording now covers any digital design file ("digital design files are sold as final sale"), so `DIGITAL_TERMS_VERSION` moves from `2026-10-17` to `2026-12-08` (owner decision of 2026-12-08). Orders placed before keep `2026-10-17`, the version their customer accepted.
 
 ## Consequences
 
