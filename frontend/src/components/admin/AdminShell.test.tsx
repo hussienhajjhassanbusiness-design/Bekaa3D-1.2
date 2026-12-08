@@ -73,7 +73,7 @@ describe("AdminShell", () => {
     const links = Array.from(nav.querySelectorAll("a")).map((a) => a.textContent);
     expect(links).toEqual([
       "Orders",
-      "STL deliveries",
+      "Digital file deliveries",
       "Offers",
       "Payments",
       "Refunds",
@@ -88,7 +88,7 @@ describe("AdminShell", () => {
       "Customers",
       "Categories",
       "Materials",
-      "Colours",
+      "Colors",
       "Products",
     ]);
     expect(nav.textContent).not.toMatch(/cancellation|shipping|entitlement/i);

@@ -18,7 +18,7 @@ export interface CheckoutConfirmationProps {
   headingRef?: Ref<HTMLHeadingElement>;
 }
 
-const UNKNOWN_PRODUCT = "An STL file";
+const UNKNOWN_PRODUCT = "A digital file";
 const CARD_CLASSES =
   "rounded-card border border-outline-variant/30 bg-surface-container-lowest p-5 shadow-sm tablet:p-8";
 
@@ -97,7 +97,7 @@ export function CheckoutConfirmation({
 
       {dropped.length > 0 && (
         <CheckoutLineIssues
-          message="These STL files were not included in your order because you already own them. You weren't charged for them:"
+          message="These digital files were not included in your order because you already own them. You weren't charged for them:"
           items={dropped}
         />
       )}

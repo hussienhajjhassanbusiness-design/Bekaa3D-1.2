@@ -84,7 +84,7 @@ describe("HeroVisual (homepage hero image)", () => {
     expect(container.querySelector(LOGO)).not.toBeNull();
   });
 
-  it("keeps the hero layout: decorative, the floating cards stay, hidden on phones and shown from tablet up", async () => {
+  it("keeps the hero layout: decorative, no corner cards, hidden on phones and shown from tablet up", async () => {
     mockHero({ url: HERO_URL });
     const { container } = renderHero();
 
@@ -94,8 +94,7 @@ describe("HeroVisual (homepage hero image)", () => {
     expect(side).toHaveClass("hidden", "tablet:block");
     expect(container.querySelector(`img[src="${HERO_URL}"]`)).toHaveAttribute("alt", "");
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
-    expect(side).toHaveTextContent("Physical prints");
-    expect(side).toHaveTextContent("STL files");
+    expect(side.textContent).toBe("");
     expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
   });
 });

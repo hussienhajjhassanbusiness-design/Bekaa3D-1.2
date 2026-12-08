@@ -24,9 +24,9 @@ const MATERIAL_CONFIG: ReferenceDataEntityConfig = {
 };
 
 const COLOUR_CONFIG: ReferenceDataEntityConfig = {
-  entityLabelSingular: "Colour",
-  entityLabelPlural: "Colours",
-  emptyStateMessage: "No colours yet — create one.",
+  entityLabelSingular: "Color",
+  entityLabelPlural: "Colors",
+  emptyStateMessage: "No colors yet — create one.",
   hasSwatchField: true,
   swatchFieldLabel: "Hex value",
   renderSwatch: (value: string) => <span data-testid="swatch" style={{ backgroundColor: value }} />,
@@ -332,7 +332,7 @@ describe("ReferenceDataManager (colour supplemental swatch)", () => {
     const user = userEvent.setup();
     render(<ReferenceDataManager config={COLOUR_CONFIG} entries={[]} onSave={vi.fn()} onArchive={vi.fn()} />);
 
-    await user.click(screen.getByRole("button", { name: /add colour/i }));
+    await user.click(screen.getByRole("button", { name: /add color/i }));
 
     expect(screen.getByLabelText("Hex value")).toBeInTheDocument();
   });

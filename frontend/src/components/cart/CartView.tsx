@@ -83,7 +83,7 @@ export function CartView() {
           Your cart
         </h1>
         <p className="text-body-md text-on-surface-variant">
-          Review your physical items and STL files before you check out.
+          Review your physical items and digital files before you check out.
         </p>
       </div>
       <CartPage

@@ -8,15 +8,15 @@ import type { ReferenceDataEntityConfig } from "@/components/admin/referenceData
 // ReferenceDataManager's own generic test fixture, this page never
 // enables hasSwatchField, since there is no colour-value field to edit.
 const COLOUR_CONFIG: ReferenceDataEntityConfig = {
-  entityLabelSingular: "Colour",
-  entityLabelPlural: "Colours",
-  emptyStateMessage: "No colours yet — create one.",
+  entityLabelSingular: "Color",
+  entityLabelPlural: "Colors",
+  emptyStateMessage: "No colors yet — create one.",
 };
 
 export default function AdminColoursPage() {
   return (
     <>
-      <h1 className="break-words font-headline text-headline-lg text-on-surface">Colours</h1>
+      <h1 className="break-words font-headline text-headline-lg text-on-surface">Colors</h1>
       <div className="mt-4">
         <AdminReferenceDataPage resource="colours" config={COLOUR_CONFIG} />
       </div>

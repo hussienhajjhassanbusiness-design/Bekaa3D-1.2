@@ -12,7 +12,7 @@ export interface ProductTypeBadgeProps {
 // alone.
 const LABELS: Record<ProductTypeUi, string> = {
   physical: "Physical",
-  stl: "STL",
+  stl: "Digital file",
 };
 
 export function ProductTypeBadge({ type }: ProductTypeBadgeProps) {

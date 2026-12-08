@@ -90,6 +90,7 @@ export default defineConfig({
         "promotions.spec.ts",
         "home-hero-image.spec.ts",
         "admin-categories.spec.ts",
+        "admin-product-create.spec.ts",
       ],
       // Uses the system-installed Microsoft Edge (Chromium-based) via
       // Playwright's "channel" option instead of Playwright's own bundled
@@ -129,6 +130,9 @@ export default defineConfig({
       // (buildProxyRewrites); the explicit empty value keeps that true even
       // if the rule's gating ever changes. No spec asserts on image bytes.
       MEDIA_PROXY_TARGET: "",
+      // The specs mock the API in the browser; server-side catalogue reads
+      // (serverCatalog.ts) must not reach a real backend, so they stay off.
+      API_INTERNAL_URL: "",
       // A production build never falls back to the Turnstile test key
       // (turnstileConfig.ts), so captcha forms would render "Verification
       // is unavailable". Inline Cloudflare's public always-pass TEST key.

@@ -166,7 +166,7 @@ export function CartLineItem({ line, pending = false, errorMessage, onQuantityCh
           ) : (
             <div className="flex flex-col gap-1">
               <p className="font-label text-label-caps uppercase text-on-surface-variant">Quantity: {line.quantity}</p>
-              {isStl && <p className="text-xs text-on-surface-variant">STL files are sold one copy per order.</p>}
+              {isStl && <p className="text-xs text-on-surface-variant">Digital files are sold one copy per order.</p>}
             </div>
           )}
 

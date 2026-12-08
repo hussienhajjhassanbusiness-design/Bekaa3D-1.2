@@ -22,7 +22,7 @@ const POINTS: readonly WhyChoosePoint[] = [
   {
     icon: "download",
     heading: "Physical or digital",
-    body: "Buy a finished print, or get the STL file and print it yourself on your own machine.",
+    body: "Buy a finished print, or get the digital design file and print it yourself on your own machine.",
   },
   {
     icon: "verified",

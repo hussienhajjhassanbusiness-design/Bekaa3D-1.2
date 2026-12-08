@@ -174,7 +174,7 @@ export function ProductForm({
                 </option>
               ))}
             </SelectField>
-            <SelectField label="Colour" value={value.colourId} onChange={(e) => patch({ colourId: e.target.value })}>
+            <SelectField label="Color" value={value.colourId} onChange={(e) => patch({ colourId: e.target.value })}>
               <option value="">None</option>
               {colours.map((colour) => (
                 <option key={colour.id} value={colour.id}>

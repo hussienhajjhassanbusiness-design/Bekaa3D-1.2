@@ -145,7 +145,7 @@ describe("OfferList (Batch 7)", () => {
       "Expired",
       "Checkout window ended",
       "Paid",
-      "Closed: STL bought another way",
+      "Closed: digital file bought another way",
       "Status unavailable",
     ]) {
       expect(rows.some((text) => text.includes(label))).toBe(true);

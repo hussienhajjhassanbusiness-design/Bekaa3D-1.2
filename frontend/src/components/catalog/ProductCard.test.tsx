@@ -85,7 +85,7 @@ describe("ProductCard", () => {
 
   it("shows an STL badge for an STL product", () => {
     render(<ProductCard product={{ ...baseProduct, type: "stl" }} />);
-    expect(screen.getByText("STL")).toBeInTheDocument();
+    expect(screen.getByText("Digital file")).toBeInTheDocument();
   });
 
   it("shows a placeholder, never a broken image, when coverImage is null", () => {

@@ -38,9 +38,9 @@ const SECTIONS: readonly LegalSection[] = [
     ],
   },
   {
-    heading: "STL files",
+    heading: "Digital files",
     covers: [
-      "STL files are digital products sold as final sale: an STL purchase can't be cancelled or returned.",
+      "Digital design files are sold as final sale: a digital file purchase can't be cancelled or returned.",
       "Our team emails the file after payment is confirmed.",
       "What you may and may not do with a purchased file.",
     ],

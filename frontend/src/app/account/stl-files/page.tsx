@@ -8,7 +8,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 export default function AccountStlFilesPage() {
   return (
     <>
-      <PageHeader eyebrow="Account" title="My STL files" description="The STL files you own, newest purchase first." />
+      <PageHeader eyebrow="Account" title="My digital files" description="The digital files you own, newest purchase first." />
       <StlFilesList />
     </>
   );

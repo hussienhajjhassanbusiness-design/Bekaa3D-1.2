@@ -160,7 +160,7 @@ describe("AddToCartButton", () => {
 
     await user.click(screen.getByRole("button", { name: "Add to cart" }));
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("You already own this STL file");
+    expect(alert).toHaveTextContent("You already own this digital file");
     expect(alert).not.toHaveTextContent("RAW");
   });
 });

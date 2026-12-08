@@ -8,7 +8,7 @@ import { ProductForm } from "@/components/admin/ProductForm";
 import { useAdminProductCreate } from "@/lib/admin/products/useAdminProductMutations";
 import { useProductFormReferenceData } from "@/lib/admin/products/useProductFormReferenceData";
 import {
-  isPhysicalRequiredFieldsComplete,
+  physicalRequiredFieldErrors,
   isValidSlugFormat,
   toCreateBody,
   describeProductError,
@@ -33,9 +33,7 @@ export default function AdminNewProductPage() {
     }
     if (!form.categoryId) errors.categoryId = "Select a category.";
     if (form.priceCents === null) errors.priceCents = "Enter a price.";
-    if (!isPhysicalRequiredFieldsComplete(form)) {
-      errors.productionLeadTimeDays = errors.productionLeadTimeDays ?? "Required for a physical product.";
-    }
+    Object.assign(errors, physicalRequiredFieldErrors(form));
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
       return;

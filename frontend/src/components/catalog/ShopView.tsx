@@ -116,7 +116,7 @@ export function ShopView() {
     },
     {
       id: "colour",
-      legend: "Colour",
+      legend: "Color",
       options: (coloursQuery.data ?? []).map((colour) => ({
         value: colour.id,
         label: colour.name,
@@ -201,13 +201,13 @@ export function ShopView() {
             <div className="absolute -top-40 left-1/2 h-80 w-full max-w-xl -translate-x-1/2 rounded-full bg-primary/50 blur-3xl" />
           </div>
           <span className="mb-3 block font-label text-label-caps uppercase tracking-widest text-primary-fixed">
-            Physical prints · STL files
+            Physical prints · Digital files
           </span>
           <h1 id="shop-heading" className="font-display text-display text-inverse-on-surface">
             Shop
           </h1>
           <p className="mx-auto mt-3 max-w-xl font-body text-body-lg text-inverse-on-surface">
-            Search the catalogue, or filter by category, material and colour.
+            Search the catalogue, or filter by category, material and color.
           </p>
           <div className="mx-auto mt-8 max-w-2xl text-left">
             <SearchBar

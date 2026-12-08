@@ -92,12 +92,19 @@ describe("HeroSection", () => {
     expect(heading.querySelector(".text-gradient-primary")).toHaveTextContent("Engineered Grade 3D Solutions");
   });
 
-  it("Batch 3: the brand panel is decorative — hidden from assistive tech, with an empty-alt logo", async () => {
+  it("Batch 3: the brand panel is decorative — hidden from assistive tech, logo included", async () => {
     const { container } = render(<HeroSection />);
     await waitFor(() => expect(container.querySelector('img[src="/brand/bekaa3d-mark.png"]')).not.toBeNull());
     const logo = container.querySelector('img[src="/brand/bekaa3d-mark.png"]');
-    expect(logo).toHaveAttribute("alt", "");
+    expect(logo).toHaveAttribute("alt", "Bekaa3D");
     expect(logo!.closest('[aria-hidden="true"]')).not.toBeNull();
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
+  });
+
+  it("puts no overlay chips on the hero image's corners", async () => {
+    const { container } = render(<HeroSection />);
+    await waitFor(() => expect(container.querySelector("[data-hero-visual]")).not.toBeNull());
+    expect(container.querySelector(".glass-panel")).toBeNull();
+    expect(screen.queryByText("Print it yourself")).not.toBeInTheDocument();
   });
 });

@@ -202,7 +202,7 @@ export function ProductDetailView({ slug }: ProductDetailViewProps) {
               </h2>
               <dl className="grid grid-cols-2 gap-3 tablet:gap-4">
                 {product.material && <SpecTile label="Material">{product.material.name}</SpecTile>}
-                {product.colour && <SpecTile label="Colour">{product.colour.name}</SpecTile>}
+                {product.colour && <SpecTile label="Color">{product.colour.name}</SpecTile>}
                 {product.dimensions && (
                   <SpecTile label="Dimensions">
                     {product.dimensions.lengthMm} × {product.dimensions.widthMm} × {product.dimensions.heightMm} mm

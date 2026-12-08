@@ -295,7 +295,7 @@ test.describe("Admin orders + fulfillment (Phase 5H / FVS-030)", () => {
     await expect(page.getByText(/download|upload/i)).toHaveCount(0);
     await page.getByRole("button", { name: "Mark emailed" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Mark emailed" }).click();
-    await expect(page.getByText("No STL files are waiting to be emailed.")).toBeVisible();
+    await expect(page.getByText("No digital files are waiting to be emailed.")).toBeVisible();
     expect(fake.writes.at(-1)).toEqual(expect.objectContaining({ path: `/api/v1/admin/orders/${STL_ORDER_ID}/items/${STL_LINE_ID}/transition`, body: { target_status: "delivered" } }));
     await page.goto(`/admin/orders/${STL_ORDER_ID}`);
     await expect(items(page)).toContainText("Sent by email");

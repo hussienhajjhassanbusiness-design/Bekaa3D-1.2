@@ -79,7 +79,7 @@ describe("AccountLayout", () => {
     expect(links[2]).toHaveAttribute("href", "/account/offers");
     expect(links[3]).toHaveTextContent("Wishlist");
     expect(links[3]).toHaveAttribute("href", "/account/wishlist");
-    expect(links[4]).toHaveTextContent("My STL files");
+    expect(links[4]).toHaveTextContent("My digital files");
     expect(links[4]).toHaveAttribute("href", "/account/stl-files");
     expect(links[5]).toHaveTextContent("Reviews");
     expect(links[5]).toHaveAttribute("href", "/account/reviews");

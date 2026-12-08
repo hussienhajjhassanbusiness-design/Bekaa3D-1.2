@@ -33,7 +33,7 @@ describe("labels", () => {
 
   it("names each server-provided target, never echoing an unknown one", () => {
     expect(describeTransitionAction("in_production", "physical")).toBe("Start production");
-    expect(describeTransitionAction("delivered", "stl")).toBe("Mark STL emailed");
+    expect(describeTransitionAction("delivered", "stl")).toBe("Mark digital file emailed");
     expect(describeTransitionAction("cancelled", "physical")).toBe("Cancel line");
     expect(describeTransitionAction("zzz", "physical")).toBe("Update line");
     expect(describeCancelReason("no_show")).toBe("Customer didn't collect");

@@ -89,7 +89,7 @@ describe("OrderHistoryList", () => {
       ],
     });
     const [stl, pickup] = screen.getAllByRole("listitem");
-    expect(stl).toHaveTextContent("STL files only");
+    expect(stl).toHaveTextContent("Digital files only");
     expect(pickup).toHaveTextContent("Pickup");
   });
 

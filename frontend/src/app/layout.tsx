@@ -13,8 +13,8 @@ import { AuthProvider } from "@/lib/auth/AuthProvider";
 // The default for every page without its own title. No `title.template`: pages
 // that set one already spell out "… — Bekaa3D" themselves.
 export const metadata: Metadata = {
-  title: "Bekaa3D — 3D-printed goods and STL files",
-  description: "3D-printed goods made to order, and STL files for makers who print their own.",
+  title: "Bekaa3D — 3D-printed goods and digital design files",
+  description: "3D-printed goods made to order, and digital design files for makers who print their own.",
 };
 
 // FVS001-T14 — the composition root: the only file that knows about every

@@ -15,13 +15,12 @@ vi.mock("@/components/wishlist/WishlistButton", () => ({ WishlistButton: () => n
 // the root layout (see src/app/layout.test.tsx) — this file tests only
 // Home's own page content.
 
-function renderHome() {
+// Home is an async Server Component; with API_INTERNAL_URL unset it seeds
+// nothing and the sections fetch in the browser, as these tests exercise.
+async function renderHome() {
   const queryClient = new QueryClient();
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <Home />
-    </QueryClientProvider>
-  );
+  const page = await Home();
+  return render(<QueryClientProvider client={queryClient}>{page}</QueryClientProvider>);
 }
 
 function mockApi({ hasFeatured = true, hasCategories = true } = {}) {
@@ -64,47 +63,47 @@ afterEach(() => {
 });
 
 describe("Home (root route /)", () => {
-  it("renders the approved Bekaa3D heading via HeroSection", () => {
+  it("renders the approved Bekaa3D heading via HeroSection", async () => {
     mockApi();
-    renderHome();
+    await renderHome();
 
     expect(
       screen.getByRole("heading", { level: 1, name: /Bekaa3D — Engineered Grade 3D Solutions/i })
     ).toBeInTheDocument();
   });
 
-  it("no longer renders the retired FVS-001 placeholder paragraph", () => {
+  it("no longer renders the retired FVS-001 placeholder paragraph", async () => {
     mockApi();
-    renderHome();
+    await renderHome();
 
     expect(screen.queryByText(/foundation slice/i)).not.toBeInTheDocument();
   });
 
-  it("renders real CTAs to the now-mounted /shop and /about routes", () => {
+  it("renders real CTAs to the now-mounted /shop and /about routes", async () => {
     mockApi();
-    renderHome();
+    await renderHome();
 
     expect(screen.getByRole("link", { name: "Shop Now" })).toHaveAttribute("href", "/shop");
     expect(screen.getByRole("link", { name: "Learn More" })).toHaveAttribute("href", "/about");
   });
 
-  it("renders the Why Choose Bekaa3D static brand section", () => {
+  it("renders the Why Choose Bekaa3D static brand section", async () => {
     mockApi();
-    renderHome();
+    await renderHome();
 
     expect(screen.getByRole("heading", { name: "Why Choose Bekaa3D" })).toBeInTheDocument();
   });
 
   it("renders real featured products when the backend returns some", async () => {
     mockApi({ hasFeatured: true });
-    renderHome();
+    await renderHome();
 
     expect(await screen.findByRole("link", { name: /Articulated Dragon/ })).toBeInTheDocument();
   });
 
   it("omits the featured-products section entirely when there are none — never a fake placeholder grid", async () => {
     mockApi({ hasFeatured: false });
-    renderHome();
+    await renderHome();
 
     await waitFor(() => expect(apiClient.get).toHaveBeenCalled());
     await waitFor(() => expect(screen.queryByRole("heading", { name: "Featured Products" })).not.toBeInTheDocument());
@@ -112,15 +111,15 @@ describe("Home (root route /)", () => {
 
   it("omits the category showcase entirely when there are no categories", async () => {
     mockApi({ hasCategories: false });
-    renderHome();
+    await renderHome();
 
     await waitFor(() => expect(apiClient.get).toHaveBeenCalled());
     await waitFor(() => expect(screen.queryByRole("heading", { name: "Shop by Category" })).not.toBeInTheDocument());
   });
 
-  it("confines the hero's decorative markup to exactly one aria-hidden wrapper, separate from the real heading", () => {
+  it("confines the hero's decorative markup to exactly one aria-hidden wrapper, separate from the real heading", async () => {
     mockApi();
-    const { container } = renderHome();
+    const { container } = await renderHome();
 
     const heroWrapper = container.querySelector(".relative.overflow-hidden");
     expect(heroWrapper).not.toBeNull();
@@ -137,7 +136,7 @@ describe("Home (root route /)", () => {
 
   it("Batch 3: real sections in Stitch order with one h1 and h2 section headings", async () => {
     mockApi();
-    renderHome();
+    await renderHome();
 
     expect(await screen.findByRole("heading", { level: 2, name: "Shop by Category" })).toBeInTheDocument();
     await screen.findByRole("heading", { level: 2, name: "Featured Products" });
@@ -152,7 +151,7 @@ describe("Home (root route /)", () => {
 
   it("Batch 3: every new home link goes to a real route", async () => {
     mockApi();
-    renderHome();
+    await renderHome();
 
     expect(await screen.findByRole("link", { name: /Shop all products/ })).toHaveAttribute("href", "/shop");
     expect(await screen.findByRole("link", { name: /View all products/ })).toHaveAttribute("href", "/shop");
@@ -162,7 +161,7 @@ describe("Home (root route /)", () => {
 
   it("Batch 3: category tiles link to the shop filtered by the real category id", async () => {
     mockApi();
-    renderHome();
+    await renderHome();
 
     const section = (await screen.findByRole("heading", { name: "Shop by Category" })).closest("section")!;
     const categoryLinks = Array.from(section.querySelectorAll("a")).filter((a) => a.getAttribute("href")!.includes("category="));
@@ -172,7 +171,7 @@ describe("Home (root route /)", () => {
 
   it("Batch 3: no invented statistics, testimonials, promotions or discounts", async () => {
     mockApi();
-    renderHome();
+    await renderHome();
 
     await screen.findByRole("heading", { name: "Featured Products" });
     expect(screen.queryByText(/models shipped|tolerance|testimonial|trusted by|% off|discount|redeem/i)).not.toBeInTheDocument();

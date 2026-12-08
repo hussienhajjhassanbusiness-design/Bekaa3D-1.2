@@ -105,7 +105,7 @@ describe("adaptNotification: readable texts per payload.event (notification-cont
     ],
     ["order", { event: "order.shipped", order_number: "B3D-1" }, "Order shipped", "Order B3D-1 is on its way."],
     ["order", { event: "order.cancelled", order_number: "B3D-1", order_cancelled: false }, "Order cancelled", "Some items in order B3D-1 were cancelled."],
-    ["download", { event: "stl.delivered", order_number: "B3D-1", product_name: "Dragon" }, "STL file sent", "We've emailed you the STL file for “Dragon” (order B3D-1)."],
+    ["download", { event: "stl.delivered", order_number: "B3D-1", product_name: "Dragon" }, "Digital file sent", "We've emailed you the digital file for “Dragon” (order B3D-1)."],
     ["offer", { event: "offer.rejected", product_name: "Dragon" }, "Offer declined", "Your offer on “Dragon” was declined."],
     ["refund", { event: "refund.cancelled", order_number: "B3D-1", amount_cents: 500, currency: "USD" }, "Refund cancelled", "A refund of $5.00 on order B3D-1 was cancelled."],
     ["custom_request", { event: "custom_request.submitted", project_title: "Lamp" }, "New custom request", "A customer submitted “Lamp”."],

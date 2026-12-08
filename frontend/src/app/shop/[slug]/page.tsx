@@ -1,15 +1,18 @@
-"use client";
-
-import { useParams } from "next/navigation";
+import { QueryClient, HydrationBoundary, dehydrate } from "@tanstack/react-query";
 import { ProductDetailView } from "@/components/catalog/ProductDetailView";
+import { seedProductDetail } from "@/lib/catalog/serverCatalog";
 
-// FVS-014 — `/shop/:slug`. Entirely client-rendered, matching this app's
-// established data-fetching architecture (every other data page uses
-// TanStack Query client-side; apiClient is a same-origin browser fetch,
-// never usable from a Server Component). `useParams()` reads the already-
-// resolved dynamic segment without the async `params` promise's extra
-// Suspense plumbing, which this simple client page doesn't need.
-export default function ShopProductPage() {
-  const params = useParams<{ slug: string }>();
-  return <ProductDetailView slug={params.slug} />;
+export const dynamic = "force-dynamic";
+
+// FVS-014 — `/shop/:slug`. The server fetches the product so the HTML holds
+// it; a miss (404, API down) leaves the browser fetch and its not-found state.
+export default async function ShopProductPage({ params }: PageProps<"/shop/[slug]">) {
+  const { slug } = await params;
+  const queryClient = new QueryClient();
+  await seedProductDetail(queryClient, slug);
+  return (
+    <HydrationBoundary state={dehydrate(queryClient)}>
+      <ProductDetailView slug={slug} />
+    </HydrationBoundary>
+  );
 }

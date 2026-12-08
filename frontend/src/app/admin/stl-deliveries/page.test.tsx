@@ -27,7 +27,7 @@ describe("/admin/stl-deliveries", () => {
     await screen.findByText("Dragon STL");
     expect(screen.queryByText(/download|upload/i)).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Mark emailed" }));
-    const dialog = screen.getByRole("dialog", { name: "Mark this STL file emailed?" });
+    const dialog = screen.getByRole("dialog", { name: "Mark this digital file emailed?" });
     expect(dialog).toHaveTextContent("sami@example.com");
     await user.click(within(dialog).getByRole("button", { name: "Mark emailed" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
@@ -47,12 +47,12 @@ describe("/admin/stl-deliveries", () => {
     renderPage();
     await user.click(await screen.findByRole("button", { name: "Mark emailed" }));
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Mark emailed" }));
-    expect(await within(screen.getByRole("dialog")).findByRole("alert")).toHaveTextContent("This STL file is already marked as emailed.");
+    expect(await within(screen.getByRole("dialog")).findByRole("alert")).toHaveTextContent("This digital file is already marked as emailed.");
   });
 
   it("empty queue", async () => {
     vi.spyOn(adminOrdersApi, "listStlDeliveries").mockResolvedValue({ items: [], next_cursor: null });
     renderPage();
-    expect(await screen.findByText("No STL files are waiting to be emailed.")).toBeInTheDocument();
+    expect(await screen.findByText("No digital files are waiting to be emailed.")).toBeInTheDocument();
   });
 });

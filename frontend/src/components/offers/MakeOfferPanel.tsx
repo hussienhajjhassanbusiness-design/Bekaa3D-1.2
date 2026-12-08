@@ -122,7 +122,7 @@ function VerifiedMakeOffer({ productId, productName, returnToPath }: Omit<MakeOf
       {live ? (
         !sentId && (
           <p className="font-body text-body-md text-on-surface">
-            You have an offer in progress on this STL ({describeOfferStatus(live.status, "customer").label.toLowerCase()}).{" "}
+            You have an offer in progress on this digital file ({describeOfferStatus(live.status, "customer").label.toLowerCase()}).{" "}
             <Link href={`/account/offers/${encodeURIComponent(live.id)}`} className="font-semibold text-primary underline underline-offset-4">
               View your offer
             </Link>
@@ -166,7 +166,7 @@ function VerifiedMakeOffer({ productId, productName, returnToPath }: Omit<MakeOf
               className="flex flex-col gap-4 rounded-card border border-outline-variant/30 bg-surface-container-low p-6"
             >
               <p className="font-body text-body-md text-on-surface-variant">
-                Propose a price for this STL. We&apos;ll accept, decline or reply with a counter-offer before the deadline.
+                Propose a price for this digital file. We&apos;ll accept, decline or reply with a counter-offer before the deadline.
               </p>
               <MoneyInput
                 label="Your offer"

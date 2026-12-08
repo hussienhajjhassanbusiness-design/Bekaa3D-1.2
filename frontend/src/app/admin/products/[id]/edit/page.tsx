@@ -24,7 +24,7 @@ import {
   toFormValues,
   toUpdateBody,
   toGalleryImages,
-  isPhysicalRequiredFieldsComplete,
+  physicalRequiredFieldErrors,
   isValidSlugFormat,
   describeProductError,
   type ProductFieldErrors,
@@ -115,9 +115,7 @@ export default function AdminProductEditPage() {
     }
     if (!form!.categoryId) errors.categoryId = "Select a category.";
     if (form!.priceCents === null) errors.priceCents = "Enter a price.";
-    if (!isPhysicalRequiredFieldsComplete(form!)) {
-      errors.productionLeadTimeDays = errors.productionLeadTimeDays ?? "Required for a physical product.";
-    }
+    Object.assign(errors, physicalRequiredFieldErrors(form!));
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
       return;

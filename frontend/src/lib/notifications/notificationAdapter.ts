@@ -142,8 +142,8 @@ const EVENT_TEXTS: Readonly<Record<string, EventText>> = {
     },
   },
   "stl.delivered": {
-    title: "STL file sent",
-    body: (p) => `We've emailed you the STL file for ${product(p)} (${order(p)}).`,
+    title: "Digital file sent",
+    body: (p) => `We've emailed you the digital file for ${product(p)} (${order(p)}).`,
   },
   "order.cancelled": {
     title: "Order cancelled",

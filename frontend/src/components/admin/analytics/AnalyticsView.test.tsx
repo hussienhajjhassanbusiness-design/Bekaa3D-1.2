@@ -100,11 +100,11 @@ describe("AnalyticsView", () => {
     renderView();
     const overview = screen.getByRole("region", { name: "Overview" });
     expect(await within(overview).findByText("$45.80")).toBeInTheDocument();
-    expect(within(overview).getByText("Physical $42.00 · STL $3.80")).toBeInTheDocument();
+    expect(within(overview).getByText("Physical $42.00 · Digital files $3.80")).toBeInTheDocument();
     expect(screen.getByText("Showing 2026-11-03 – 2026-12-02 (Asia/Beirut).")).toBeInTheDocument();
     const customers = screen.getByRole("region", { name: "Customers" });
     expect(await within(customers).findByText("$45.80")).toBeInTheDocument();
-    expect(await screen.findByRole("list", { name: "STL units sold" })).toHaveTextContent("Low-Poly Vase STL");
+    expect(await screen.findByRole("list", { name: "Digital file units sold" })).toHaveTextContent("Low-Poly Vase STL");
     expect(screen.getByRole("list", { name: "Requests by stage" })).toHaveTextContent("Submitted2");
     expect(screen.getByText("5 active wishlist entries")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Dragon" })).toHaveAttribute("href", "/shop/dragon");
@@ -116,8 +116,8 @@ describe("AnalyticsView", () => {
     const user = userEvent.setup();
     renderView();
     const revenue = screen.getByRole("region", { name: "Revenue" });
-    const column = await within(revenue).findByRole("button", { name: "2 Dec: physical $24.00, STL $3.80" });
-    expect(within(revenue).getByRole("list", { name: "Legend" })).toHaveTextContent("PhysicalSTL files");
+    const column = await within(revenue).findByRole("button", { name: "2 Dec: physical $24.00, digital files $3.80" });
+    expect(within(revenue).getByRole("list", { name: "Legend" })).toHaveTextContent("PhysicalDigital files");
     fireEvent.mouseEnter(column);
     expect(within(revenue).getByRole("tooltip")).toHaveTextContent("Total: $27.80");
     await user.click(within(revenue).getByRole("button", { name: "Show as table" }));

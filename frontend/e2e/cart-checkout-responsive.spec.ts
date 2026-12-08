@@ -236,7 +236,7 @@ test.describe("Cart and Checkout responsive (redesign Batch 6)", () => {
       await expect(long.getByText("Price when added", { exact: true })).toBeVisible();
       await expect(long.getByText("Current price", { exact: true })).toBeVisible();
       await expect(
-        page.getByRole("article", { name: "Dragon STL" }).getByText("STL files are sold one copy per order.")
+        page.getByRole("article", { name: "Dragon STL" }).getByText("Digital files are sold one copy per order.")
       ).toBeVisible();
       await expect(
         page.getByRole("article", { name: "Spiral Vase" }).getByText(/currently unavailable/i)

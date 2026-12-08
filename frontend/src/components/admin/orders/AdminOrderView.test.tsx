@@ -73,7 +73,7 @@ describe("AdminOrderView — rendering", () => {
     const items = screen.getByRole("region", { name: "Items" });
     expect(within(items).getByRole("button", { name: "Start production" })).toBeInTheDocument();
     expect(within(items).getByRole("button", { name: "Cancel line" })).toBeInTheDocument();
-    expect(within(items).getByRole("button", { name: "Mark STL emailed" })).toBeInTheDocument();
+    expect(within(items).getByRole("button", { name: "Mark digital file emailed" })).toBeInTheDocument();
     expect(within(items).getAllByRole("button")).toHaveLength(3);
     expect(within(items).getByText("Awaiting email delivery")).toBeInTheDocument();
     expect(screen.queryByText(/download|upload/i)).not.toBeInTheDocument();

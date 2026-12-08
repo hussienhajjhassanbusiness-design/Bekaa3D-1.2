@@ -415,7 +415,7 @@ export function CheckoutView() {
             message={problem.message}
             items={problem.droppedProductIds.map((productId) => ({
               productId,
-              name: names[productId] ?? "An STL file",
+              name: names[productId] ?? "A digital file",
             }))}
           />
         )}

@@ -299,7 +299,7 @@ test.describe("Cart (Phase 5C / FVS-025)", () => {
     await page.reload();
     const stl = page.getByRole("article", { name: "Dragon STL" });
     await expect(stl).toBeVisible();
-    await expect(stl.getByText("STL files are sold one copy per order.")).toBeVisible();
+    await expect(stl.getByText("Digital files are sold one copy per order.")).toBeVisible();
     await expect(stl.getByRole("button", { name: /quantity/i })).toHaveCount(0);
     await expect(page.getByRole("region", { name: "Cart summary" })).toContainText("3 items");
     await expect(page.getByRole("region", { name: "Cart summary" })).not.toContainText("$");
