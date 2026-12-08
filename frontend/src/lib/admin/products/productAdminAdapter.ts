@@ -107,10 +107,22 @@ export function isValidSlugFormat(slug: string): boolean {
 // feedback, never authoritative (bekaa3d-api-contract): the server's own
 // 422 is still the final word if this ever disagrees with it.
 export function isPhysicalRequiredFieldsComplete(form: ProductFormValues): boolean {
+  return Object.keys(physicalRequiredFieldErrors(form)).length === 0;
+}
+
+const PHYSICAL_REQUIRED_MESSAGE = "Required for a physical product.";
+
+// One error per empty field, on that field: a single message pinned to the
+// lead time told admins to fix a field they had already filled.
+export function physicalRequiredFieldErrors(form: ProductFormValues): ProductFieldErrors {
+  const errors: ProductFieldErrors = {};
   if (form.type !== "physical") {
-    return true;
+    return errors;
   }
-  return form.productionLeadTimeDays !== null && form.batchSize !== null && form.maxQuantityPerLine !== null;
+  if (form.productionLeadTimeDays === null) errors.productionLeadTimeDays = PHYSICAL_REQUIRED_MESSAGE;
+  if (form.batchSize === null) errors.batchSize = PHYSICAL_REQUIRED_MESSAGE;
+  if (form.maxQuantityPerLine === null) errors.maxQuantityPerLine = PHYSICAL_REQUIRED_MESSAGE;
+  return errors;
 }
 
 function isApiError(error: unknown): error is ApiError {
@@ -158,7 +170,10 @@ export function describeProductError(error: unknown): ProductErrorResult {
         const backendField = item.loc.at(-1);
         const formField = typeof backendField === "string" ? LOC_TO_FORM_FIELD[backendField] : undefined;
         if (formField) {
-          fieldErrors[formField] = "Enter a valid value for this field.";
+          // The backend's `msg` only picks the branch; it is never shown.
+          fieldErrors[formField] = item.msg.startsWith("is required")
+            ? PHYSICAL_REQUIRED_MESSAGE
+            : "Enter a valid value for this field.";
         }
       }
       if (Object.keys(fieldErrors).length > 0) {

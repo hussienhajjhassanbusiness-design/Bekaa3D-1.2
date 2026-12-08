@@ -17,9 +17,9 @@ describe("TermsPage (/terms)", () => {
   it("covers the STL final-sale rule checkout asks the customer to accept", () => {
     render(<TermsPage />);
 
-    expect(screen.getByRole("heading", { level: 2, name: "STL files" })).toBeInTheDocument();
-    expect(CONSENT_COPY.digitalFinalSale).toContain("an STL purchase can't be cancelled or returned");
-    expect(screen.getByText(/an STL purchase can't be cancelled or returned/)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Digital files" })).toBeInTheDocument();
+    expect(CONSENT_COPY.digitalFinalSale).toContain("a digital file purchase can't be cancelled or returned");
+    expect(screen.getByText(/a digital file purchase can't be cancelled or returned/)).toBeInTheDocument();
   });
 
   it("names the page and keeps the placeholder out of search results", () => {

@@ -7,8 +7,7 @@ import { ProductGrid } from "@/components/catalog/ProductGrid";
 import { Container } from "@/components/ui/Container";
 import { Icon } from "@/components/ui/Icon";
 import { SectionHeader } from "@/components/ui/SectionHeader";
-
-const FEATURED_PRODUCTS_LIMIT = 8;
+import { FEATURED_PRODUCTS_PARAMS } from "./featuredProducts";
 
 // #FVS022-FEATURED-PRODUCTS-SECTION
 //
@@ -22,7 +21,7 @@ const FEATURED_PRODUCTS_LIMIT = 8;
 // section header with a "View all products" link to the real /shop, and
 // the showcase grid (4-up from 1280px).
 export function FeaturedProductsSection() {
-  const featuredQuery = useProducts({ featured: true, limit: FEATURED_PRODUCTS_LIMIT });
+  const featuredQuery = useProducts(FEATURED_PRODUCTS_PARAMS);
   const cardModels = (featuredQuery.data?.pages ?? []).flatMap((page) => page.items).map(toProductCardModel);
 
   // Shows the loading skeleton (FVS-022's own required UX state) while

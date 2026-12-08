@@ -58,7 +58,7 @@ export function CheckoutItems({ cart, children }: CheckoutItemsProps) {
                   </p>
                 </div>
                 <p className="text-xs text-on-surface-variant">
-                  {isStl ? "STL file (sent by email)" : "Physical item"} · Qty {line.quantity}
+                  {isStl ? "Digital file — sent to your email after payment" : "Physical item"} · Qty {line.quantity}
                 </p>
                 {line.priceChanged && (
                   <p className="flex items-center gap-1.5 text-xs font-semibold text-on-warning-container">

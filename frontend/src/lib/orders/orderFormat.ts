@@ -13,7 +13,7 @@ export function formatOrderDateTime(iso: string): string {
 export function fulfillmentLabel(method: string | null): string {
   if (method === "delivery") return "Delivery";
   if (method === "pickup") return "Pickup";
-  if (method === null) return "STL files only";
+  if (method === null) return "Digital files only";
   return "Fulfillment unavailable";
 }
 

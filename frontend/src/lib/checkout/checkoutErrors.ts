@@ -30,9 +30,9 @@ export const CHECKOUT_MESSAGES = {
   priceChanged: "Some prices have changed since you added these items. Nothing has been charged.",
   linesRefused: "Some items in your cart can't be ordered right now. Nothing has been charged.",
   alreadyOwned:
-    "You already own one or more of these STL files, or they're in another of your unpaid orders. Remove them from your cart to continue.",
+    "You already own one or more of these digital files, or they're in another of your unpaid orders. Remove them from your cart to continue.",
   cartEmpty: "Your cart is empty, so there's nothing to order.",
-  cartEmptyOwned: "Every STL file in your cart is one you already own, so there was nothing left to order.",
+  cartEmptyOwned: "Every digital file in your cart is one you already own, so there was nothing left to order.",
   invalidDetails: "Some of your checkout details are invalid. Please review them and try again.",
   invalidPhone: "Enter a valid Lebanese phone number.",
   contactPhoneRequired:
@@ -41,7 +41,7 @@ export const CHECKOUT_MESSAGES = {
   fulfillmentRequired: "Choose delivery or pickup.",
   paymentRequired: "Choose how you'd like to pay.",
   termsRequired: "Please accept the terms of sale to place your order.",
-  digitalRequired: "Please confirm you understand that STL files are final sale.",
+  digitalRequired: "Please confirm you understand that digital files are final sale.",
   cashTermsRequired: "Please accept the cash payment terms.",
   noteTooLong: "Notes can be at most 1000 characters.",
   invalidFulfillment:

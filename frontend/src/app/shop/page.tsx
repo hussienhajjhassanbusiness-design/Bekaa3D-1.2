@@ -1,18 +1,34 @@
-"use client";
-
-import { Suspense } from "react";
-import { LoadingSpinner } from "@/components/feedback/LoadingSpinner";
+import { QueryClient, HydrationBoundary, dehydrate } from "@tanstack/react-query";
 import { ShopView } from "@/components/catalog/ShopView";
+import { parseShopUrlState } from "@/lib/catalog/shopUrlState";
+import { toProductsQueryParams } from "@/lib/catalog/shopQueryAdapter";
+import { seedProductList, seedReferenceData } from "@/lib/catalog/serverCatalog";
 
-// FVS-013 — `/shop`. useSearchParams() opts the page out of static
-// prerendering unless wrapped in Suspense (Next.js App Router
-// requirement, matching src/app/login/page.tsx's own precedent) — the
-// fallback is never visible in practice since the value is available
-// synchronously on the client.
-export default function ShopPage() {
+export const dynamic = "force-dynamic";
+
+function toUrlSearchParams(raw: Record<string, string | string[] | undefined>): URLSearchParams {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(raw)) {
+    for (const item of Array.isArray(value) ? value : value === undefined ? [] : [value]) search.append(key, item);
+  }
+  return search;
+}
+
+// FVS-013 — `/shop`. The server fetches the first page for the URL's filters
+// with the same params ShopView derives, so the HTML holds the products.
+// Rendered per request, so ShopView's useSearchParams needs no Suspense boundary.
+export default async function ShopPage({ searchParams }: PageProps<"/shop">) {
+  const params = toProductsQueryParams(parseShopUrlState(toUrlSearchParams(await searchParams)));
+  const queryClient = new QueryClient();
+  await Promise.all([
+    seedProductList(queryClient, params),
+    seedReferenceData(queryClient, "categories"),
+    seedReferenceData(queryClient, "materials"),
+    seedReferenceData(queryClient, "colours"),
+  ]);
   return (
-    <Suspense fallback={<LoadingSpinner />}>
+    <HydrationBoundary state={dehydrate(queryClient)}>
       <ShopView />
-    </Suspense>
+    </HydrationBoundary>
   );
 }

@@ -4,6 +4,7 @@
 **Date:** 2026-10-06
 **Source basis:** Business decision by the owner, 2026-10-06; SRS §1, §3, §5, §9, §10, §20.3, §21, §24
 **Supersedes:** [ADR-014](ADR-014-entitlements-and-protected-downloads.md) in full; the `downloads` half of [ADR-015](ADR-015-partition-high-volume-logs.md)
+**Amended by:** [ADR-055](ADR-055-digital-file-display-name.md): customers and administrators see this product type as "Digital file" (any 3D design file format); the internal `stl` name and these delivery rules are unchanged.
 
 ## Context
 

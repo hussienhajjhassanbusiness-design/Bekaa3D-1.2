@@ -17,18 +17,18 @@ describe("ProductTypeSelector", () => {
     render(<ProductTypeSelector mode="create" value="physical" onChange={vi.fn()} />);
     expect(screen.getAllByRole("radio")).toHaveLength(2);
     expect(screen.getByRole("radio", { name: /physical/i })).toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: /stl/i })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /digital file/i })).toBeInTheDocument();
   });
 
   it("is selectable in create mode", () => {
     render(<ProductTypeSelector mode="create" value="physical" onChange={vi.fn()} />);
     expect(screen.getByRole("radio", { name: /physical/i })).not.toBeDisabled();
-    expect(screen.getByRole("radio", { name: /stl/i })).not.toBeDisabled();
+    expect(screen.getByRole("radio", { name: /digital file/i })).not.toBeDisabled();
   });
 
   it("reflects the current value as checked", () => {
     render(<ProductTypeSelector mode="create" value="stl" onChange={vi.fn()} />);
-    expect(screen.getByRole("radio", { name: /stl/i })).toBeChecked();
+    expect(screen.getByRole("radio", { name: /digital file/i })).toBeChecked();
     expect(screen.getByRole("radio", { name: /physical/i })).not.toBeChecked();
   });
 
@@ -37,7 +37,7 @@ describe("ProductTypeSelector", () => {
     const user = userEvent.setup();
     render(<ProductTypeSelector mode="create" value="physical" onChange={onChange} />);
 
-    await user.click(screen.getByRole("radio", { name: /stl/i }));
+    await user.click(screen.getByRole("radio", { name: /digital file/i }));
 
     expect(onChange).toHaveBeenCalledWith("stl");
   });
@@ -45,7 +45,7 @@ describe("ProductTypeSelector", () => {
   it("locks both options in edit mode", () => {
     render(<ProductTypeSelector mode="edit" value="physical" onChange={vi.fn()} />);
     expect(screen.getByRole("radio", { name: /physical/i })).toBeDisabled();
-    expect(screen.getByRole("radio", { name: /stl/i })).toBeDisabled();
+    expect(screen.getByRole("radio", { name: /digital file/i })).toBeDisabled();
   });
 
   it("never calls onChange when a locked option is clicked in edit mode", async () => {
@@ -53,7 +53,7 @@ describe("ProductTypeSelector", () => {
     const user = userEvent.setup();
     render(<ProductTypeSelector mode="edit" value="physical" onChange={onChange} />);
 
-    await user.click(screen.getByRole("radio", { name: /stl/i }));
+    await user.click(screen.getByRole("radio", { name: /digital file/i }));
 
     expect(onChange).not.toHaveBeenCalled();
   });

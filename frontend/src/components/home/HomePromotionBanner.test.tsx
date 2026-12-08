@@ -63,7 +63,7 @@ describe("HomePromotionBanner", () => {
     mockApi([{ ...EID, discount_type: "fixed", discount_value: 500, currency: "USD", scope: "stl", badge_text: null }]);
     renderBanner();
     expect(await screen.findByRole("heading", { level: 2, name: /\$5 OFF\s*Eid Sale/ })).toBeInTheDocument();
-    expect(screen.getByText(/Save \$5 on STL files until/)).toBeInTheDocument();
+    expect(screen.getByText(/Save \$5 on digital files until/)).toBeInTheDocument();
   });
 
   it("renders nothing at all when no promotion is active — no placeholder campaign", async () => {

@@ -36,7 +36,7 @@ async function fillIdea(page: Page) {
   await page.getByLabel("Phone").fill("+961 70 123 456");
   await page.getByLabel("Project title").fill("Cedar lamp");
   await page.getByLabel("Description").fill("A lamp shaped like a cedar.\nAbout 20 cm tall.");
-  await page.getByLabel("Preferred colour (optional)").fill("Green");
+  await page.getByLabel("Preferred color (optional)").fill("Green");
 }
 
 test.describe("Bring Your Idea (Phase 6B-2)", () => {

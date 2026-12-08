@@ -103,7 +103,7 @@ async def test_checkout_places_a_pending_order_at_the_live_price(
     assert stored.customer_email_snapshot == user.email
     assert stored.customer_note == "Thanks"
     assert stored.terms_accepted_at == stored.digital_terms_accepted_at is not None
-    assert (stored.digital_terms_version, stored.cash_terms_accepted_at) == ("2026-10-17", None)
+    assert (stored.digital_terms_version, stored.cash_terms_accepted_at) == ("2026-12-08", None)
     assert stored.amount_cents == 900
     assert stored.provider_payment_id.startswith("mock_")
     assert (stored.state, stored.status_code) == ("done", 201)

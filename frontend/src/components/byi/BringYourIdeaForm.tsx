@@ -168,7 +168,7 @@ function ByiFields({ uploader, captcha }: { uploader: ReactNode; captcha: ReactN
               </div>
               <div className="min-w-0">
                 <TextField
-                  label="Preferred colour (optional)"
+                  label="Preferred color (optional)"
                   maxLength={BYI_LIMITS.preference}
                   error={errors.preferred_colour?.message}
                   {...register("preferred_colour")}

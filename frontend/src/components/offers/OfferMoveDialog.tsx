@@ -48,7 +48,7 @@ function description(move: OfferMove, perspective: OfferPerspective, amount: str
   switch (move) {
     case "accept":
       return perspective === "customer"
-        ? `You agree to buy this STL for ${amount}. A checkout window opens; pay within it to keep this price.`
+        ? `You agree to buy this digital file for ${amount}. A checkout window opens; pay within it to keep this price.`
         : `The customer's ${amount} is accepted (or today's list price, if that is lower). They then have a limited window to check out.`;
     case "counter":
       return perspective === "customer"

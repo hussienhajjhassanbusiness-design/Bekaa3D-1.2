@@ -43,7 +43,7 @@ describe("BringYourIdeaForm", () => {
       "Project title",
       "Description",
       "Preferred material (optional)",
-      "Preferred colour (optional)",
+      "Preferred color (optional)",
       "Dimensions (optional)",
       "Reference images (optional)",
     ]) {

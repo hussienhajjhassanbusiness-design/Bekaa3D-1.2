@@ -118,7 +118,7 @@ describe("AdminProductEditPage", () => {
     const physicalRadio = screen.getByRole("radio", { name: "Physical" });
     expect(physicalRadio).toBeChecked();
     expect(physicalRadio).toBeDisabled();
-    expect(screen.getByRole("radio", { name: /stl/i })).toBeDisabled();
+    expect(screen.getByRole("radio", { name: /digital file/i })).toBeDisabled();
   });
 
   it("saves with the fetched version in the body", async () => {

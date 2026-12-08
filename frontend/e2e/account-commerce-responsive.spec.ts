@@ -305,7 +305,7 @@ test.describe("Account commerce pages responsive (redesign Batch 7)", () => {
       ).toBeVisible();
       await expect(page.getByRole("region", { name: "Refunds" })).toContainText("Cancellation refund · Refunded");
       await expect(page.getByRole("region", { name: "Delivery" })).toContainText(ADDRESS.landmark_notes);
-      await expect(page.getByRole("region", { name: "Items" })).toContainText("STL file, sent by email");
+      await expect(page.getByRole("region", { name: "Items" })).toContainText("Digital file — sent to your email after payment");
       await expect(page.getByRole("region", { name: "Order updates" }).getByRole("listitem")).toHaveCount(8);
       await expect(page.getByRole("link", { name: /download/i })).toHaveCount(0);
       await expectNoOverflow(page);

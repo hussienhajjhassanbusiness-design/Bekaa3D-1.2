@@ -177,7 +177,7 @@ test.describe("Storefront pages (redesign batch 3)", () => {
     await expect(main).toHaveAttribute("alt", "Dragon, side");
     await expect(page.getByRole("button", { name: "Dragon, side" })).toHaveAttribute("aria-current", "true");
 
-    await expect(page.getByRole("term")).toHaveText(["Material", "Colour", "Dimensions", "Production lead time"]);
+    await expect(page.getByRole("term")).toHaveText(["Material", "Color", "Dimensions", "Production lead time"]);
     await expect(page.getByRole("link", { name: "Toys and Figures" })).toHaveAttribute("href", "/shop?category=cat-1");
   });
 

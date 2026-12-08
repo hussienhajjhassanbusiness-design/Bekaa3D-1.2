@@ -16,9 +16,9 @@ import type { OwnedStlFile } from "@/lib/stl/stlFilesApi";
 import { useOwnedStlFiles } from "@/lib/stl/useStlFiles";
 
 export const STL_FILES_MESSAGES = {
-  loadFailed: "We couldn't load your STL files. Please try again.",
-  sessionExpired: "Your session has expired. Please sign in again to see your STL files.",
-  empty: "You don't own any STL files yet. Files you buy are listed here once paid.",
+  loadFailed: "We couldn't load your digital files. Please try again.",
+  sessionExpired: "Your session has expired. Please sign in again to see your digital files.",
+  empty: "You don't own any digital files yet. Files you buy are listed here once paid.",
 } as const;
 
 // #FVS-STL-FILES (FE-07) — /account/stl-files: the STL files the customer
@@ -27,7 +27,7 @@ export const STL_FILES_MESSAGES = {
 export function StlFilesList() {
   const query = useOwnedStlFiles();
 
-  if (query.isPending) return <AccountListSkeleton label="Loading your STL files…" />;
+  if (query.isPending) return <AccountListSkeleton label="Loading your digital files…" />;
   if (query.isError) {
     if (query.error.kind === "http" && query.error.status === 401) {
       return (
@@ -41,7 +41,7 @@ export function StlFilesList() {
   if (files.length === 0) {
     return (
       <div className={ACCOUNT_CARD}>
-        <EmptyState icon="deployed-code" message={STL_FILES_MESSAGES.empty} actionLabel="Browse STL files" actionHref="/shop" />
+        <EmptyState icon="deployed-code" message={STL_FILES_MESSAGES.empty} actionLabel="Browse digital files" actionHref="/shop" />
       </div>
     );
   }

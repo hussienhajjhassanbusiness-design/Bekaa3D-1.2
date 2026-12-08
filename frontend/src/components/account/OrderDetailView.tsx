@@ -207,7 +207,7 @@ function FulfillmentSection({ order, pickup }: { order: OrderDetailModel; pickup
     return (
       <AccountSection title="Delivery" icon="mail">
         <p className="text-body-md text-on-surface">
-          This order only has STL files, so nothing is shipped. Our team emails each file to you once it&apos;s paid.
+          This order only has digital files, so nothing is shipped. Our team emails each file to you once it&apos;s paid.
         </p>
       </AccountSection>
     );

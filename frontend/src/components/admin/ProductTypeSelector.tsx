@@ -16,7 +16,7 @@ export interface ProductTypeSelectorProps {
 
 const OPTIONS: { value: ProductTypeOption; label: string }[] = [
   { value: "physical", label: "Physical" },
-  { value: "stl", label: "STL (digital)" },
+  { value: "stl", label: "Digital file" },
 ];
 
 // #FVS011-PRODUCT-TYPE

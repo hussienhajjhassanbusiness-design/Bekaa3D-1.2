@@ -67,7 +67,7 @@ export function OfferList({
       <div className={ACCOUNT_CARD}>
         <EmptyState
           icon="sell"
-          message="You haven't made any offers yet. Offers can be made on STL files in the shop."
+          message="You haven't made any offers yet. Offers can be made on digital files in the shop."
           actionLabel="Browse the shop"
           actionHref="/shop"
         />

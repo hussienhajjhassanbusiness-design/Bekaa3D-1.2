@@ -185,7 +185,7 @@ function CancelOrder({
         title="Cancel this order?"
         description={
           <p>
-            Cancels every printed item not yet shipped or collected. STL files are not affected.
+            Cancels every printed item not yet shipped or collected. Digital files are not affected.
             {order.payment_reached_paid ? " The cancelled items will be refunded to the customer." : ""} This can&apos;t
             be undone.
           </p>

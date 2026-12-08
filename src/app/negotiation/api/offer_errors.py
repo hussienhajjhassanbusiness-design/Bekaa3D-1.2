@@ -35,15 +35,15 @@ def translate(exc: NegotiationDomainError) -> ApiError | RequestValidationError:
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             code="PRODUCT_NOT_PURCHASABLE",
             title="Product cannot be offered on",
-            detail="Offers are open only on available STL products.",
+            detail="Offers are open only on available digital files.",
             extensions={"reason": exc.reason},
         )
     if isinstance(exc, OfferProductOwnedError):
         return ApiError(
             status_code=status.HTTP_409_CONFLICT,
             code="PRODUCT_ALREADY_OWNED",
-            title="STL already owned",
-            detail="You already own this STL.",
+            title="Digital file already owned",
+            detail="You already own this digital file.",
         )
     if isinstance(exc, OfferAlreadyActiveError):
         return ApiError(

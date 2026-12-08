@@ -79,7 +79,7 @@ export function PromotionProductPicker({ selectedIds, onChange, error, disabled 
                 />
                 <span className="min-w-0 flex-1 break-words text-body-md text-on-surface">{product.name}</span>
                 <span className="shrink-0 font-label text-label-sm uppercase text-on-surface-variant">
-                  {product.type === "stl" ? "STL" : "Physical"} ·{" "}
+                  {product.type === "stl" ? "Digital file" : "Physical"} ·{" "}
                   <PriceDisplay amountCents={product.price.amount_cents} currency={product.price.currency} />
                 </span>
               </label>

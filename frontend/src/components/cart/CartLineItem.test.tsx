@@ -72,7 +72,7 @@ describe("CartLineItem", () => {
   it("STL: no stepper at all, quantity fixed at 1 with an explanation", () => {
     renderLine({ productType: "stl", quantity: 1, maxQuantity: null, name: "Dragon STL" });
     expect(screen.queryByRole("button", { name: /quantity/i })).not.toBeInTheDocument();
-    expect(screen.getByText("STL")).toBeInTheDocument();
+    expect(screen.getByText("Digital file")).toBeInTheDocument();
     expect(screen.getByText(/one copy per order/i)).toBeInTheDocument();
   });
 

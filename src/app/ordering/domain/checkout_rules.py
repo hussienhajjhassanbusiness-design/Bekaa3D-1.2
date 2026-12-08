@@ -27,7 +27,8 @@ from app.ordering.domain.payment_recovery import MANUAL_PROVIDER
 
 OVER_CAP = "over_cap"
 # Plan addition (Q18, ADR-032): a constant until a settings value exists.
-DIGITAL_TERMS_VERSION = "2026-10-17"
+# Bumped by ADR-055 when the consent wording moved from STL to any digital file.
+DIGITAL_TERMS_VERSION = "2026-12-08"
 
 
 @dataclass(frozen=True)
@@ -155,7 +156,7 @@ def totals(lines: Sequence[NewOrderLine]) -> Totals:
 def require_consent(command: CheckoutCommand, *, has_stl: bool) -> None:
     """BR-060: STL purchases are final, and the customer must say so."""
     if has_stl and not command.accept_digital_final_sale:
-        raise ConsentRequiredError("accept_digital_final_sale is required for STL lines.")
+        raise ConsentRequiredError("accept_digital_final_sale is required for digital file lines.")
 
 
 def require_cash_terms(command: CheckoutCommand) -> None:

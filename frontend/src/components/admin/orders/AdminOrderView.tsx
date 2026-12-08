@@ -237,7 +237,7 @@ function LineRow({ line }: { line: AdminOrderLineReadDTO }) {
       <div className="min-w-0">
         <p className="font-semibold text-on-surface">{line.name}</p>
         <p className="text-xs text-on-surface-variant">
-          {line.product_type === "stl" ? "STL file (emailed by hand)" : "Printed item"} · Qty {line.quantity} ×{" "}
+          {line.product_type === "stl" ? "Digital file (emailed by hand)" : "Printed item"} · Qty {line.quantity} ×{" "}
           <Amount price={line.unit_price} />
         </p>
         <div className="mt-1 flex flex-wrap items-center gap-2">

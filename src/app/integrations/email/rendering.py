@@ -325,7 +325,7 @@ def _admin_payment_alert(payload: dict[str, Any], site: _Site) -> Content:
 def _generic(template: str, payload: dict[str, Any], site: _Site) -> Content:
     """Every template without its own wording yet (the follow-up in the VS-021 plan)."""
     if template == "order_stl_delivered":
-        action = Action("View your STL files", site.url("/account/stl-files"))
+        action = Action("View your digital files", site.url("/account/stl-files"))
     elif template.startswith("offer_"):
         offer_id = _uuid(payload.get("offer_id"))
         path = f"/account/offers/{offer_id}" if offer_id else "/account/offers"

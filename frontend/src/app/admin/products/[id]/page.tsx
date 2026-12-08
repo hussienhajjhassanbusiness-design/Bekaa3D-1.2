@@ -87,7 +87,7 @@ export default function AdminProductDetailPage() {
       <dl className="mt-6 grid gap-4 rounded-card border border-outline-variant/40 bg-surface-container-lowest p-5 shadow-sm tablet:p-6 tablet:grid-cols-2">
         <div>
           <dt className="font-label text-label-sm uppercase text-on-surface-variant">Type</dt>
-          <dd className="mt-1 text-body-md text-on-surface">{product.type === "physical" ? "Physical" : "STL"}</dd>
+          <dd className="mt-1 text-body-md text-on-surface">{product.type === "physical" ? "Physical" : "Digital file"}</dd>
         </div>
         <div>
           <dt className="font-label text-label-sm uppercase text-on-surface-variant">Price</dt>

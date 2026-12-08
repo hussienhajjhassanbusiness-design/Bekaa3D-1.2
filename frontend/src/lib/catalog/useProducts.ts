@@ -21,11 +21,16 @@ import type { ProductsQueryParams } from "./productTypes";
 // one page starting there, not the full accumulated scroll history, which
 // a single opaque cursor cannot reconstruct anyway (C2: cursors are not
 // random-access).
+// Server-rendered pages hand this data over fresh (serverCatalog.ts); without a
+// staleTime the browser would refetch it at once, a second read on the per-IP limit.
+export const CATALOGUE_STALE_TIME_MS = 30_000;
+
 export function useProducts(params: ProductsQueryParams) {
   return useInfiniteQuery({
     queryKey: productsKeys.list(params),
     queryFn: ({ pageParam }) => productsApi.listProducts({ ...params, cursor: pageParam ?? undefined }),
     initialPageParam: params.cursor,
     getNextPageParam: (lastPage) => lastPage.next_cursor ?? undefined,
+    staleTime: CATALOGUE_STALE_TIME_MS,
   });
 }

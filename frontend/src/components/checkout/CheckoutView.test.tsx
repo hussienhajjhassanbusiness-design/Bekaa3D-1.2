@@ -381,7 +381,7 @@ describe("CheckoutView submission", () => {
     placeSpy.mockResolvedValue(onlineRead());
     const u = user();
     renderView();
-    expect(await screen.findByText(/Your order only has STL files/)).toBeInTheDocument();
+    expect(await screen.findByText(/Your order only has digital files/)).toBeInTheDocument();
     expect(screen.queryByRole("radio", { name: /^Delivery/ })).not.toBeInTheDocument();
     expect(screen.getByRole("radio", { name: /Pay in cash/ })).toBeDisabled();
     await u.click(screen.getByRole("radio", { name: /Pay by transfer/ }));
@@ -649,7 +649,7 @@ describe("CheckoutView layout (redesign Batch 6)", () => {
     renderView();
     expect(await screen.findByRole("heading", { level: 2, name: "Delivery" })).toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "Delivery or pickup" })).not.toBeInTheDocument();
-    expect(screen.getByText(/Your order only has STL files/)).toBeInTheDocument();
+    expect(screen.getByText(/Your order only has digital files/)).toBeInTheDocument();
   });
 
   it("while submitting: Place order is busy and disabled, the choices are locked, and the state is announced", async () => {

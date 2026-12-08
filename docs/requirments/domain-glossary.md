@@ -28,7 +28,8 @@ A synonym must not be introduced when a canonical term already exists.
 | **Catalogue**                   | The searchable public collection of physical and STL products.                                                                                                                 | Inventory, Cart, Admin product editor                                   |
 | **Product**                     | A sellable catalogue item shared by both physical and STL product types.                                                                                                       | Order Item, Cart Item                                                   |
 | **Physical Product**            | A made-to-order product that requires production and may be delivered or collected from the workshop.                                                                          | Stocked inventory item, STL Product                                     |
-| **STL Product**                 | A digital product whose files the administrator emails to the customer after payment (ADR-019).                                                                                           | Individual STL File, Physical Product                                   |
+| **STL Product**                 | A digital product: a 3D design file in any format (STL, OBJ, 3MF, …) that the administrator emails to the customer after payment (ADR-019). Internal name `stl`; display name **Digital file** (ADR-055). | Individual STL File, Physical Product                                   |
+| **Digital File** (display name) | What customers and administrators see for an STL Product, and "digital design file" where a sentence needs it (ADR-055). Only a display name: code, API, database and routes keep `stl`. | A new product type, a downloadable file, a second enum value            |
 | **Product Type**                | The permanent classification of a product as physical or STL.                                                                                                                  | Purchase Mode, Category                                                 |
 | **Category**                    | An administrator-managed grouping used to organize and filter products.                                                                                                        | Product Type, Material, subcategory                                     |
 | **Material**                    | An administrator-managed reference value describing the material of a physical product.                                                                                        | Customer-selectable product variant                                     |
@@ -179,6 +180,7 @@ Use:
 * `Payment`, not transaction when referring to the internal payment entity
 * `Refund`, not reimbursement record
 * `STL Delivery` / `awaiting_delivery`, not download, dispatch, or shipment for STL lines
+* In visible text, `Digital file` for the `stl` product type, never "STL"; in code, API, database and routes, `stl` (ADR-055)
 * `Offer`, not bid, proposal, or discount request
 * `CustomRequest`, not idea order or custom order
 * `Notification`, not message when referring to the in-app notification entity

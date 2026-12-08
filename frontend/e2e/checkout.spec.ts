@@ -443,7 +443,7 @@ test.describe("Checkout (Phase 5D / FVS-026)", () => {
   test("STL only: no fulfillment, final-sale consent, cash unavailable, online redirect", async ({ page }) => {
     const backend = await installFakeBackend(page, [{ productId: "p-dragon-stl", quantity: 1, snapshotCents: 900 }]);
     await page.goto("/checkout");
-    await expect(page.getByText(/Your order only has STL files/)).toBeVisible();
+    await expect(page.getByText(/Your order only has digital files/)).toBeVisible();
     await expect(page.getByRole("radio", { name: /^Delivery/ })).toHaveCount(0);
     await expect(page.getByRole("radio", { name: /Pay in cash/ })).toBeDisabled();
     await page.getByRole("radio", { name: /Pay by transfer/ }).check();

@@ -39,9 +39,9 @@ def resolve_fulfillment(
     physical = any(t is ProductType.PHYSICAL for t in product_types)
     if not physical:
         if method is not None or address_id is not None:
-            raise InvalidFulfillmentError("An STL-only order has no fulfillment.")
+            raise InvalidFulfillmentError("A digital-files-only order has no fulfillment.")
         if contact_phone is not None and not phone_to_call:
-            raise InvalidFulfillmentError("An STL-only order has no fulfillment.")
+            raise InvalidFulfillmentError("A digital-files-only order has no fulfillment.")
         if contact_phone is None and phone_to_call:
             raise ContactPhoneRequiredError("Give the phone the administrator will call.")
         fulfillment = Fulfillment(None, None, contact_phone)

@@ -18,7 +18,7 @@ export const BYI_FIELD_LABELS: Readonly<Record<string, string>> = {
   project_title: "Project title",
   description: "Description",
   preferred_material: "Preferred material",
-  preferred_colour: "Preferred colour",
+  preferred_colour: "Preferred color",
   dimensions: "Dimensions",
 };
 

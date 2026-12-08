@@ -19,7 +19,7 @@ const SEARCH_DEBOUNCE_MS = 300;
 
 const COLUMNS: readonly AdminTableColumn<RawAdminProductDetail>[] = [
   { header: "Name", render: (row) => row.name },
-  { header: "Type", render: (row) => (row.type === "physical" ? "Physical" : "STL") },
+  { header: "Type", render: (row) => (row.type === "physical" ? "Physical" : "Digital file") },
   {
     header: "Price",
     render: (row) => <PriceDisplay amountCents={row.price.amount_cents} currency={row.price.currency} />,
@@ -74,7 +74,7 @@ export default function AdminProductsPage() {
           <SelectField label="Type" value={type} onChange={(e) => setType(e.target.value as ProductType | "")}>
             <option value="">All types</option>
             <option value="physical">Physical</option>
-            <option value="stl">STL</option>
+            <option value="stl">Digital file</option>
           </SelectField>
         </div>
       </div>

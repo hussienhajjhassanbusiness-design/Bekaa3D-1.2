@@ -293,7 +293,7 @@ test.describe("Account orders (Phase 5E / FVS-029)", () => {
     await expect(online).toContainText("Pickup");
     await expect(online).not.toContainText(/payment due|\bpaid\b/i);
 
-    await expect(card(page, "B3D-2026-000003")).toContainText("STL files only");
+    await expect(card(page, "B3D-2026-000003")).toContainText("Digital files only");
 
     await page.reload();
     await expect(page.getByRole("link", { name: /^Order B3D-/ })).toHaveCount(4);
@@ -365,7 +365,7 @@ test.describe("Account orders (Phase 5E / FVS-029)", () => {
     await page.goto(`/account/orders/${STL_ID}`);
     const items = page.getByRole("region", { name: "Items" });
     await expect(items).toContainText("Dragon STL");
-    await expect(items).toContainText("STL file, sent by email");
+    await expect(items).toContainText("Digital file — sent to your email after payment");
     await expect(items).toContainText("Paid, not yet emailed");
     await expect(items).toContainText("We'll email this file to you.");
     await expect(page.getByRole("region", { name: "Delivery" })).toContainText("nothing is shipped");

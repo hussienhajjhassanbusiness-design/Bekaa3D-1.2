@@ -57,7 +57,7 @@ export default function AdminStlDeliveriesPage() {
 
   return (
     <>
-      <h1 className="break-words font-headline text-headline-lg text-on-surface">STL deliveries</h1>
+      <h1 className="break-words font-headline text-headline-lg text-on-surface">Digital file deliveries</h1>
       <p className="mt-2 max-w-3xl font-body text-body-md text-on-surface-variant">
         Email each file to the customer yourself, then mark it emailed here.
       </p>
@@ -72,7 +72,7 @@ export default function AdminStlDeliveriesPage() {
           rows={data?.items ?? []}
           getRowKey={(r) => r.item_id}
           isLoading={isLoading}
-          emptyMessage="No STL files are waiting to be emailed."
+          emptyMessage="No digital files are waiting to be emailed."
           hasPrevious={pagination.hasPrevious}
           hasNext={data?.next_cursor != null}
           onPrevious={pagination.goPrevious}
@@ -94,7 +94,7 @@ export default function AdminStlDeliveriesPage() {
       </div>
       <AdminActionDialog
         open={row !== null}
-        title="Mark this STL file emailed?"
+        title="Mark this digital file emailed?"
         description={
           <p>
             Confirm you have emailed “{row?.product_name}” to {row?.customer_email} (order {row?.order_number}). The

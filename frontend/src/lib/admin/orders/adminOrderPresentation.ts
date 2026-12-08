@@ -53,7 +53,7 @@ const ACTION_LABEL: Readonly<Record<string, string>> = {
 };
 
 export function describeTransitionAction(target: string, productType: string): string {
-  if (productType === "stl" && target === "delivered") return "Mark STL emailed";
+  if (productType === "stl" && target === "delivered") return "Mark digital file emailed";
   return lookup(ACTION_LABEL, target) ?? "Update line";
 }
 
@@ -158,8 +158,8 @@ const REFUSAL: Readonly<Record<string, string>> = {
   cancel_reason_required: "Choose a cancel reason for this step.",
   cancel_reason_not_allowed: "That cancel reason doesn't apply here.",
   refund_exceeds_available: "The refund for this cancellation would exceed what was paid, so nothing changed.",
-  already_delivered: "This STL file is already marked as emailed.",
-  not_awaiting_delivery: "This STL line isn't waiting to be emailed.",
+  already_delivered: "This digital file is already marked as emailed.",
+  not_awaiting_delivery: "This digital file line isn't waiting to be emailed.",
   no_cancellable_line: "No line of this order can be cancelled now.",
   not_a_cash_order: "This isn't a cash order with a delivery or pickup, so there's no cash handover.",
   no_live_line: "Every line of this order is cancelled, so there's nothing to hand over.",

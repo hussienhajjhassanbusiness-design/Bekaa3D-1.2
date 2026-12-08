@@ -177,10 +177,9 @@ test.describe("Homepage hero image", () => {
     await expect(image).toHaveCSS("object-fit", "cover");
     const box = (await heroVisual(page).boundingBox())!;
     expect(Math.abs(box.width - box.height)).toBeLessThan(2);
-    // The floating cards stay.
+    // Nothing overlays the image's corners.
     const side = heroVisual(page).locator("xpath=..");
-    await expect(side.getByText("Made to order", { exact: true })).toBeVisible();
-    await expect(side.getByText("Print it yourself", { exact: true })).toBeVisible();
+    await expect(side.locator(".glass-panel")).toHaveCount(0);
   });
 
   test("a wrong file is refused before upload, and a refused upload keeps the saved image", async ({ page }) => {

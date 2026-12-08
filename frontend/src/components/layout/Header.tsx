@@ -9,6 +9,7 @@ import { Icon } from "@/components/ui/Icon";
 import { useSheetBehavior } from "@/components/ui/useSheetBehavior";
 import { BrandMark } from "./BrandMark";
 import { HeaderAccountLink } from "./HeaderAccountLink";
+import { AdminPanelLink } from "./AdminPanelLink";
 import { HeaderCartLink } from "./HeaderCartLink";
 
 interface NavItem {
@@ -122,6 +123,7 @@ export function Header() {
 
         <div className="ml-auto flex items-center gap-1 tablet:gap-3">
           <HeaderCartLink />
+          <AdminPanelLink variant="bar" />
           <HeaderAccountLink variant="bar" />
           <button
             type="button"
@@ -189,7 +191,8 @@ export function Header() {
                 </ul>
               </nav>
 
-              <div className="mt-auto border-t border-outline-variant/30 p-margin-mobile">
+              <div className="mt-auto flex flex-col gap-3 border-t border-outline-variant/30 p-margin-mobile">
+                <AdminPanelLink variant="menu" onNavigate={closeMenu} />
                 <HeaderAccountLink variant="menu" onNavigate={closeMenu} />
               </div>
             </DialogShell>,

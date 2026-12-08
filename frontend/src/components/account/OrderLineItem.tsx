@@ -46,7 +46,7 @@ export function OrderLineItem({ line, awaitingPayment }: OrderLineItemProps) {
         <p className="flex flex-wrap items-center gap-x-2 text-sm text-on-surface-variant">
           <Icon name={isStl ? "mail" : "deployed-code"} className="h-4 w-4 shrink-0" />
           <span>
-            {isStl ? "STL file, sent by email" : "Physical item"} · Qty {line.quantity} ×{" "}
+            {isStl ? "Digital file — sent to your email after payment" : "Physical item"} · Qty {line.quantity} ×{" "}
             <PriceDisplay amountCents={line.unitPrice.amountCents} currency={line.unitPrice.currency} />
           </span>
         </p>

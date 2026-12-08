@@ -76,7 +76,7 @@ def test_physical_only_fields_cover_every_required_one() -> None:
 def test_an_stl_product_refuses_each_physical_only_field(name: str) -> None:
     with pytest.raises(ProductValidationError) as raised:
         ProductDraft(ProductType.STL, _with(STL, name, PHYSICAL_VALUES[name]))
-    assert raised.value.errors == {name: "is not allowed on an STL product"}
+    assert raised.value.errors == {name: "is not allowed on a digital file product"}
 
 
 @pytest.mark.parametrize("name", PHYSICAL_REQUIRED_FIELDS)
