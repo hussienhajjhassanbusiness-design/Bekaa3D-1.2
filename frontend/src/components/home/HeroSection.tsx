@@ -22,7 +22,7 @@ export interface HeroSectionProps {
 // requirement and e2e/smoke.spec.ts's existing assertion that this
 // exact text renders as the home page's heading, without needing to
 // touch that spec.
-const DEFAULT_HEADING = "Bekaa3D — Engineered Grade 3D Solutions";
+const DEFAULT_HEADING = "Bekaa3D — Engineering-grade 3D Solutions";
 const HEADING_SEPARATOR = " — ";
 
 // #FVS022-HERO-SECTION

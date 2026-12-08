@@ -75,11 +75,18 @@ describe("HeaderAccountLink", () => {
     expect(link).toHaveAttribute("aria-current", "true");
   });
 
-  it("bar: the label stays in the DOM at every width (visually hidden below 768px), so the name never depends on layout", () => {
+  it("bar: signed out, the Sign in label is visible on phones too", () => {
     render(<HeaderAccountLink variant="bar" />);
 
     const label = screen.getByText("Sign in");
-    expect(label).toHaveClass("sr-only", "tablet:not-sr-only");
+    expect(label).not.toHaveClass("sr-only");
+  });
+
+  it("bar: signed in, Account stays in the DOM but is visually hidden below 768px", () => {
+    mockedUseAuth.mockReturnValue(authState({ isAuthenticated: true, user: USER }));
+    render(<HeaderAccountLink variant="bar" />);
+
+    expect(screen.getByText("Account")).toHaveClass("sr-only", "tablet:not-sr-only");
   });
 
   it("loading: an inert, hidden placeholder in the bar and nothing in the menu", () => {

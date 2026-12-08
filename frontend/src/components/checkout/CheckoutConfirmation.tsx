@@ -6,6 +6,7 @@ import { Icon } from "@/components/ui/Icon";
 import { FULFILLMENT_COPY } from "@/lib/checkout/checkoutCopy";
 import type { PickupOption } from "@/lib/checkout/checkoutEligibility";
 import type { CheckoutResultModel } from "@/lib/checkout/checkoutModel";
+import { readyDateLabel } from "@/lib/orders/orderFormat";
 import { CheckoutLineIssues } from "./CheckoutLineIssues";
 import { OrderSummary } from "./OrderSummary";
 
@@ -256,7 +257,7 @@ function FulfillmentSummary({ result, pickup }: { result: CheckoutResultModel; p
       {result.estimatedDispatchAt && (
         <p className="flex items-center gap-2 border-t border-outline-variant/30 pt-3 text-on-surface-variant">
           <Icon name="schedule" className="h-4 w-4" />
-          Estimated dispatch: {formatDate(result.estimatedDispatchAt)}.
+          {readyDateLabel(result.fulfillmentMethod)} {formatDate(result.estimatedDispatchAt)}.
         </p>
       )}
     </section>

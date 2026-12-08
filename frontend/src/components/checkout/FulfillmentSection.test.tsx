@@ -68,9 +68,15 @@ describe("FulfillmentSection", () => {
     expect(screen.queryByLabelText("Contact phone")).not.toBeInTheDocument();
   });
 
-  it("delivery with no saved address sends the customer to the address book", () => {
+  it("delivery with no saved address offers adding one right here, not a trip to the account", () => {
     render(<FulfillmentSection {...props({ value: "delivery", addresses: [] })} />);
-    expect(screen.getByRole("link", { name: "Add an address" })).toHaveAttribute("href", "/account/addresses");
+    expect(screen.getByRole("button", { name: "Add a new address" })).toBeEnabled();
+    expect(screen.queryByRole("link", { name: "Add an address" })).not.toBeInTheDocument();
+  });
+
+  it("delivery with saved addresses still offers adding another", () => {
+    render(<FulfillmentSection {...props({ value: "delivery" })} />);
+    expect(screen.getByRole("button", { name: "Add a new address" })).toBeInTheDocument();
   });
 
   it("pickup: shows the configured pickup address and hours and asks for a contact phone", async () => {

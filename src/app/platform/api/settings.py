@@ -266,11 +266,11 @@ async def read_public_settings(
     response: Response,
     session: AsyncSession = Depends(get_session),
 ) -> PublicSettingsRead:
-    """The six allowlisted settings, read by key.
+    """The seven allowlisted settings, read by key.
 
     Two separate guarantees stop an internal setting leaking here, and both have
     to be removed for one to escape: only the allowlisted keys are queried at
-    all, and the response model has a field for each of those six and nothing
+    all, and the response model has a field for each of those seven and nothing
     else. Adding a row to the `settings` table therefore cannot make it public.
 
     A missing or invalid row raises rather than being defaulted. These are

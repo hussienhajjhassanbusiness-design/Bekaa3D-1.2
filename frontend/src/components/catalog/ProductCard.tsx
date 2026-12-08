@@ -44,7 +44,8 @@ export function ProductCard({ product }: ProductCardProps) {
         href={`/shop/${product.slug}`}
         className="flex h-full flex-col overflow-hidden rounded-card border border-outline-variant/30 bg-surface-container-lowest shadow-sm transition-shadow duration-300 ease-standard group-hover:shadow-xl"
       >
-        <div className="relative aspect-square w-full overflow-hidden bg-surface-container-low">
+        {/* Shorter (4:3) on phones, where two cards share the row. */}
+        <div className="relative aspect-[4/3] w-full overflow-hidden bg-surface-container-low sm:aspect-square">
           {product.coverImage ? (
             // Plain <img>: the real image host's remote-pattern allowlist
             // can't be configured yet (FRONTEND-VERTICAL-SLICE-PLAN.md §17
@@ -59,13 +60,13 @@ export function ProductCard({ product }: ProductCardProps) {
             />
           ) : (
             <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-on-surface-variant">
-              <Icon name="image" className="h-10 w-10 text-outline" />
-              <span className="font-label text-label-caps uppercase">No image available</span>
+              <Icon name="image" className="h-8 w-8 text-outline sm:h-10 sm:w-10" />
+              <span className="sr-only sm:not-sr-only sm:font-label sm:text-label-caps sm:uppercase">No image available</span>
             </div>
           )}
           {/* Leaves the top-right corner to the wishlist heart. */}
-          <div className="absolute left-4 top-4 flex max-w-[calc(100%-5.5rem)] flex-col items-start gap-1.5">
-            <span className="max-w-full truncate rounded-full bg-primary px-3 py-1 font-label text-label-micro font-bold uppercase tracking-widest text-on-primary">
+          <div className="absolute left-2 top-2 flex max-w-[calc(100%-3.5rem)] flex-col items-start gap-1.5 sm:left-4 sm:top-4 sm:max-w-[calc(100%-5.5rem)]">
+            <span className="max-w-full truncate rounded-full bg-primary px-2 py-0.5 font-label text-label-micro font-bold uppercase tracking-widest text-on-primary sm:px-3 sm:py-1">
               {product.category.name}
             </span>
             {product.promotion && (
@@ -88,15 +89,15 @@ export function ProductCard({ product }: ProductCardProps) {
           </div>
         </div>
 
-        <div className="flex flex-1 flex-col p-6">
-          <div className="mb-3 flex min-h-6 flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-1 flex-col p-3 sm:p-6">
+          <div className="mb-2 flex min-h-6 flex-wrap items-center justify-between gap-2 sm:mb-3">
             <ProductTypeBadge type={product.type} />
             <RatingSummary averageRating={product.averageRating} reviewCount={product.reviewCount} />
           </div>
-          <h3 className="line-clamp-2 font-headline text-headline-md text-on-surface transition-colors duration-200 group-hover:text-primary">
+          <h3 className="line-clamp-2 break-words font-headline text-title-sm text-on-surface transition-colors duration-200 group-hover:text-primary sm:text-headline-md">
             {product.name}
           </h3>
-          <div className="mb-6 mt-2 flex flex-wrap items-center justify-between gap-2">
+          <div className="mb-3 mt-2 flex flex-wrap items-center justify-between gap-2 sm:mb-6">
             <ProductPrice price={product.price} promotion={product.promotion} size="card" />
             {!product.isAvailable && (
               <span className="rounded-full bg-warning-container px-3 py-1 font-label text-label-sm font-bold uppercase text-on-warning-container">
@@ -104,13 +105,13 @@ export function ProductCard({ product }: ProductCardProps) {
               </span>
             )}
           </div>
-          <span className="mt-auto flex min-h-11 w-full items-center justify-center gap-2 rounded-control bg-primary px-4 font-label text-label-caps uppercase text-on-primary transition-colors duration-200 group-hover:bg-primary-container">
+          <span className="mt-auto flex min-h-11 w-full items-center justify-center gap-2 rounded-control bg-primary px-2 font-label text-label-caps uppercase text-on-primary transition-colors duration-200 group-hover:bg-primary-container sm:px-4">
             View details
-            <Icon name="arrow-forward" className="h-4 w-4" />
+            <Icon name="arrow-forward" className="hidden h-4 w-4 sm:block" />
           </span>
         </div>
       </Link>
-      <div className="absolute right-4 top-4">
+      <div className="absolute right-1 top-1 sm:right-4 sm:top-4">
         <WishlistButton
           productId={product.id}
           productName={product.name}

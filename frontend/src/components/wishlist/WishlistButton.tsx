@@ -43,8 +43,8 @@ const FULL_CLASS =
 // Saved state comes only from the canonical wishlist query (one list read
 // for the whole page, never one request per product). Anonymous viewers get
 // a sign-in link with the safe returnTo; there is no guest or local
-// wishlist. Unverified viewers are pointed to verification (the backend
-// would answer 403 EMAIL_VERIFICATION_REQUIRED). While the list is still
+// wishlist. Unverified viewers get nothing (the backend answers 403); the
+// site-wide VerifyEmailBanner is their one prompt. While the list is still
 // loading the control is not offered, so it can never show a wrong state.
 export function WishlistButton({ productId, productName, returnToPath, variant }: WishlistButtonProps) {
   const { user, isLoading } = useAuth();
@@ -62,17 +62,7 @@ export function WishlistButton({ productId, productName, returnToPath, variant }
       </a>
     );
   }
-  if (!user.emailVerified) {
-    if (variant === "icon") return null;
-    return (
-      <p className="font-body text-body-md text-on-surface-variant">
-        <Link href="/verify-email/resend" className="font-semibold text-primary underline underline-offset-4">
-          Verify your email
-        </Link>{" "}
-        to save products to your wishlist.
-      </p>
-    );
-  }
+  if (!user.emailVerified) return null;
   return <VerifiedWishlistButton productId={productId} productName={productName} variant={variant} />;
 }
 

@@ -27,7 +27,7 @@ One cart per customer, persisting across sessions (BR-020). Mixed STL and physic
 One line per product; adding again merges (BR-022). STL quantity is always 1 (BR-023). A
 physical line is capped by the product's **current** `max_quantity_per_line` (BR-024), never
 clamped. At most 50 lines. The price is snapshotted for display only; checkout charges the live
-price (BR-026). There is no total in the cart.
+price (BR-026). The cart shows the server's live-price subtotal and total (ADR-056); checkout charges its own.
 
 Code: `ordering/api/cart.py`, `api/cart_schemas.py`, `application/services/cart.py`,
 `domain/cart_rules.py`, `infrastructure/carts.py`.

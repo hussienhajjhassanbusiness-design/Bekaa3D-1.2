@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useAdminChrome } from "./useAdminChrome";
+import { VerifyEmailBanner } from "./VerifyEmailBanner";
 
 interface SiteChromeProps {
   header?: ReactNode;
@@ -34,6 +35,7 @@ export function SiteChrome({ header, footer, children }: SiteChromeProps) {
           without inserting <main> itself into the normal Tab sequence —
           tabIndex={0} would wrongly make it an ordinary tab stop. */}
       <main id="main-content" tabIndex={-1}>
+        <VerifyEmailBanner />
         {children}
       </main>
       <footer>{footer}</footer>

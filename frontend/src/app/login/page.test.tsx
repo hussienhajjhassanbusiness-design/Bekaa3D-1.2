@@ -65,6 +65,24 @@ beforeEach(() => {
 });
 
 describe("Login (/login)", () => {
+  it("invites signing in or creating an account, and keeps the return path through sign-up", () => {
+    mockedUseLogin.mockReturnValue({ mutateAsync: vi.fn() } as never);
+    mockSearchParams = new URLSearchParams("returnTo=%2Fshop%2Fdragon");
+    render(<Login />);
+
+    expect(screen.getByText("Sign in or create an account to continue.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Create an account" })).toHaveAttribute(
+      "href",
+      "/register?returnTo=%2Fshop%2Fdragon"
+    );
+  });
+
+  it("links plain /register when there is no return path", () => {
+    mockedUseLogin.mockReturnValue({ mutateAsync: vi.fn() } as never);
+    render(<Login />);
+    expect(screen.getByRole("link", { name: "Create an account" })).toHaveAttribute("href", "/register");
+  });
+
   it("renders labeled email and password fields and a submit button", () => {
     mockedUseLogin.mockReturnValue({ mutateAsync: vi.fn() } as never);
     render(<Login />);

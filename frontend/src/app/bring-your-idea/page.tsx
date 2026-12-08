@@ -10,9 +10,9 @@ export const metadata: Metadata = {
 // FVS (phase 6B-2) — `/bring-your-idea` (POST /api/v1/custom-requests). A
 // request for a custom print: a lead the team follows up off the platform,
 // never an order or a payment. No account needed.
-// Redesign Batch 8 (DERIVED: S9 hero + form card, D8 dropzone). The aside only
-// restates real behaviour and the real upload limits — no turnaround promise,
-// price, quote amount or tracking.
+// Redesign Batch 8 (DERIVED: S9 hero + form card, D8 dropzone). Each fact is
+// said once: the upload limits live in the uploader's hint, the "no order, no
+// charge" promise in the pill and step 3. No turnaround promise or price.
 export default function BringYourIdeaPage() {
   return (
     <PublicFormPage
@@ -20,8 +20,7 @@ export default function BringYourIdeaPage() {
       description={
         <p>
           Have something in mind that isn&apos;t in the shop? Tell us about it and add a few reference photos or
-          sketches. We&apos;ll get back to you to discuss the details and a quote. Sending a request doesn&apos;t place
-          an order or charge you anything.
+          sketches. We&apos;ll get back to you to discuss the details and a quote.
         </p>
       }
       pill={{ icon: "lightbulb", text: "No order, no payment" }}
@@ -48,22 +47,6 @@ export default function BringYourIdeaPage() {
                 Sending a request doesn&apos;t place an order or charge you anything.
               </PublicAsideRow>
             </ol>
-          </PublicAsideCard>
-          <PublicAsideCard headingId="byi-images-heading" title="Reference images" tone="plain">
-            <ul className="flex flex-col gap-3 font-body text-body-md text-on-surface-variant">
-              <li className="flex items-start gap-3">
-                <Icon name="image" className="mt-0.5 h-5 w-5 text-primary" />
-                Up to 5 JPEG, PNG or WebP images.
-              </li>
-              <li className="flex items-start gap-3">
-                <Icon name="upload-file" className="mt-0.5 h-5 w-5 text-primary" />
-                Each image under 10 MB.
-              </li>
-              <li className="flex items-start gap-3">
-                <Icon name="info" className="mt-0.5 h-5 w-5 text-primary" />
-                Photos or sketches only — no 3D files.
-              </li>
-            </ul>
           </PublicAsideCard>
         </>
       }

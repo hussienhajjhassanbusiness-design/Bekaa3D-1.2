@@ -3,7 +3,7 @@
 import { useId } from "react";
 import { PriceDisplay } from "@/components/catalog/PriceDisplay";
 import { Icon } from "@/components/ui/Icon";
-import { PAYMENT_COPY } from "@/lib/checkout/checkoutCopy";
+import { PAYMENT_COPY, transferHoldSentence } from "@/lib/checkout/checkoutCopy";
 import type { CashOption } from "@/lib/checkout/checkoutEligibility";
 import type { PaymentMethod } from "@/lib/checkout/checkoutTypes";
 import { CheckoutStepHeading } from "./CheckoutStepHeading";
@@ -19,6 +19,8 @@ export interface PaymentMethodSectionProps {
   value: PaymentMethod | null;
   onChange: (method: PaymentMethod) => void;
   cash: CashOption;
+  // Public manual_payment_hold_period, in seconds (ADR-056).
+  transferHoldSeconds?: number;
   error?: string;
   disabled?: boolean;
   // Presentation only (Batch 6): numbered step header.
@@ -47,6 +49,7 @@ export function PaymentMethodSection({
   value,
   onChange,
   cash,
+  transferHoldSeconds,
   error,
   disabled,
   step = 2,
@@ -54,6 +57,7 @@ export function PaymentMethodSection({
 }: PaymentMethodSectionProps) {
   const errorId = useId();
   const cashHintId = useId();
+  const holdSentence = transferHoldSentence(transferHoldSeconds);
 
   return (
     <fieldset className="min-w-0" disabled={disabled} aria-describedby={error ? errorId : undefined}>
@@ -69,7 +73,10 @@ export function PaymentMethodSection({
           />
           <span className="min-w-0 flex-1">
             <span className={CHOICE_TITLE_CLASSES}>{PAYMENT_COPY.onlineLabel}</span>
-            <span className={CHOICE_HINT_CLASSES}>{PAYMENT_COPY.onlineHint}</span>
+            <span className={CHOICE_HINT_CLASSES}>
+              {holdSentence ? `${holdSentence} ` : ""}
+              {PAYMENT_COPY.onlineHint}
+            </span>
           </span>
           <Icon name="call" className="h-6 w-6 text-primary" />
         </label>

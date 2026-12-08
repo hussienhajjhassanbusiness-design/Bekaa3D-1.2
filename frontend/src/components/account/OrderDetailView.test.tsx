@@ -133,7 +133,7 @@ describe("OrderDetailView", () => {
       expect(delivery).toHaveTextContent("Zahle, Bekaa");
       expect(delivery).toHaveTextContent("Blue gate");
       expect(delivery).toHaveTextContent("+96170123456");
-      expect(delivery).toHaveTextContent(/estimated ready date: 14 november 2026/i);
+      expect(delivery).toHaveTextContent(/estimated dispatch 14 november 2026/i);
       expect(section("Summary")).toHaveTextContent(/courier sets the delivery fee/i);
       // The server's own note text is not echoed.
       expect(screen.queryByText("The courier collects the delivery fee.")).not.toBeInTheDocument();
@@ -146,6 +146,38 @@ describe("OrderDetailView", () => {
       expect(pickup).toHaveTextContent("Bekaa3D Workshop, Zahle");
       expect(pickup).toHaveTextContent("+96170123456");
       expect(screen.queryByText(/courier sets the delivery fee/i)).not.toBeInTheDocument();
+    });
+
+    it("words a pickup order's date as Ready for pickup from …", () => {
+      renderOrder(detailDTO({ fulfillment_method: "pickup", delivery_address: null, delivery_fee_note: null }));
+      expect(section("Pickup")).toHaveTextContent(/ready for pickup from 14 november 2026/i);
+      expect(section("Pickup")).not.toHaveTextContent(/estimated/i);
+    });
+
+    it("hides pickup location and ready date on a cancelled order", () => {
+      renderOrder(
+        detailDTO({
+          status: "cancelled",
+          cancelled_at: "2026-11-12T12:00:00Z",
+          fulfillment_method: "pickup",
+          delivery_address: null,
+          delivery_fee_note: null,
+        })
+      );
+      const pickup = section("Pickup");
+      expect(pickup).not.toHaveTextContent("Bekaa3D Workshop, Zahle");
+      expect(pickup).not.toHaveTextContent(/ready for pickup from/i);
+      expect(pickup).not.toHaveTextContent(/collect this order from us/i);
+    });
+
+    it("hides a zero tax row", () => {
+      renderOrder(detailDTO());
+      expect(section("Summary")).not.toHaveTextContent(/tax/i);
+    });
+
+    it("shows the tax row when the server charges tax", () => {
+      renderOrder(detailDTO({ tax: { amount_cents: 150, currency: "USD" } }));
+      expect(section("Summary")).toHaveTextContent(/tax\s*\$1\.50/i);
     });
 
     it("explains an STL-only order is emailed, not shipped", () => {

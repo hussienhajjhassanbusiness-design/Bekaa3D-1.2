@@ -7,7 +7,7 @@ const MAT = "4a5b6c7d-8e9f-4a0b-9c1d-2e3f4a5b6c7d";
 const COL = "5b6c7d8e-9f0a-4b1c-8d2e-3f4a5b6c7d8e";
 
 function urlState(overrides: Partial<ShopUrlState> = {}): ShopUrlState {
-  return { category: [], material: [], colour: [], sort: null, q: "", promotion: null, cursor: null, ...overrides };
+  return { category: [], material: [], colour: [], type: [], sort: null, q: "", promotion: null, cursor: null, ...overrides };
 }
 
 describe("toProductsQueryParams", () => {
@@ -18,6 +18,12 @@ describe("toProductsQueryParams", () => {
   it("maps the one selected category value to category_id — never the plural 'category' key", () => {
     const params = toProductsQueryParams(urlState({ category: [CAT] }));
     expect(params).toEqual({ category_id: CAT });
+  });
+
+  it("passes a known product type through as `type` and ignores anything else", () => {
+    expect(toProductsQueryParams(urlState({ type: ["stl"] }))).toEqual({ type: "stl" });
+    expect(toProductsQueryParams(urlState({ type: ["physical"] }))).toEqual({ type: "physical" });
+    expect(toProductsQueryParams(urlState({ type: ["digital"] }))).toEqual({});
   });
 
   it("maps material and colour the same way", () => {

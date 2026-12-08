@@ -1643,7 +1643,7 @@ These questions apply to an API provider. §30.4 chose manual payment for V1 (AD
 | Item                                | Impact                                               |
 | ----------------------------------- | ---------------------------------------------------- |
 | Domain registration                 | Blocks the payment provider application, email SPF/DKIM, deployment |
-| STL delivery time promise           | Text shown on STL pages and at checkout (ADR-019)    |
+| STL delivery time promise           | Decided: within 24 hours after payment (ADR-056)     |
 | Transactional email provider        | Critical-path infrastructure                         |
 | Courier partner                     | Operations; the courier sets its own fee (ADR-024)   |
 | Cash terms wording                  | Checkout consent text for cash orders and the refusal rule |

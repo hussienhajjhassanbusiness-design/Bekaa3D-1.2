@@ -28,7 +28,7 @@ export interface MakeOfferPanelProps {
 // #FVS-OFFERS-MAKE-OFFER (phase 6C) — POST /api/v1/offers on the product page.
 // - capability false: renders nothing, so no request can be sent.
 // - anonymous: a login-redirect link (the shared safe returnTo helper).
-// - unverified: the backend would answer 403 EMAIL_VERIFICATION_REQUIRED.
+// - unverified: nothing (403 from the backend); VerifyEmailBanner prompts.
 // - verified: one small read of the customer's own offers on this product
 //   (`product_id` filter); a live one is linked instead of a doomed form.
 // The minimum offer is a server setting that isn't public, so the floor is
@@ -44,16 +44,7 @@ export function MakeOfferPanel({ productId, productName, canOffer, returnToPath 
       </a>
     );
   }
-  if (!user.emailVerified) {
-    return (
-      <p className="font-body text-body-md text-on-surface-variant">
-        <Link href="/verify-email/resend" className="font-semibold text-primary underline underline-offset-4">
-          Verify your email
-        </Link>{" "}
-        to make an offer.
-      </p>
-    );
-  }
+  if (!user.emailVerified) return null;
   return <VerifiedMakeOffer productId={productId} productName={productName} returnToPath={returnToPath} />;
 }
 

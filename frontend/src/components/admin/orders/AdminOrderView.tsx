@@ -17,7 +17,14 @@ import {
 import type { AdminOrderDetailDTO, AdminOrderLineReadDTO } from "@/lib/admin/orders/adminOrderTypes";
 import { useAdminOrderWrite } from "@/lib/admin/orders/useAdminOrders";
 import type { PriceRead } from "@/lib/catalog/productTypes";
-import { formatOrderDate, formatOrderDateTime, fulfillmentLabel, paymentMethodLabel } from "@/lib/orders/orderFormat";
+import {
+  formatOrderDate,
+  formatOrderDateTime,
+  fulfillmentLabel,
+  paymentMethodLabel,
+  readyDateLabel,
+  showsTax,
+} from "@/lib/orders/orderFormat";
 import { describeOrderStatus, describePaymentStatus } from "@/lib/orders/orderStatus";
 import { CreateChargeback } from "@/components/admin/payments/CreateChargeback";
 import { CreateRefund } from "@/components/admin/payments/CreateRefund";
@@ -119,9 +126,11 @@ export function AdminOrderView({ order }: { order: AdminOrderDetailDTO }) {
               <Row label="Subtotal">
                 <Amount price={order.subtotal} />
               </Row>
-              <Row label="Tax">
-                <Amount price={order.tax} />
-              </Row>
+              {showsTax(order.tax) && (
+                <Row label="Tax">
+                  <Amount price={order.tax} />
+                </Row>
+              )}
               <Row label="Total">
                 <Amount price={order.total} />
               </Row>
@@ -284,8 +293,8 @@ function Fulfillment({ order }: { order: AdminOrderDetailDTO }) {
           </Row>
         )}
         {order.contact_phone && <Row label="Contact phone">{order.contact_phone}</Row>}
-        {order.estimated_dispatch_at && (
-          <Row label="Estimated ready">{formatOrderDate(order.estimated_dispatch_at)}</Row>
+        {order.estimated_dispatch_at && order.status !== "cancelled" && (
+          <Row label={readyDateLabel(order.fulfillment_method)}>{formatOrderDate(order.estimated_dispatch_at)}</Row>
         )}
       </dl>
       {order.delivery_fee_note && (

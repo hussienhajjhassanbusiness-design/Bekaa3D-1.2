@@ -33,7 +33,7 @@ export function PublicFormPage({ title, description, pill, form, aside }: Public
           </p>
         )}
       </div>
-      <div className="mt-10 grid grid-cols-1 gap-gutter tablet:mt-16 desktop:grid-cols-12">
+      <div className="mt-6 grid grid-cols-1 gap-gutter tablet:mt-8 desktop:grid-cols-12">
         <div className={`min-w-0 ${aside ? "desktop:col-span-7" : "desktop:col-span-8 desktop:col-start-3"}`}>
           {form}
         </div>

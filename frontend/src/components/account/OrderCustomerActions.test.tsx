@@ -94,7 +94,7 @@ describe("OrderCustomerActions — cancel", () => {
     expect(within(dialog).getByText(/Digital files in this order aren't affected/)).toBeInTheDocument();
     expect(within(dialog).getByText(/won't need to pay for the cancelled items/)).toBeInTheDocument();
     // ADR-038 d23: a self-cancelled cash order counts as an open cash order for 24 hours.
-    expect(within(dialog).getByText(/may not be able to choose cash payment for a new order for 24 hours/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/If you cancel, cash payment won't be available for your next order for 24 hours./)).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Keep my order" })).toHaveFocus();
     expect(spy).not.toHaveBeenCalled();
     await user.keyboard("{Escape}");
@@ -303,7 +303,7 @@ describe("OrderCustomerActions — presentation (Batch 7)", () => {
     renderActions(detailDTO({ can_cancel: true }));
     await user.click(screen.getByRole("button", { name: "Cancel order" }));
     const dialog = screen.getByRole("dialog", { name: "Cancel this order?" });
-    const warning = within(dialog).getByText(/may not be able to choose cash payment for a new order for 24 hours/);
+    const warning = within(dialog).getByText(/If you cancel, cash payment won't be available for your next order for 24 hours./);
     expect(warning).toBeVisible();
     // Part of the dialog's description, so it is read with the dialog.
     const description = document.getElementById(dialog.getAttribute("aria-describedby") ?? "");

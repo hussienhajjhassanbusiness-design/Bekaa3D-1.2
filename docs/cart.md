@@ -46,7 +46,7 @@ The verified customer's one persistent cart, mixing physical and STL products. D
 | `over_cap` | The line's quantity is above the product's **current** cap (the administrator lowered it). `PATCH` can lower it; checkout refuses the line. |
 | `purchasable`, `unpurchasable_reason` | `false` plus `not_listed`, `unavailable` or `whatsapp_only` when the product can no longer be bought. The line stays; `PATCH` is refused, `DELETE` works, and checkout refuses it. |
 
-There is no total: checkout recomputes it from live prices.
+`subtotal` and `total` preview the live-price amount (no tax, no shipping), and are null when the cart is empty or checkout would refuse a line (no live price, refused, over its cap). Checkout still recomputes and charges its own total (ADR-056).
 
 ## Checkout contract (built in VS-023, [`checkout.md`](checkout.md))
 

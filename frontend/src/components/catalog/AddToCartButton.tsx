@@ -30,8 +30,8 @@ export interface AddToCartButtonProps {
 // - capability false: renders nothing, so no request can be sent.
 // - anonymous: a login-redirect link (the shared safe returnTo helper);
 //   there is no guest cart.
-// - signed in, unverified: the backend would answer 403
-//   EMAIL_VERIFICATION_REQUIRED, so point to verification instead.
+// - signed in, unverified: nothing (the backend would answer 403); the
+//   site-wide VerifyEmailBanner is the one prompt.
 // - verified: STL always adds quantity 1 with no control; physical gets a
 //   stepper bounded by max_quantity_per_line. Adding merges into an
 //   existing line server-side, and the server still enforces the cap on
@@ -55,21 +55,14 @@ export function AddToCartButton({
   if (!user) {
     return (
       <a href={buildLoginRedirectPath(returnToPath)} className={`${buttonLinkClassName("primary", "lg")} w-full`}>
-        <Icon name="shopping-cart" className="h-5 w-5" />
-        Add to cart
+        <Icon name="login" className="h-5 w-5" />
+        Sign in to buy
       </a>
     );
   }
 
   if (!user.emailVerified) {
-    return (
-      <p className="font-body text-body-md text-on-surface-variant">
-        <Link href="/verify-email/resend" className="font-semibold text-primary underline underline-offset-4">
-          Verify your email
-        </Link>{" "}
-        to add products to your cart.
-      </p>
-    );
+    return null;
   }
 
   return (

@@ -71,10 +71,10 @@ describe("AccountLayout", () => {
     const nav = screen.getByRole("navigation", { name: "Account" });
     const links = nav.querySelectorAll("a");
     expect(links).toHaveLength(8);
-    expect(links[0]).toHaveTextContent("Profile");
-    expect(links[0]).toHaveAttribute("href", "/account/profile");
-    expect(links[1]).toHaveTextContent("Orders");
-    expect(links[1]).toHaveAttribute("href", "/account/orders");
+    expect(links[0]).toHaveTextContent("Orders");
+    expect(links[0]).toHaveAttribute("href", "/account/orders");
+    expect(links[1]).toHaveTextContent("Profile");
+    expect(links[1]).toHaveAttribute("href", "/account/profile");
     expect(links[2]).toHaveTextContent("Offers");
     expect(links[2]).toHaveAttribute("href", "/account/offers");
     expect(links[3]).toHaveTextContent("Wishlist");

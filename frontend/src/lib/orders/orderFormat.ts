@@ -17,6 +17,16 @@ export function fulfillmentLabel(method: string | null): string {
   return "Fulfillment unavailable";
 }
 
+// The ready date's label, worded the same for customer, admin and checkout.
+export function readyDateLabel(method: string | null): string {
+  return method === "pickup" ? "Ready for pickup from" : "Estimated dispatch";
+}
+
+// Tax is always zero in V1 (BR-059); a zero row is noise, so it is hidden.
+export function showsTax(tax: { amountCents: number } | { amount_cents: number }): boolean {
+  return ("amountCents" in tax ? tax.amountCents : tax.amount_cents) !== 0;
+}
+
 export function paymentMethodLabel(method: string): string {
   if (method === "cash") return "Cash";
   if (method === "online") return "Pay by transfer";

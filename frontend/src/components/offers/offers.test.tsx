@@ -106,7 +106,7 @@ describe("MakeOfferPanel", () => {
     expect(second.container).toBeEmptyDOMElement();
   });
 
-  it("sends an anonymous visitor to sign in with a safe returnTo, and an unverified one to verification", () => {
+  it("sends an anonymous visitor to sign in with a safe returnTo, and shows an unverified one nothing", () => {
     viewer("anonymous");
     const { unmount } = render(<MakeOfferPanel {...PANEL} />);
     expect(screen.getByRole("link", { name: "Make an offer" })).toHaveAttribute(
@@ -115,8 +115,8 @@ describe("MakeOfferPanel", () => {
     );
     unmount();
     viewer("unverified");
-    render(<MakeOfferPanel {...PANEL} />);
-    expect(screen.getByRole("link", { name: "Verify your email" })).toHaveAttribute("href", "/verify-email/resend");
+    const { container } = render(<MakeOfferPanel {...PANEL} />);
+    expect(container).toBeEmptyDOMElement();
   });
 
   it("links a live offer instead of offering a doomed form", async () => {

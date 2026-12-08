@@ -97,6 +97,35 @@ describe("AdminOrderView — rendering", () => {
   });
 });
 
+describe("AdminOrderView — customer-facing wording", () => {
+  it("words a pickup order's date exactly as the customer sees it", () => {
+    renderView(adminDetailDTO({ fulfillment_method: "pickup", delivery_address: null, delivery_fee_note: null }));
+    expect(screen.getByRole("region", { name: "Fulfillment" })).toHaveTextContent(/Ready for pickup from\s*14 November 2026/);
+  });
+
+  it("words a delivery order's date as Estimated dispatch", () => {
+    renderView(adminDetailDTO());
+    expect(screen.getByRole("region", { name: "Fulfillment" })).toHaveTextContent(/Estimated dispatch\s*14 November 2026/);
+  });
+
+  it("hides the ready date on a cancelled order", () => {
+    renderView(adminDetailDTO({ status: "cancelled", fulfillment_method: "pickup", delivery_address: null }));
+    expect(screen.getByRole("region", { name: "Fulfillment" })).not.toHaveTextContent(/Ready for pickup from/);
+  });
+
+  it("hides a zero tax row and shows a charged one", () => {
+    const { unmount } = render(
+      <QueryClientProvider client={new QueryClient()}>
+        <AdminOrderView order={adminDetailDTO()} />
+      </QueryClientProvider>
+    );
+    expect(screen.getByRole("region", { name: "Payment" })).not.toHaveTextContent(/Tax/);
+    unmount();
+    renderView(adminDetailDTO({ tax: { amount_cents: 150, currency: "USD" } }));
+    expect(screen.getByRole("region", { name: "Payment" })).toHaveTextContent(/Tax\s*\$1\.50/);
+  });
+});
+
 describe("AdminOrderView — line transition", () => {
   it("confirms, posts exactly {target_status}, stores the server's detail", async () => {
     const user = userEvent.setup();

@@ -287,3 +287,27 @@ describe("ShopView", () => {
     });
   });
 });
+
+describe("ShopView product type filter", () => {
+  it("offers Physical and Digital file, and pushes ?type= to the URL", async () => {
+    mockApi();
+    renderShopView();
+
+    expect(await screen.findByRole("checkbox", { name: "Physical" })).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole("checkbox", { name: "Digital file" }));
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/shop?type=stl"));
+  });
+
+  it("asks the API for the chosen type and shows it as an applied filter", async () => {
+    mockSearchParams = new URLSearchParams("type=physical");
+    mockApi();
+    const get = vi.mocked(apiClient.get);
+    renderShopView();
+
+    expect(await screen.findByRole("checkbox", { name: "Physical" })).toBeChecked();
+    expect(screen.getAllByRole("button", { name: "Remove Physical filter" }).length).toBeGreaterThan(0);
+    await waitFor(() =>
+      expect(get.mock.calls.some(([path]) => String(path).startsWith("/api/v1/products") && String(path).includes("type=physical"))).toBe(true)
+    );
+  });
+});

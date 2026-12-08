@@ -37,9 +37,22 @@ beforeEach(() => {
 
 afterEach(() => {
   window.location.hash = "";
+  window.localStorage.clear();
 });
 
 describe("VerifyEmail (/verify-email)", () => {
+  it("after verifying, sends the customer on to where they were headed at sign-up", async () => {
+    window.localStorage.setItem("bekaa3d.pendingReturnTo", "/shop/dragon");
+    setHash(`#token=${VALID_TOKEN}`);
+    mockedUseVerifyEmail.mockReturnValue({ mutateAsync: vi.fn().mockResolvedValue(undefined) } as never);
+
+    render(<VerifyEmail />);
+
+    const link = await screen.findByRole("link", { name: "Log in and continue" });
+    expect(link).toHaveAttribute("href", "/login?returnTo=%2Fshop%2Fdragon");
+    expect(window.localStorage.getItem("bekaa3d.pendingReturnTo")).toBeNull();
+  });
+
   it("sends exactly one POST with the exact path and body for a valid token", async () => {
     setHash(`#token=${VALID_TOKEN}`);
     const mutateAsync = vi.fn().mockResolvedValue(undefined);

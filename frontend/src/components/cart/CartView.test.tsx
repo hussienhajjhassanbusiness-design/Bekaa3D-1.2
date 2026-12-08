@@ -52,6 +52,8 @@ function cartOf(items: CartLineReadDTO[]): CartReadDTO {
     items,
     contains_physical: items.some((i) => i.product_type === "physical"),
     contains_digital: items.some((i) => i.product_type === "stl"),
+    subtotal: null,
+    total: null,
     updated_at: null,
   };
 }
@@ -174,11 +176,12 @@ describe("CartView", () => {
     expect(await screen.findByText("Your cart is empty.")).toBeInTheDocument();
   });
 
-  it("tells an unverified customer that changes need a verified email", async () => {
+  it("leaves the verify prompt to the site-wide banner and keeps checkout closed", async () => {
     signedIn({ verified: false });
     vi.spyOn(cartApi, "getCart").mockResolvedValue(cartOf([]));
     renderView();
-    expect(await screen.findByText(/verify your email address to add or change items/i)).toBeInTheDocument();
+    expect(await screen.findByText("Your cart is empty.")).toBeInTheDocument();
+    expect(screen.queryByText(/verify your email/i)).not.toBeInTheDocument();
   });
 
   it("an auth-session error shows a retryable error instead of an empty cart", () => {

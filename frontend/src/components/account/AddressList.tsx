@@ -17,10 +17,13 @@ export interface AddressListProps {
   onSetDefault: (addressId: string) => void;
   pendingDefaultId?: string | null;
   actionsDisabled?: boolean;
+  // Adding needs a verified email (the backend answers 403 otherwise).
+  addDisabled?: boolean;
 }
 
 const EMPTY_MESSAGE = "You have no saved addresses yet.";
 const ERROR_MESSAGE = "We couldn't load your addresses. Please try again.";
+export const ADD_NEEDS_VERIFICATION = "You can add an address once your email is verified.";
 
 // #FVS023-ADDRESS-LIST
 //
@@ -40,6 +43,7 @@ export function AddressList({
   onSetDefault,
   pendingDefaultId = null,
   actionsDisabled = false,
+  addDisabled = false,
 }: AddressListProps) {
   if (isLoading) {
     return (
@@ -75,9 +79,17 @@ export function AddressList({
         <EmptyState
           icon="location-on"
           message={EMPTY_MESSAGE}
-          actionLabel={onAdd ? "Add an address" : undefined}
-          onAction={onAdd}
+          actionLabel={onAdd && !addDisabled ? "Add an address" : undefined}
+          onAction={addDisabled ? undefined : onAdd}
         />
+        {onAdd && addDisabled && (
+          <div className="flex flex-col items-center gap-2 px-4 pb-10 text-center">
+            <Button type="button" disabled>
+              Add an address
+            </Button>
+            <p className="text-sm text-on-surface-variant">{ADD_NEEDS_VERIFICATION}</p>
+          </div>
+        )}
       </div>
     );
   }

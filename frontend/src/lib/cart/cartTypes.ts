@@ -7,10 +7,9 @@ import type { PriceRead, ProductType, PublicImage } from "@/lib/catalog/productT
 // CartItemAdd, CartItemQuantityUpdate, PurchaseRefusal; backend
 // docs/cart.md). snake_case on purpose: only cartModel.ts adapts these.
 //
-// What the contract deliberately does NOT have, so neither does this file:
-// a line id (lines are addressed by product_id), a cart total or subtotal,
-// a line total, shipping, tax, discount, or a stock count. `snapshot_price`
-// is display-only; checkout charges the live price.
+// Not in the contract: a line id (lines are addressed by product_id), a line
+// total, shipping, tax, discount or stock. `subtotal`/`total` are the server's
+// live-price preview (ADR-056); checkout recomputes and charges its own.
 
 // Why a product cannot go in a cart now (VS-022). The same three values
 // are the `reason` extension of a 422 PRODUCT_NOT_PURCHASABLE.
@@ -44,6 +43,9 @@ export interface CartReadDTO {
   items: CartLineReadDTO[];
   contains_physical: boolean;
   contains_digital: boolean;
+  // Null when the cart is empty or checkout would refuse a line (ADR-056).
+  subtotal: PriceRead | null;
+  total: PriceRead | null;
   updated_at: string | null;
 }
 

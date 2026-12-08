@@ -64,16 +64,19 @@ export function HeaderAccountLink({ variant, onNavigate }: HeaderAccountLinkProp
     );
   }
 
+  // Signed out, "Sign in" stays visible on phones too: a bare icon was not
+  // recognised as the way in. "Account" stays icon-only below 768px.
+  const labelClass = signedIn
+    ? "sr-only tablet:not-sr-only tablet:font-label tablet:text-label-caps tablet:uppercase"
+    : "font-label text-label-caps uppercase";
   return (
     <Link
       href={href}
       aria-current={ariaCurrent}
-      className={`${BAR_CLASS} ${isActive ? BAR_ACTIVE_CLASS : ""}`}
+      className={`${BAR_CLASS} ${signedIn ? "" : "px-3"} ${isActive ? BAR_ACTIVE_CLASS : ""}`}
     >
       <Icon name={signedIn ? "person" : "login"} className="h-6 w-6 tablet:h-5 tablet:w-5" />
-      {/* One element at every width: the label is visually hidden below
-          768px but always gives the link its accessible name. */}
-      <span className="sr-only tablet:not-sr-only tablet:font-label tablet:text-label-caps tablet:uppercase">{label}</span>
+      <span className={labelClass}>{label}</span>
     </Link>
   );
 }

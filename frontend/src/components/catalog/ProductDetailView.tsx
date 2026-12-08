@@ -14,6 +14,7 @@ import { MakeOfferPanel } from "@/components/offers/MakeOfferPanel";
 import { WishlistButton } from "@/components/wishlist/WishlistButton";
 import { ProductReviews } from "@/components/reviews/ProductReviews";
 import { AddToCartButton } from "./AddToCartButton";
+import { DigitalFileFacts } from "./DigitalFileFacts";
 import { ProductPrice } from "./ProductPrice";
 import { discountHeadline, formatPromotionDate } from "@/lib/promotions/promotionFormat";
 import { ProductImageGallery } from "./ProductImageGallery";
@@ -194,6 +195,10 @@ export function ProductDetailView({ slug }: ProductDetailViewProps) {
               returnToPath={returnToPath}
             />
           </div>
+
+          {product.type === "stl" && (
+            <DigitalFileFacts description={product.description} canOffer={product.capabilities.canOffer} />
+          )}
 
           {hasSpecs && (
             <section aria-labelledby="product-specs-heading">

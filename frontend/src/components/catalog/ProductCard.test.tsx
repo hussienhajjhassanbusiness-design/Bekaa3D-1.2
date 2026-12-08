@@ -151,7 +151,7 @@ describe("ProductCard", () => {
     expect(img).toHaveAttribute("src", "/media/products/dragon.png");
     expect(img).toHaveAttribute("loading", "lazy");
     expect(img).toHaveClass("object-cover");
-    expect(img.parentElement).toHaveClass("aspect-square");
+    expect(img.parentElement).toHaveClass("aspect-[4/3]", "sm:aspect-square");
   });
 
   it("turns its hover zoom and lift off under prefers-reduced-motion", () => {

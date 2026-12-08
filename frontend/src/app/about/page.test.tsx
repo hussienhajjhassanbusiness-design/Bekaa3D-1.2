@@ -7,7 +7,13 @@ describe("AboutPage", () => {
     render(<AboutPage />);
 
     expect(screen.getByRole("heading", { name: "About Bekaa3D" })).toBeInTheDocument();
-    expect(screen.getByText("Engineered Grade 3D Solutions.")).toBeInTheDocument();
+    expect(screen.getByText("Engineering-grade 3D Solutions.")).toBeInTheDocument();
+  });
+
+  it("promises no choice of material or color", () => {
+    render(<AboutPage />);
+    expect(document.body).not.toHaveTextContent(/choice of (material|colou?r)/i);
+    expect(document.body).not.toHaveTextContent(/Engineered Grade/i);
   });
 
   it("never fabricates testimonials, customer counts, or review content", () => {

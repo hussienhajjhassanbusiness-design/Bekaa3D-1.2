@@ -3972,6 +3972,28 @@
             "title": "Payment Methods",
             "type": "array"
           },
+          "subtotal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PriceRead"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Live price times quantity; null if empty or checkout would refuse a line."
+          },
+          "total": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PriceRead"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What checkout would charge now (no tax, no shipping); null as subtotal."
+          },
           "updated_at": {
             "anyOf": [
               {
@@ -3991,6 +4013,8 @@
           "contains_physical",
           "contains_digital",
           "payment_methods",
+          "subtotal",
+          "total",
           "updated_at"
         ],
         "title": "CartRead",
@@ -10206,7 +10230,7 @@
         "type": "object"
       },
       "PublicSettingsRead": {
-        "description": "The six allowlisted settings, and nothing else.\n\nThis is a **fixed schema, not a dictionary**, and that is the whole security\ndesign. A new row in the `settings` table has no field here to land in, so a\nsetting cannot become public by being added - it becomes public only when\nsomeone edits this class and its registry entry together, in a reviewed\nchange. The alternative shape - read every row and filter - leaks the moment\na filter is forgotten.\n\nThe three text fields are nullable because the real values are still\nawaited from the client (SRS 30.2). Null means \"not configured\"; the\nfrontend hides the element rather than showing invented data.\n`free_shipping_threshold` was removed by VS-028 (ADR-024: no shipping charge).",
+        "description": "The seven allowlisted settings, and nothing else.\n\nThis is a **fixed schema, not a dictionary**, and that is the whole security\ndesign. A new row in the `settings` table has no field here to land in, so a\nsetting cannot become public by being added - it becomes public only when\nsomeone edits this class and its registry entry together, in a reviewed\nchange. The alternative shape - read every row and filter - leaks the moment\na filter is forgotten.\n\nThe three text fields are nullable because the real values are still\nawaited from the client (SRS 30.2). Null means \"not configured\"; the\nfrontend hides the element rather than showing invented data.\n`free_shipping_threshold` was removed by VS-028 (ADR-024: no shipping charge).",
         "properties": {
           "accepting_orders": {
             "title": "Accepting Orders",
@@ -10218,6 +10242,11 @@
           "cash_payment_enabled": {
             "title": "Cash Payment Enabled",
             "type": "boolean"
+          },
+          "manual_payment_hold_period": {
+            "description": "Seconds a transfer (manual) order is held unpaid before it is released.",
+            "title": "Manual Payment Hold Period",
+            "type": "integer"
           },
           "pickup_address": {
             "anyOf": [
@@ -10259,7 +10288,8 @@
           "cash_max_order_total",
           "pickup_address",
           "pickup_hours",
-          "whatsapp_number"
+          "whatsapp_number",
+          "manual_payment_hold_period"
         ],
         "title": "PublicSettingsRead",
         "type": "object"
@@ -30722,7 +30752,7 @@
     },
     "/api/v1/settings/public": {
       "get": {
-        "description": "The six allowlisted settings, read by key.\n\nTwo separate guarantees stop an internal setting leaking here, and both have\nto be removed for one to escape: only the allowlisted keys are queried at\nall, and the response model has a field for each of those six and nothing\nelse. Adding a row to the `settings` table therefore cannot make it public.\n\nA missing or invalid row raises rather than being defaulted. These are\nseeded by migration, so absence means a broken deployment - and silently\nreporting `accepting_orders: true` because the row could not be read would\ntell customers the shop is open when the server does not know that.",
+        "description": "The seven allowlisted settings, read by key.\n\nTwo separate guarantees stop an internal setting leaking here, and both have\nto be removed for one to escape: only the allowlisted keys are queried at\nall, and the response model has a field for each of those seven and nothing\nelse. Adding a row to the `settings` table therefore cannot make it public.\n\nA missing or invalid row raises rather than being defaulted. These are\nseeded by migration, so absence means a broken deployment - and silently\nreporting `accepting_orders: true` because the row could not be read would\ntell customers the shop is open when the server does not know that.",
         "operationId": "read_public_settings_api_v1_settings_public_get",
         "responses": {
           "200": {

@@ -22,7 +22,7 @@ test.describe("Frontend smoke (FVS001-T16)", () => {
     await expect(page.getByRole("main")).toBeVisible();
     await expect(page.getByRole("contentinfo")).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "Bekaa3D — Engineered Grade 3D Solutions" })
+      page.getByRole("heading", { name: "Bekaa3D — Engineering-grade 3D Solutions" })
     ).toBeVisible();
     await expect(page.getByRole("link", { name: "Skip to main content" })).toBeAttached();
   });
@@ -39,7 +39,7 @@ test.describe("Frontend smoke (FVS001-T16)", () => {
     await backHome.click();
     await expect(page).toHaveURL(/\/$/);
     await expect(
-      page.getByRole("heading", { name: "Bekaa3D — Engineered Grade 3D Solutions" })
+      page.getByRole("heading", { name: "Bekaa3D — Engineering-grade 3D Solutions" })
     ).toBeVisible();
 
     // The composed shell still exists exactly once after client-side
@@ -135,7 +135,7 @@ test.describe("Home hero responsive check (FVS-022 follow-up)", () => {
       expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
 
       await expect(
-        page.getByRole("heading", { level: 1, name: "Bekaa3D — Engineered Grade 3D Solutions" })
+        page.getByRole("heading", { level: 1, name: "Bekaa3D — Engineering-grade 3D Solutions" })
       ).toBeVisible();
     });
   }

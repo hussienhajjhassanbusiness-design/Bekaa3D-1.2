@@ -22,6 +22,9 @@ vi.mock("@/components/forms/CaptchaWidget", async () => {
 
 const mockedUseRegister = vi.mocked(useRegister);
 
+let mockSearchParams = new URLSearchParams();
+vi.mock("next/navigation", () => ({ useSearchParams: () => mockSearchParams }));
+
 function networkError() {
   return { kind: "network" as const, message: "We couldn't reach the server.", raw: undefined };
 }
@@ -38,9 +41,41 @@ async function fillValidForm(user: ReturnType<typeof userEvent.setup>) {
 beforeEach(() => {
   mockedUseRegister.mockReset();
   resetFakeCaptcha();
+  mockSearchParams = new URLSearchParams();
+  window.localStorage.clear();
 });
 
 describe("Register (/register)", () => {
+  it("remembers the return path for after email verification, and passes it to Log in", async () => {
+    const user = userEvent.setup();
+    mockSearchParams = new URLSearchParams("returnTo=%2Fshop%2Fdragon");
+    mockedUseRegister.mockReturnValue({ mutateAsync: vi.fn().mockResolvedValue({}) } as never);
+    render(<Register />);
+
+    expect(screen.getByRole("link", { name: "Log in" })).toHaveAttribute("href", "/login?returnTo=%2Fshop%2Fdragon");
+    await user.type(screen.getByLabelText(/email/i), "ada@example.com");
+    await user.type(screen.getByLabelText(/password/i), "correct-horse-battery");
+    await user.click(screen.getByRole("button", { name: /create account/i }));
+
+    await screen.findByText(/check your email/i);
+    expect(window.localStorage.getItem("bekaa3d.pendingReturnTo")).toBe("/shop/dragon");
+  });
+
+  it("ignores an unsafe return path", async () => {
+    const user = userEvent.setup();
+    mockSearchParams = new URLSearchParams("returnTo=https%3A%2F%2Fevil.example");
+    mockedUseRegister.mockReturnValue({ mutateAsync: vi.fn().mockResolvedValue({}) } as never);
+    render(<Register />);
+
+    expect(screen.getByRole("link", { name: "Log in" })).toHaveAttribute("href", "/login");
+    await user.type(screen.getByLabelText(/email/i), "ada@example.com");
+    await user.type(screen.getByLabelText(/password/i), "correct-horse-battery");
+    await user.click(screen.getByRole("button", { name: /create account/i }));
+
+    await screen.findByText(/check your email/i);
+    expect(window.localStorage.getItem("bekaa3d.pendingReturnTo")).toBeNull();
+  });
+
   it("renders labeled email and password fields and a submit button", () => {
     mockedUseRegister.mockReturnValue({ mutateAsync: vi.fn() } as never);
     render(<Register />);

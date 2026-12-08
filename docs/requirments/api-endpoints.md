@@ -1397,7 +1397,7 @@ derived:
 updated_at
 ```
 
-No client-authoritative total is trusted for checkout, so none is returned. Full contract: [`docs/cart.md`](../cart.md) (VS-022).
+`subtotal` and `total` are a server-computed, display-only preview (null when checkout would refuse the cart); checkout recomputes and charges its own total (ADR-056). Full contract: [`docs/cart.md`](../cart.md) (VS-022).
 
 ## `CheckoutRead`
 
@@ -1506,6 +1506,7 @@ Strict allowlist, e.g.:
 
 ```text
 accepting_orders
+manual_payment_hold_period
 cash_payment_enabled
 cash_max_order_total
 pickup_address
