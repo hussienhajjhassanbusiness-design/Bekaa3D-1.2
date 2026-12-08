@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { ApiError } from "@/lib/api/ApiError";
 import { productsApi, productsKeys } from "./productsApi";
 import type { ProductDetail } from "./productTypes";
+import { CATALOGUE_STALE_TIME_MS } from "./useProducts";
 
 // Product detail is keyed by slug (B3) — a 404 (hidden/deleted/disabled-
 // category/renamed product) is a real, expected outcome, not a transient
@@ -14,5 +15,6 @@ export function useProduct(slug: string) {
     queryKey: productsKeys.detail(slug),
     queryFn: () => productsApi.getProductBySlug(slug),
     retry: false,
+    staleTime: CATALOGUE_STALE_TIME_MS,
   });
 }
