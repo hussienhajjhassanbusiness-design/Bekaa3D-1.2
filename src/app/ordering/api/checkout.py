@@ -139,7 +139,7 @@ async def checkout_rate_limit(
 
 
 _CONSENT_MESSAGES = {
-    "accept_digital_final_sale": "STL purchases are final sale and must be accepted.",
+    "accept_digital_final_sale": "Digital file purchases are final sale and must be accepted.",
     "accept_cash_terms": "The cash payment terms must be accepted.",
 }
 
