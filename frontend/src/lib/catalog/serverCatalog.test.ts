@@ -71,4 +71,10 @@ describe("serverCatalog", () => {
     await seedReferenceData(queryClient, "categories");
     expect(queryClient.getQueryData(referenceDataKeys.categories())).toEqual([{ id: "c1", name: "Toys", slug: "toys" }]);
   });
+
+  it.each([".", ".."])("never fetches a dot-segment slug (%s), which would resolve to another route", async (slug) => {
+    const queryClient = new QueryClient();
+    await seedProductDetail(queryClient, slug);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 });

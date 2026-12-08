@@ -42,6 +42,10 @@ export async function seedProductList(queryClient: QueryClient, params: Products
 }
 
 export async function seedProductDetail(queryClient: QueryClient, slug: string): Promise<void> {
+  // encodeURIComponent keeps "." and "..", which the URL would resolve to another route.
+  if (slug === "" || slug === "." || slug === "..") {
+    return;
+  }
   const product = await serverApiGet<ProductDetail>(`/api/v1/products/${encodeURIComponent(slug)}`);
   if (product) {
     queryClient.setQueryData(productsKeys.detail(slug), product);

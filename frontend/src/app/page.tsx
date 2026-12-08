@@ -23,8 +23,7 @@ import { seedProductList, seedReferenceData } from "@/lib/catalog/serverCatalog"
 // built (redesign plan, Batch 3 deviations). The promo banner now sits after
 // the products, as in Stitch, but only while the backend reports an active
 // promotion — it is driven entirely by GET /api/v1/promotions.
-// Featured products and categories are fetched on the server too, so the HTML
-// holds them (serverCatalog.ts); the client components take over from there.
+// Featured products and categories are server-rendered too (serverCatalog.ts).
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
@@ -33,7 +32,7 @@ export default async function Home() {
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
       <HeroSection
-        supportingCopy="Ready-made physical prints in a choice of material and color, and downloadable digital design files for anyone running their own printer."
+        supportingCopy="Ready-made physical prints in a choice of material and color, and digital design files, emailed after payment, for anyone running their own printer."
         primaryCta={{ label: "Shop Now", href: "/shop" }}
         secondaryCta={{ label: "Learn More", href: "/about" }}
       />

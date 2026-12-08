@@ -25,8 +25,6 @@ describe("sitemap.xml", () => {
       "https://bekaa3d.com/about",
       "https://bekaa3d.com/bring-your-idea",
       "https://bekaa3d.com/contact",
-      "https://bekaa3d.com/privacy",
-      "https://bekaa3d.com/terms",
       "https://bekaa3d.com/shop/moon-lamp",
       "https://bekaa3d.com/shop/dragon",
     ]);
@@ -39,6 +37,6 @@ describe("sitemap.xml", () => {
 
   it("still lists the public pages when the API cannot be reached", async () => {
     mockedGet.mockResolvedValue(null);
-    expect(await sitemap()).toHaveLength(7);
+    expect(await sitemap()).toHaveLength(5);
   });
 });

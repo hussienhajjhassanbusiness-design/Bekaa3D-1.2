@@ -5,7 +5,8 @@ import { siteUrl } from "@/lib/seo/siteUrl";
 
 export const dynamic = "force-dynamic";
 
-const PUBLIC_PATHS = ["/", "/shop", "/about", "/bring-your-idea", "/contact", "/privacy", "/terms"];
+// /privacy and /terms are noindex while their text is a placeholder, so not listed.
+const PUBLIC_PATHS = ["/", "/shop", "/about", "/bring-your-idea", "/contact"];
 const PAGE_SIZE = 100;
 // A ceiling so one sitemap request can never walk an unbounded catalogue.
 const MAX_PAGES = 20;

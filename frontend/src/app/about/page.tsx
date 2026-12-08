@@ -35,7 +35,7 @@ export default function AboutPage() {
           </p>
           <p>
             Our catalogue covers two kinds of products: ready-made physical prints, available in a choice of material
-            and color where applicable, and downloadable digital design files for anyone running their own printer. Each product
+            and color where applicable, and digital design files, emailed after payment, for anyone running their own printer. Each product
             page lists exactly what that item includes and how it can be purchased.
           </p>
           <p>
