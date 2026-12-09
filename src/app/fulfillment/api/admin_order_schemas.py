@@ -167,6 +167,7 @@ class AdminHistoryRead(BaseModel):
     from_status: str | None
     to_status: str
     actor_user_id: UUID | None = Field(description="Null: the system.")
+    actor_email: str | None = Field(default=None, description="Who acted (ADR-057).")
     reason: str | None
     at: datetime
 

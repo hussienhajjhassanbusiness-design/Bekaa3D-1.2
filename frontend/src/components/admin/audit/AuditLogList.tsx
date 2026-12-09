@@ -22,6 +22,7 @@ import { dayEndExclusive, dayStart } from "@/lib/admin/dateRange";
 import { useCursorPagination } from "@/lib/admin/useCursorPagination";
 import type { ApiError } from "@/lib/api/ApiError";
 import { formatOrderDateTime } from "@/lib/orders/orderFormat";
+import { DateField } from "@/components/forms/DateField";
 
 // /admin/audit-log: who did what, newest first. Filters are exactly the
 // backend's; they apply on "Filter" so typing doesn't fire a request per key.
@@ -166,9 +167,9 @@ export function AuditLogList() {
           error={errors.actorUserId}
         />
         <TextField label="Request ID" mono value={draft.requestId} onChange={(e) => set("requestId", e.target.value)} />
-        <div className="grid grid-cols-2 gap-3">
-          <TextField label="From" type="date" value={draft.from} onChange={(e) => set("from", e.target.value)} />
-          <TextField label="To" type="date" value={draft.to} onChange={(e) => set("to", e.target.value)} error={errors.to} />
+        <div className="grid gap-3">
+          <DateField label="From" value={draft.from} onChange={(v) => set("from", v)} />
+          <DateField label="To" value={draft.to} onChange={(v) => set("to", v)} error={errors.to} />
         </div>
         <div className="flex flex-wrap gap-2 tablet:col-span-2 desktop:col-span-3">
           <Button type="submit">Filter</Button>

@@ -37,7 +37,8 @@ describe("AdminOrderView — rendering", () => {
       adminDetailDTO({
         status_history: [
           { order_item_id: null, from_status: null, to_status: "in_progress", actor_user_id: "c-1", reason: null, at: "2026-11-10T09:30:00Z" },
-          { order_item_id: ADMIN_LINE_ID, from_status: "pending", to_status: "in_production", actor_user_id: "admin-9", reason: "Batch A", at: "2026-11-10T10:00:00Z" },
+          { order_item_id: ADMIN_LINE_ID, from_status: "pending", to_status: "in_production", actor_user_id: "admin-9", actor_email: "owner@bekaa3d.com", reason: "Batch A", at: "2026-11-10T10:00:00Z" },
+          { order_item_id: null, from_status: "in_progress", to_status: "completed", actor_user_id: null, reason: null, at: "2026-11-12T10:00:00Z" },
         ],
       })
     );
@@ -50,7 +51,10 @@ describe("AdminOrderView — rendering", () => {
     const history = screen.getByRole("region", { name: "History" });
     expect(history).toHaveTextContent("Customer");
     expect(history).toHaveTextContent(/Articulated Dragon:\s*In production/);
-    expect(history).toHaveTextContent("Staff");
+    // Named by the admin who acted (walkthrough A5).
+    expect(history).toHaveTextContent("owner@bekaa3d.com");
+    expect(history).not.toHaveTextContent("Staff");
+    expect(history).toHaveTextContent("System");
     expect(history).toHaveTextContent("“Batch A”");
   });
 
@@ -86,14 +90,40 @@ describe("AdminOrderView — rendering", () => {
         payment_due: false,
         amount_due: null,
         payment_reached_paid: true,
-        payments: [{ id: "p1", provider: "mock", status: "paid", amount: { amount_cents: 3600, currency: "USD" }, initiated_at: "2026-11-10T09:30:00Z", verified_at: null, late_captured_at: null, recorded_by: null }],
+        payments: [{ id: "p1", provider: "manual", status: "paid", amount: { amount_cents: 3600, currency: "USD" }, initiated_at: "2026-11-10T09:30:00Z", verified_at: null, late_captured_at: null, recorded_by: null }],
         refunds: [{ id: "r1", kind: "cancellation", status: "pending", owed: false, amount: { amount_cents: 1800, currency: "USD" }, created_at: "2026-11-11T00:00:00Z" }],
       })
     );
-    expect(screen.getByRole("region", { name: "Payment" })).toHaveTextContent("Online (mock provider)");
+    // One payment label: the method and the payment both say Manual transfer (walkthrough A9).
+    expect(screen.getByRole("region", { name: "Payment" })).toHaveTextContent(/Method\s*Manual transfer/);
     expect(screen.getByRole("region", { name: "Refunds" })).toHaveTextContent(/Cancellation refund\s*Pending/);
     expect(screen.getByRole("link", { name: "Cancellation refund" })).toHaveAttribute("href", "/admin/refunds/r1");
-    expect(screen.getByRole("link", { name: "Payment" })).toHaveAttribute("href", "/admin/payments/p1");
+    expect(screen.getByRole("link", { name: "Manual transfer" })).toHaveAttribute("href", "/admin/payments/p1");
+  });
+
+  it("says a cancelled order with no payment owes nothing (walkthrough A8)", () => {
+    renderView(adminDetailDTO({ status: "cancelled", payment_due: false, amount_due: null, payments: [] }));
+    expect(screen.getByRole("region", { name: "Payment" })).toHaveTextContent("No payment due (cancelled)");
+    expect(screen.getByRole("region", { name: "Payment" })).not.toHaveTextContent("No payment recorded yet");
+  });
+
+  it("puts a line's main action first and Cancel line last (walkthrough A8)", () => {
+    renderView(
+      adminDetailDTO({
+        lines: [
+          adminLineDTO({
+            available_actions: [
+              { target_status: "cancelled", cancel_reasons: [] },
+              { target_status: "in_production", cancel_reasons: [] },
+            ],
+          }),
+        ],
+      })
+    );
+    const names = within(screen.getByRole("region", { name: "Items" }))
+      .getAllByRole("button")
+      .map((b) => b.textContent);
+    expect(names).toEqual(["Start production", "Cancel line"]);
   });
 });
 

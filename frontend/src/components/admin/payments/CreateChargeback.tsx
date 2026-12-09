@@ -19,6 +19,7 @@ import {
 import type { ChargebackCreateDTO } from "@/lib/admin/payments/adminPaymentTypes";
 import { useRefundAttemptTracker } from "@/lib/admin/payments/refundIdempotency";
 import { useAdminFinancialWrite } from "@/lib/admin/payments/useAdminPayments";
+import { DateTimeField } from "@/components/forms/DateTimeField";
 
 const DISPUTE_REFERENCE_MAX = 200;
 
@@ -161,13 +162,7 @@ export function CreateChargeback({ order }: { order: AdminOrderDetailDTO }) {
           onChangeCents={setCharged}
           error={errors.charged}
         />
-        <TextField
-          label="Received at"
-          type="datetime-local"
-          value={receivedAt}
-          onChange={(e) => setReceivedAt(e.target.value)}
-          error={errors.received}
-        />
+        <DateTimeField label="Received at" value={receivedAt} onChange={setReceivedAt} error={errors.received} />
         {server?.chargeable !== null && server?.chargeable !== undefined && (
           <p className="text-body-md text-on-surface">
             Items must total <PriceDisplay amountCents={server.chargeable} currency={currency} /> (the charge left after

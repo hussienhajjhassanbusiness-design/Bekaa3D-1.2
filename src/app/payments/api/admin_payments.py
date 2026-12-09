@@ -25,6 +25,7 @@ from app.identity.public import (
     not_found_error,
     require_admin,
     require_csrf,
+    user_emails,
 )
 from app.ordering.public import (
     Holds,
@@ -517,6 +518,7 @@ class AdminPaymentEventRead(BaseModel):
 class AdminPaymentHistoryRead(BaseModel):
     action: str
     actor_user_id: UUID | None
+    actor_email: str | None = Field(default=None, description="Who acted (ADR-057).")
     created_at: datetime
     data: dict[str, Any] | None
 
@@ -555,7 +557,7 @@ def decode_cursor(raw: str | None) -> tuple[datetime, UUID] | None:
 @admin_router.get(
     "",
     response_model=AdminPaymentPage,
-    summary="List payments, oldest first (`late_captured=true`: the refunds to make; "
+    summary="List payments, newest first (`late_captured=true`: the refunds to make; "
     "`awaiting_confirmation=true`: the `manual` payments to arrange and confirm)",
     responses={**_RESPONSES, 422: {"description": "VALIDATION_ERROR: a bad filter or cursor."}},
 )
@@ -614,6 +616,8 @@ async def get_payment(
     history = await audit_history(
         session, entity_type="payment", entity_id=payment_id, limit=limits.ADMIN_PAGE_MAX
     )
+    actors = {entry.actor_user_id for entry in history if entry.actor_user_id is not None}
+    emails = await user_emails(session, sorted(actors, key=str))
     able = capability(request.app.state.payment_providers, row.provider.value)
     actions: list[Literal["reconcile", "confirm", "release_order"]] = []
     if row.provider is not PaymentProvider.CASH:
@@ -654,6 +658,7 @@ async def get_payment(
             AdminPaymentHistoryRead(
                 action=entry.action,
                 actor_user_id=entry.actor_user_id,
+                actor_email=emails.get(entry.actor_user_id) if entry.actor_user_id else None,
                 created_at=entry.created_at,
                 data=entry.after_data,
             )

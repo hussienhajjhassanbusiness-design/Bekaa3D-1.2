@@ -8,6 +8,12 @@ import AdminContactMessagesPage from "@/app/admin/contact-messages/page";
 import { apiClient } from "@/lib/api/apiClient";
 import { contactMessagesAdminApi, type ContactMessageDTO } from "@/lib/admin/contactMessages/contactMessagesAdminApi";
 
+let search = new URLSearchParams();
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  useSearchParams: () => search,
+}));
+
 const ID = "00000000-0000-4000-8000-000000000001";
 const message = (overrides: Partial<ContactMessageDTO> = {}): ContactMessageDTO => ({
   id: ID,
@@ -129,5 +135,14 @@ describe("AdminContactMessagesPage", () => {
     await user.type(screen.getByLabelText("Sender email (exact)"), " rana@example.com ");
     await user.click(screen.getByRole("button", { name: "Filter" }));
     await waitFor(() => expect(list).toHaveBeenLastCalledWith({ status: "read", email: "rana@example.com" }));
+  });
+
+  it("opens on the unread messages from the To do page's ?status=new link", async () => {
+    search = new URLSearchParams({ status: "new" });
+    const list = vi.spyOn(contactMessagesAdminApi, "listMessages").mockResolvedValue({ items: [], next_cursor: null });
+    renderWithQuery(<AdminContactMessagesPage />);
+    await waitFor(() => expect(list).toHaveBeenCalledWith({ status: "new" }));
+    expect(screen.getByLabelText("Status")).toHaveValue("new");
+    search = new URLSearchParams();
   });
 });

@@ -8,11 +8,14 @@ import { PriceDisplay } from "@/components/catalog/PriceDisplay";
 import { governorateLabel } from "@/lib/addresses/addressModel";
 import { adminOrdersApi } from "@/lib/admin/orders/adminOrdersApi";
 import {
+  adminPaymentMethodLabel,
   describeAdminLineStatus,
   describeAdminRefundKind,
   describeAdminRefundStatus,
   describeCancelReason,
+  describeHistoryActor,
   describePaymentProvider,
+  noPaymentText,
 } from "@/lib/admin/orders/adminOrderPresentation";
 import type { AdminOrderDetailDTO, AdminOrderLineReadDTO } from "@/lib/admin/orders/adminOrderTypes";
 import { useAdminOrderWrite } from "@/lib/admin/orders/useAdminOrders";
@@ -21,7 +24,6 @@ import {
   formatOrderDate,
   formatOrderDateTime,
   fulfillmentLabel,
-  paymentMethodLabel,
   readyDateLabel,
   showsTax,
 } from "@/lib/orders/orderFormat";
@@ -88,12 +90,7 @@ export function AdminOrderView({ order }: { order: AdminOrderDetailDTO }) {
                   entry.order_item_id === null
                     ? describeOrderStatus(entry.to_status).label
                     : describeAdminLineStatus(entry.to_status, product).label;
-                const who =
-                  entry.actor_user_id === null
-                    ? "System"
-                    : entry.actor_user_id === order.customer_id
-                      ? "Customer"
-                      : "Staff";
+                const who = describeHistoryActor(entry.actor_user_id, entry.actor_email, order.customer_id);
                 return (
                   <li
                     key={`${entry.at}-${index}`}
@@ -122,7 +119,7 @@ export function AdminOrderView({ order }: { order: AdminOrderDetailDTO }) {
         <div className="flex flex-col gap-6 desktop:w-96 desktop:shrink-0">
           <Section title="Payment">
             <dl className="flex flex-col gap-2 text-body-md">
-              <Row label="Method">{paymentMethodLabel(order.payment_method)}</Row>
+              <Row label="Method">{adminPaymentMethodLabel(order.payment_method)}</Row>
               <Row label="Subtotal">
                 <Amount price={order.subtotal} />
               </Row>
@@ -141,7 +138,7 @@ export function AdminOrderView({ order }: { order: AdminOrderDetailDTO }) {
               )}
             </dl>
             {order.payments.length === 0 ? (
-              <p className="text-xs text-on-surface-variant">No payment recorded yet.</p>
+              <p className="text-xs text-on-surface-variant">{noPaymentText(order.status)}</p>
             ) : (
               <ul className="flex flex-col gap-2">
                 {order.payments.map((p) => {
@@ -153,12 +150,10 @@ export function AdminOrderView({ order }: { order: AdminOrderDetailDTO }) {
                           href={`/admin/payments/${p.id}`}
                           className="inline-block py-2.5 font-semibold text-primary underline underline-offset-2 hover:text-primary-container tablet:py-0"
                         >
-                          Payment
+                          {describePaymentProvider(p.provider)}
                         </Link>{" "}
                         <StatusBadge label={d.label} tone={d.tone} />{" "}
-                        <span className="text-xs text-on-surface-variant">
-                          {describePaymentProvider(p.provider)} · {formatOrderDateTime(p.initiated_at)}
-                        </span>
+                        <span className="text-xs text-on-surface-variant">{formatOrderDateTime(p.initiated_at)}</span>
                       </span>
                       <Amount price={p.amount} />
                     </li>

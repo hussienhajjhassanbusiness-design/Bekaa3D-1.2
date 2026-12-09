@@ -32,6 +32,7 @@ from fastapi.routing import iter_route_contexts
 from starlette.routing import Match, compile_path
 from starlette.types import Receive, Scope, Send
 
+from app.api.v1.admin_todo import admin_router as todo_router
 from app.catalog.api.product_images import admin_router as product_images_router
 from app.catalog.api.product_images import upload_router as product_image_upload_router
 from app.catalog.api.products import admin_router as products_router
@@ -138,6 +139,8 @@ router.include_router(admin_orders_router)
 router.include_router(cash_blocks_router)
 # VS-039. The offer queue and offer detail (api-endpoints.md 21).
 router.include_router(offers_router)
+# ADR-057. The counts behind the admin's "To do" page.
+router.include_router(todo_router)
 
 
 def _allowed_methods(request: Request) -> list[str]:

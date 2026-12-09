@@ -9,10 +9,8 @@
 // maps that wire shape onto this UI model in one place — this file (and
 // SettingControl and the settings page) never sees a backend field name directly.
 //
-// `integer` and `duration` both map onto the one `number` UI variant
-// (duration is just an integer count of seconds server-side) — `unit`
-// carries the display suffix ("seconds") so the control stays generic
-// rather than needing a fifth near-identical numeric variant. `money`
+// `integer` maps onto the `number` UI variant and `duration` onto its own
+// variant, edited in minutes/hours/days but kept in seconds. `money`
 // and `json` are real, distinct UI variants: money gets a cents-safe
 // MoneyInput, json (no V1 setting actually has this type) gets a
 // minimal non-editable fallback — never a raw JSON editor.
@@ -20,7 +18,7 @@
 // Only the fields SettingControl and the settings page actually need exist here —
 // no speculative metadata, no generic schema framework.
 
-export type SettingValueType = "boolean" | "number" | "string" | "money" | "json";
+export type SettingValueType = "boolean" | "number" | "duration" | "string" | "money" | "json";
 
 interface EditableSettingBase {
   key: string;
@@ -50,6 +48,15 @@ export interface NumberSetting extends EditableSettingBase {
   unit?: string;
 }
 
+// A length of time, stored in seconds and edited in minutes, hours or
+// days (walkthrough A3); min and max are seconds too.
+export interface DurationSetting extends EditableSettingBase {
+  type: "duration";
+  value: number | null;
+  min?: number;
+  max?: number;
+}
+
 export interface StringSetting extends EditableSettingBase {
   type: "string";
   value: string;
@@ -68,6 +75,12 @@ export interface JsonSetting extends EditableSettingBase {
   value: unknown;
 }
 
-export type EditableSetting = BooleanSetting | NumberSetting | StringSetting | MoneySetting | JsonSetting;
+export type EditableSetting =
+  | BooleanSetting
+  | NumberSetting
+  | DurationSetting
+  | StringSetting
+  | MoneySetting
+  | JsonSetting;
 
 export type EditableSettingValue = EditableSetting["value"];

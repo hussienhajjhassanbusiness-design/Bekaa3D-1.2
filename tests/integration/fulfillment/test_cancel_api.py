@@ -86,11 +86,11 @@ async def test_an_admin_cancel_of_a_paid_line_refunds_its_whole_balance(
         (line, state, admin.id, "Printer failure")
     }
     shown = [
-        (h["order_item_id"], h["from_status"], h["actor_user_id"], h["reason"])
+        (h["order_item_id"], h["from_status"], h["actor_user_id"], h["actor_email"], h["reason"])
         for h in response.json()["status_history"]
         if h["to_status"] == "cancelled" and h["order_item_id"] is not None
     ]
-    assert shown == [(str(line), state, str(admin.id), "Printer failure")]
+    assert shown == [(str(line), state, str(admin.id), admin.email, "Printer failure")]
 
 
 async def test_the_admin_cancel_shares_the_transition_rate_limit(

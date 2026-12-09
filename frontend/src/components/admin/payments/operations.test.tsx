@@ -10,6 +10,7 @@ import { ADMIN_PAYMENT_MESSAGES } from "@/lib/admin/payments/adminPaymentPresent
 import { paymentDetailDTO, paymentDTO } from "@/lib/admin/payments/adminPaymentFixtures";
 import { adminDetailDTO, adminLineDTO, ADMIN_LINE_ID, ADMIN_ORDER_ID } from "@/lib/admin/orders/adminOrderFixtures";
 import { IDEMPOTENCY_KEY_PATTERN } from "@/lib/checkout/checkoutIdempotency";
+import { pickDateTime } from "@/test/pickDate";
 
 const http = (status: number, code: string, extra: Record<string, unknown> = {}) => ({
   kind: "http" as const, status, code, message: "RAW", detail: "RAW DETAIL", raw: { status, code, detail: "RAW DETAIL", ...extra },
@@ -123,7 +124,7 @@ describe("CreateChargeback", () => {
     expect(spy).not.toHaveBeenCalled();
     await user.type(within(dialog).getByLabelText("Provider dispute reference"), "DSP-1");
     await user.type(within(dialog).getByLabelText(/Amount charged back/), "36");
-    await user.type(within(dialog).getByLabelText("Received at"), "2026-11-11T09:30");
+    pickDateTime("Received at", "2026-11-11T09:30", dialog);
     await user.type(within(dialog).getByLabelText("Reason"), "Customer disputed");
     await user.click(within(dialog).getByRole("button", { name: "Record chargeback" }));
     await waitFor(() => expect(spy).toHaveBeenCalledTimes(1));
@@ -150,12 +151,48 @@ describe("CreateChargeback", () => {
     const dialog = screen.getByRole("dialog");
     await user.type(within(dialog).getByLabelText("Provider dispute reference"), "DSP-2");
     await user.type(within(dialog).getByLabelText(/Amount charged back/), "20");
-    await user.type(within(dialog).getByLabelText("Received at"), "2026-11-11T09:30");
+    pickDateTime("Received at", "2026-11-11T09:30", dialog);
     await user.type(within(dialog).getByLabelText("Reason"), "Partial dispute");
     await user.type(within(dialog).getByLabelText(/^Articulated Dragon/), "5");
     await user.click(within(dialog).getByRole("button", { name: "Record chargeback" }));
     expect(await within(dialog).findByText(ADMIN_PAYMENT_MESSAGES.chargebackAllocation)).toBeInTheDocument();
     expect(dialog).toHaveTextContent(/Items must total\s*\$20\.00/);
     expect(within(dialog).getByLabelText(/Articulated Dragon \(up to \$36\.00\)/)).toBeInTheDocument();
+  });
+});
+
+describe("payment actions layout (walkthrough A5, A8)", () => {
+  it("puts Confirm by hand first and Release order last, each with a one-line hint", () => {
+    wrap(
+      <AdminPaymentView
+        detail={paymentDetailDTO({
+          payment: paymentDTO({ provider: "manual", status: "pending", verified_at: null }),
+          available_actions: ["confirm", "release_order"],
+        })}
+      />
+    );
+    const actions = screen.getByRole("region", { name: "Payment actions" });
+    const buttons = within(actions).getAllByRole("button").map((b) => b.textContent);
+    expect(buttons).toEqual(["Confirm by hand", "Record late capture", "Release order"]);
+    expect(actions).toHaveTextContent("Once the transfer has arrived: marks this payment paid");
+    expect(actions).toHaveTextContent("For money that arrived after this attempt failed or expired");
+    expect(actions).toHaveTextContent("Cancels this unpaid order when the customer won't pay");
+  });
+
+  it("names the administrator who acted in the history", () => {
+    wrap(
+      <AdminPaymentView
+        detail={paymentDetailDTO({
+          history: [
+            { action: "payment.verified", actor_user_id: "admin-1", actor_email: "owner@bekaa3d.com", created_at: "2026-11-10T10:01:01Z", data: null },
+            { action: "payment.failed", actor_user_id: null, created_at: "2026-11-10T10:00:00Z", data: null },
+          ],
+        })}
+      />
+    );
+    const history = screen.getByRole("region", { name: "History" });
+    expect(history).toHaveTextContent("owner@bekaa3d.com");
+    expect(history).toHaveTextContent("System");
+    expect(history).not.toHaveTextContent("Staff");
   });
 });

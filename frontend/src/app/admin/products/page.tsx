@@ -14,44 +14,58 @@ import { useCursorPagination } from "@/lib/admin/useCursorPagination";
 import { useDebouncedValue } from "@/lib/shared/useDebouncedValue";
 import { describeAdminError } from "@/lib/admin/adminErrorMessages";
 import type { ProductType, RawAdminProductDetail } from "@/lib/admin/products/productAdminTypes";
+import { productShopIssues, type ShopContext, type ShopIssue } from "@/lib/admin/products/shopIssues";
+import { useReferenceDataList } from "@/lib/admin/referenceData/useReferenceData";
+import { useAdminSettings } from "@/lib/admin/settings/useAdminSettings";
 
 const SEARCH_DEBOUNCE_MS = 300;
 
-const COLUMNS: readonly AdminTableColumn<RawAdminProductDetail>[] = [
-  { header: "Name", render: (row) => row.name },
-  { header: "Type", render: (row) => (row.type === "physical" ? "Physical" : "Digital file") },
-  {
-    header: "Price",
-    render: (row) => <PriceDisplay amountCents={row.price.amount_cents} currency={row.price.currency} />,
-  },
-  {
-    header: "Visibility",
-    render: (row) => (
-      <StatusBadge label={row.is_visible ? "Visible" : "Hidden"} tone={row.is_visible ? "positive" : "neutral"} />
-    ),
-  },
-  {
-    header: "Availability",
-    render: (row) => (
-      <StatusBadge
-        label={row.is_available ? "Available" : "Unavailable"}
-        tone={row.is_available ? "positive" : "warning"}
-      />
-    ),
-  },
-];
+function ShopStatus({ issues }: { issues: ShopIssue[] }) {
+  if (issues.length === 0) return <StatusBadge label="In the shop" tone="positive" />;
+  return (
+    <span className="flex flex-wrap gap-1">
+      {issues.map((issue) => (
+        <StatusBadge key={issue.label} label={issue.label} tone={issue.tone} />
+      ))}
+    </span>
+  );
+}
+
+function columns(context: (row: RawAdminProductDetail) => ShopContext): readonly AdminTableColumn<RawAdminProductDetail>[] {
+  return [
+    { header: "Name", render: (row) => row.name },
+    { header: "Type", render: (row) => (row.type === "physical" ? "Physical" : "Digital file") },
+    {
+      header: "Price",
+      render: (row) => <PriceDisplay amountCents={row.price.amount_cents} currency={row.price.currency} />,
+    },
+    // Why a product isn't in the shop, or can't be bought there (walkthrough A7).
+    { header: "Shop status", render: (row) => <ShopStatus issues={productShopIssues(row, context(row))} /> },
+  ];
+}
 
 export default function AdminProductsPage() {
   const [search, setSearch] = useState("");
   const [type, setType] = useState<ProductType | "">("");
+  const [archived, setArchived] = useState(false);
   const debouncedSearch = useDebouncedValue(search, SEARCH_DEBOUNCE_MS);
-  const pagination = useCursorPagination(`${debouncedSearch}|${type}`);
+  const pagination = useCursorPagination(`${debouncedSearch}|${type}|${archived}`);
 
   const { data, isLoading, isError, error } = useAdminProducts({
     cursor: pagination.cursor,
     q: debouncedSearch || undefined,
     type: type || undefined,
+    ...(archived ? { deleted: true } : {}),
   });
+  // Archived categories included, so a product in one can say so.
+  const categories = useReferenceDataList("categories", true);
+  const settings = useAdminSettings();
+  const whatsapp = settings.data?.find((setting) => setting.key === "whatsapp_number")?.value;
+  const byId = new Map((categories.data ?? []).map((category) => [category.id, category]));
+  const tableColumns = columns((row) => ({
+    category: byId.get(row.category_id),
+    whatsappNumber: typeof whatsapp === "string" && whatsapp ? whatsapp : null,
+  }));
 
   return (
     <>
@@ -70,18 +84,22 @@ export default function AdminProductsPage() {
       )}
 
       <div className="mt-6 rounded-card border border-outline-variant/40 bg-surface-container-lowest p-4 shadow-sm tablet:p-6">
-        <div className="max-w-xs">
+        <div className="grid max-w-xl gap-4 tablet:grid-cols-2">
           <SelectField label="Type" value={type} onChange={(e) => setType(e.target.value as ProductType | "")}>
             <option value="">All types</option>
             <option value="physical">Physical</option>
             <option value="stl">Digital file</option>
+          </SelectField>
+          <SelectField label="Show" value={archived ? "archived" : ""} onChange={(e) => setArchived(e.target.value === "archived")}>
+            <option value="">Current products</option>
+            <option value="archived">Archived products</option>
           </SelectField>
         </div>
       </div>
 
       <div className="mt-6">
         <AdminTable
-          columns={COLUMNS}
+          columns={tableColumns}
           rows={data?.items ?? []}
           getRowKey={(row) => row.id}
           isLoading={isLoading}

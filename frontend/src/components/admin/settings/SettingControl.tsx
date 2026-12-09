@@ -1,10 +1,17 @@
 "use client";
 
 import { fieldControlClasses } from "@/components/forms/fieldStyles";
-import { useId } from "react";
+import { useId, useState } from "react";
 import { TextField } from "@/components/forms/TextField";
 import { MoneyInput } from "@/components/forms/MoneyInput";
-import type { EditableSetting, EditableSettingValue } from "./settingTypes";
+import type { DurationSetting, EditableSetting, EditableSettingValue } from "./settingTypes";
+import {
+  bestUnit,
+  durationRangeText,
+  UNIT_SECONDS,
+  unitsFor,
+  type DurationUnit,
+} from "@/lib/admin/settings/durationUnits";
 
 export interface SettingControlProps {
   setting: EditableSetting;
@@ -93,6 +100,10 @@ export function SettingControl({ setting, onChange }: SettingControlProps) {
     );
   }
 
+  if (setting.type === "duration") {
+    return <DurationControl setting={setting} onChange={onChange} />;
+  }
+
   if (setting.type === "money") {
     return (
       <MoneyInput
@@ -127,5 +138,71 @@ export function SettingControl({ setting, onChange }: SettingControlProps) {
       value={setting.value}
       onChange={(event) => onChange(event.target.value)}
     />
+  );
+}
+
+// A whole number of minutes, hours or days; the value stays in seconds.
+function DurationControl({ setting, onChange }: { setting: DurationSetting; onChange: (value: number | null) => void }) {
+  const inputId = useId();
+  const unitId = useId();
+  const hintId = useId();
+  const units = unitsFor(setting.min, setting.max);
+  const [unit, setUnit] = useState<DurationUnit>(() => bestUnit(setting.value, units));
+  const [synced, setSynced] = useState(setting.value);
+  // A value from outside (discard, another admin's save) may not fit the chosen unit.
+  if (setting.value !== synced) {
+    setSynced(setting.value);
+    if (setting.value !== null && setting.value % UNIT_SECONDS[unit] !== 0) setUnit(bestUnit(setting.value, units));
+  }
+  const amount = setting.value === null ? "" : String(setting.value / UNIT_SECONDS[unit]);
+  const hint = [setting.description, durationRangeText(setting.min, setting.max)].filter(Boolean).join(" ");
+
+  function emit(nextAmount: string, nextUnit: DurationUnit) {
+    const n = Number(nextAmount);
+    const seconds = nextAmount === "" || !Number.isFinite(n) ? null : Math.round(n * UNIT_SECONDS[nextUnit]);
+    setSynced(seconds);
+    onChange(seconds);
+  }
+
+  return (
+    <div>
+      <label htmlFor={inputId} className="block font-label text-label-sm uppercase text-on-surface">
+        {setting.label}
+      </label>
+      <div className="mt-2 flex gap-2">
+        <input
+          id={inputId}
+          type="number"
+          min={0}
+          step={1}
+          value={amount}
+          aria-describedby={hint ? hintId : undefined}
+          onChange={(event) => emit(event.target.value, unit)}
+          className={`${fieldControlClasses(false)} max-w-32`}
+        />
+        <select
+          id={unitId}
+          aria-label={`${setting.label}: unit`}
+          value={unit}
+          onChange={(event) => {
+            const next = event.target.value as DurationUnit;
+            setUnit(next);
+            emit(amount, next);
+          }}
+          className={`${fieldControlClasses(false)} max-w-36`}
+        >
+          {units.map((u) => (
+            <option key={u} value={u}>
+              {u}
+            </option>
+          ))}
+        </select>
+      </div>
+      {hint && (
+        <p id={hintId} className="mt-1 text-xs text-on-surface-variant">
+          {hint}
+        </p>
+      )}
+    </div>
   );
 }
