@@ -162,6 +162,8 @@ __all__ = [
     "cash_block_store",
     "cash_due",
     "check_cash_handover",
+    "count_orders_to_start",
+    "count_stl_awaiting_delivery",
     "customer_cancels",
     "derive_order_status",
     "erase_orders",
@@ -593,8 +595,18 @@ async def admin_order_page(
     after: tuple[datetime, UUID] | None,
     limit: int,
 ) -> list[AdminOrder]:
-    """The fulfillment queue, newest first; never an unpaid online order (BR-148)."""
+    """The fulfillment queue, newest first; awaiting-payment orders included (ADR-057)."""
     return await SqlAdminOrders(session).page(filters, after=after, limit=limit)
+
+
+async def count_orders_to_start(session: AsyncSession) -> int:
+    """The admin to-do list: orders with a printed line still to start (ADR-057)."""
+    return await SqlAdminOrders(session).count_to_start()
+
+
+async def count_stl_awaiting_delivery(session: AsyncSession) -> int:
+    """The admin to-do list: digital files still to email (ADR-057)."""
+    return await SqlOrderStore(session).count_stl_awaiting()
 
 
 async def stl_delivery_page(

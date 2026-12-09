@@ -11,9 +11,9 @@
 // shipping zones (removed by ADR-019/ADR-024): no nav entry for them
 // exists, not even disabled.
 //
-// Redesign Batch 9: the same items, in the same order, grouped under mono
-// section labels for the Stitch admin sidebar (COMPONENT-SPECS §40, admin
-// console grouped variant), each with a local decorative icon.
+// Redesign Batch 9: grouped under mono section labels for the Stitch admin
+// sidebar (COMPONENT-SPECS §40), each with a local decorative icon. The
+// walkthrough added "To do" (/admin) first and moved Products beside Orders.
 import type { IconName } from "@/components/ui/Icon";
 
 export interface AdminNavItem {
@@ -29,9 +29,15 @@ export interface AdminNavGroup {
 
 export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
   {
+    label: "Overview",
+    items: [{ label: "To do", href: "/admin", icon: "check-circle" }],
+  },
+  {
     label: "Fulfilment",
     items: [
       { label: "Orders", href: "/admin/orders", icon: "receipt-long" },
+      // Next to Orders: the two are used together (walkthrough A6).
+      { label: "Products", href: "/admin/products", icon: "storefront" },
       { label: "Digital file deliveries", href: "/admin/stl-deliveries", icon: "mail" },
       { label: "Offers", href: "/admin/offers", icon: "sell" },
     ],
@@ -75,7 +81,6 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
       { label: "Categories", href: "/admin/categories", icon: "category" },
       { label: "Materials", href: "/admin/materials", icon: "layers" },
       { label: "Colors", href: "/admin/colours", icon: "palette" },
-      { label: "Products", href: "/admin/products", icon: "storefront" },
     ],
   },
 ];
@@ -83,5 +88,7 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
 export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = ADMIN_NAV_GROUPS.flatMap((group) => group.items);
 
 export function isAdminNavItemActive(item: AdminNavItem, pathname: string | null): boolean {
+  // "/admin" (To do) is a prefix of every admin path: it is active only on itself.
+  if (item.href === "/admin") return pathname === "/admin" || pathname === "/admin/";
   return pathname === item.href || (pathname?.startsWith(`${item.href}/`) ?? false);
 }

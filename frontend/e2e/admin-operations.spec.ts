@@ -141,7 +141,10 @@ test.describe("Admin operations (Phase 6A)", () => {
     const dialog = page.getByRole("dialog", { name: "Record a chargeback?" });
     await dialog.getByLabel("Provider dispute reference").fill("DSP-100");
     await dialog.getByLabel(/Amount charged back/).fill("20");
-    await dialog.getByLabel("Received at").fill("2026-11-11T09:30");
+    await dialog.getByRole("combobox", { name: "Received at: day" }).selectOption("11");
+    await dialog.getByRole("combobox", { name: "Received at: month" }).selectOption("11");
+    await dialog.getByRole("combobox", { name: "Received at: year" }).selectOption("2026");
+    await dialog.getByLabel("Received at: time").fill("09:30");
     await dialog.getByLabel("Reason").fill("Customer disputed");
     await dialog.getByLabel(/^Articulated Dragon/).fill("5");
     await dialog.getByRole("button", { name: "Record chargeback" }).click();

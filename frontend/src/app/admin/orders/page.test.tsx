@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import AdminOrdersPage from "./page";
 import { adminOrdersApi } from "@/lib/admin/orders/adminOrdersApi";
 import { adminSummaryDTO } from "@/lib/admin/orders/adminOrderFixtures";
+import { pickDate } from "@/test/pickDate";
 
 let search = new URLSearchParams();
 vi.mock("next/navigation", () => ({ useSearchParams: () => search }));
@@ -53,40 +54,72 @@ describe("/admin/orders", () => {
     expect(screen.getByText(/Cash due/, { selector: "span" })).toHaveTextContent("$36.00");
   });
 
-  it("sends exactly the backend's filters; the status list never offers pending_payment", async () => {
+  it("sends exactly the backend's filters, Awaiting payment first among the statuses", async () => {
     const user = userEvent.setup();
     const spy = vi.spyOn(adminOrdersApi, "listOrders").mockResolvedValue({ items: [], next_cursor: null });
     renderPage();
     await screen.findByText("No orders match these filters.");
-    const statusOptions = Array.from((screen.getByLabelText("Status") as HTMLSelectElement).options).map(
-      (o) => o.value
-    );
-    expect(statusOptions).not.toContain("pending_payment");
-    await user.selectOptions(screen.getByLabelText("Status"), "in_progress");
+    const status = screen.getByLabelText("Status") as HTMLSelectElement;
+    expect(Array.from(status.options).map((o) => o.text)[1]).toBe("Awaiting payment");
+    await user.selectOptions(status, "pending_payment");
+    await waitFor(() => expect(spy).toHaveBeenLastCalledWith(expect.objectContaining({ status: "pending_payment" })));
+    await user.selectOptions(status, "in_progress");
     await user.selectOptions(screen.getByLabelText("Fulfillment"), "pickup");
     await user.selectOptions(screen.getByLabelText("Payment"), "cash");
     await user.selectOptions(screen.getByLabelText("Cash due"), "true");
+    await user.selectOptions(screen.getByLabelText("Work"), "true");
     await waitFor(() =>
       expect(spy).toHaveBeenLastCalledWith({
         status: "in_progress",
         fulfillment_method: "pickup",
         payment_method: "cash",
         payment_due: true,
+        to_start: true,
         order_number: undefined,
         cursor: undefined,
       })
     );
   });
 
+  it("names the payment method once, as Manual transfer or Cash", async () => {
+    vi.spyOn(adminOrdersApi, "listOrders").mockResolvedValue({
+      items: [
+        adminSummaryDTO({ id: "a", order_number: "B3D-ONLINE01", payment_method: "online", payment_due: false, amount_due: null }),
+        adminSummaryDTO({
+          id: "b",
+          order_number: "B3D-CANCEL01",
+          status: "cancelled",
+          payment_due: false,
+          amount_due: null,
+        }),
+      ],
+      next_cursor: null,
+    });
+    renderPage();
+    await screen.findByRole("link", { name: "B3D-ONLINE01" });
+    expect(screen.getAllByText("Manual transfer").length).toBeGreaterThan(0);
+    expect(screen.getByText("No payment due (cancelled)")).toBeInTheDocument();
+    const payment = screen.getByLabelText("Payment") as HTMLSelectElement;
+    expect(Array.from(payment.options).map((o) => o.text)).toEqual(["Any", "Cash", "Manual transfer"]);
+  });
+
+  it("opens pre-filtered from the To do page's link", async () => {
+    search = new URLSearchParams({ to_start: "true" });
+    const spy = vi.spyOn(adminOrdersApi, "listOrders").mockResolvedValue({ items: [], next_cursor: null });
+    renderPage();
+    await screen.findByText("No orders match these filters.");
+    expect(spy.mock.calls[0]![0]).toMatchObject({ to_start: true });
+    expect(screen.getByLabelText("Work")).toHaveValue("true");
+  });
+
   it("adds ?customer_id from the URL and the placed-date range as aware instants", async () => {
-    const user = userEvent.setup();
     const customer = "7c1a7e2b-5f2d-4c1e-9a4b-1d2e3f4a5b6c";
     search = new URLSearchParams({ customer_id: customer });
     const spy = vi.spyOn(adminOrdersApi, "listOrders").mockResolvedValue({ items: [], next_cursor: null });
     renderPage();
     expect(await screen.findByText(/Showing one customer/)).toBeInTheDocument();
-    await user.type(screen.getByLabelText("Placed from"), "2026-11-01");
-    await user.type(screen.getByLabelText("Placed to"), "2026-11-10");
+    pickDate("Placed from", "2026-11-01");
+    pickDate("Placed to", "2026-11-10");
     await waitFor(() =>
       expect(spy).toHaveBeenLastCalledWith(
         expect.objectContaining({

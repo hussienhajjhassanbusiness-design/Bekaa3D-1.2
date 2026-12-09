@@ -34,6 +34,7 @@ from app.payments.domain.exceptions import (
 from app.payments.domain.limits import CHECKOUT_RATE_LIMIT, CHECKOUT_RATE_WINDOW_SECONDS
 from app.payments.domain.outcome import Outcome, ProviderResult
 from app.payments.domain.payments import OrderPaymentRow
+from app.payments.infrastructure.admin_reads import count_awaiting_confirmation
 from app.payments.infrastructure.alerts import SqlPaymentAlerts
 from app.payments.infrastructure.cash_payments import insert_cash_payment, order_payment_rows
 from app.payments.infrastructure.chargebacks import ChargebackRow, order_chargebacks
@@ -98,6 +99,7 @@ __all__ = [
     "chargeback_excess_cents",
     "configured_payment_providers",
     "confirm_payment_manually",
+    "count_awaiting_confirmation",
     "create_cancellation_refund",
     "customer_refunds",
     "fail_attempt",

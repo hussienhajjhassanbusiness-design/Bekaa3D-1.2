@@ -1,13 +1,14 @@
-"""`SqlAdminOrders` (VS-029): the administrator's order reads. No lock; the queue never
-lists an unpaid online order (BR-148), and its pages match `ix_orders_admin_queue`."""
+"""`SqlAdminOrders` (VS-029): the administrator's order reads. No lock; the queue lists
+awaiting-payment orders but no released one (ADR-057), paged on `ix_orders_admin_queue`."""
 
 from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Select, and_, func, not_, select, text, tuple_, update
+from sqlalchemy import Select, and_, exists, func, not_, select, text, tuple_, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.catalog.application.ports import ProductType
 from app.ordering.domain.admin_orders import (
     AdminHistoryEntry,
     AdminOrder,
@@ -78,6 +79,17 @@ _LINE_COLUMNS = (
     _I.problem_reported_at,
 )
 _CASH_DUE = and_(_O.payment_method == PaymentMethod.CASH, _O.status == OrderStatus.IN_PROGRESS)
+# Paid (or cash) and a printed line not started yet; `in_progress` excludes unpaid online orders.
+TO_START = and_(
+    _O.status == OrderStatus.IN_PROGRESS,
+    exists(
+        select(_I.id).where(
+            _I.order_id == _O.id,
+            _I.product_type == ProductType.PHYSICAL,
+            _I.fulfillment_status == OrderItemStatus.PENDING,
+        )
+    ),
+)
 
 
 def _order(row: Any) -> AdminOrder:
@@ -94,6 +106,10 @@ def admin_queue_query(
         query = query.where(_CASH_DUE)
     elif f.payment_due is False:
         query = query.where(not_(_CASH_DUE))
+    if f.to_start is True:
+        query = query.where(TO_START)
+    elif f.to_start is False:
+        query = query.where(not_(TO_START))
     for column, value in (
         (_O.status, f.status),
         (_O.fulfillment_method, f.fulfillment_method),
@@ -121,6 +137,11 @@ class SqlAdminOrders:
     ) -> list[AdminOrder]:
         query = admin_queue_query(filters, after=after, limit=limit)
         return [_order(row) for row in (await self._session.execute(query)).all()]
+
+    async def count_to_start(self) -> int:
+        """The admin to-do count; the same rows as the queue's `to_start=true`."""
+        query = select(func.count()).select_from(_O).where(text(ADMIN_QUEUE_PREDICATE), TO_START)
+        return int((await self._session.execute(query)).scalar_one())
 
     async def get(self, order_id: UUID) -> AdminOrder | None:
         """Any order, the unpaid online ones included: a detail is not the queue."""

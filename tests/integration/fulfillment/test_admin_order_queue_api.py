@@ -1,5 +1,5 @@
 """VS-029 over HTTP: the admin order queue, detail and internal note (SRS 8.7, 15.2; F-060,
-F-062; BR-148; ADR-025; ADR-040)."""
+F-062; BR-148; ADR-025; ADR-040; ADR-057)."""
 
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -83,7 +83,9 @@ async def _mixed_orders(db: AsyncSession, user_id: uuid.UUID) -> dict[str, Physi
     return seeded
 
 
-async def test_the_queue_never_lists_an_unpaid_online_order(db_session: AsyncSession) -> None:
+async def test_the_queue_lists_awaiting_payment_orders_but_not_released_ones(
+    db_session: AsyncSession,
+) -> None:
     buyer = await create_user(db_session)
     seeded = await _mixed_orders(db_session, buyer.id)
     with client_for(main_app) as client:
@@ -96,21 +98,14 @@ async def test_the_queue_never_lists_an_unpaid_online_order(db_session: AsyncSes
         "cash_pickup",
         "cash_due",
         "paid_online",
+        "no_attempt_online",
+        "unpaid_online",
     ]
-    assert listed == [str(seeded[name].order_id) for name in expected]
-    # A detail is not the queue: an unpaid online order opens, with no action on its lines.
+    assert listed == [str(seeded[name].order_id) for name in expected]  # ADR-057
+    # Listed, but still no physical work before payment (BR-148).
     assert unpaid.status_code == 200
     assert unpaid.json()["payment_reached_paid"] is False
     assert all(line["available_actions"] == [] for line in unpaid.json()["lines"])
-
-
-async def test_the_pending_payment_status_filter_is_a_validation_error(
-    db_session: AsyncSession,
-) -> None:
-    with client_for(main_app) as client:
-        await mfa_admin(client, db_session)
-        response = client.get(ORDERS, params={"status": "pending_payment"})
-    assert_problem(response, 422, "VALIDATION_ERROR")
 
 
 async def test_each_filter_narrows_the_queue(db_session: AsyncSession) -> None:
@@ -129,6 +124,9 @@ async def test_each_filter_narrows_the_queue(db_session: AsyncSession) -> None:
             "online": _ids(client, payment_method="online", **mine),
             "pickup": _ids(client, fulfillment_method="pickup", **mine),
             "completed": _ids(client, status="completed", **mine),
+            "awaiting": _ids(client, status="pending_payment", **mine),
+            "to_start": _ids(client, to_start="true", **mine),
+            "started": _ids(client, to_start="false", **mine),
             "number": _ids(client, order_number=seeded["cash_pickup"].order_number),
             "window": _ids(
                 client,
@@ -140,10 +138,15 @@ async def test_each_filter_narrows_the_queue(db_session: AsyncSession) -> None:
         due_page = client.get(ORDERS, params={"payment_due": "true", **mine}).json()
     assert got == {
         "due": ids("cash_pickup", "cash_due"),
-        "not_due": ids("cash_cancelled", "cash_completed", "paid_online"),
-        "online": ids("paid_online"),
+        "not_due": ids(
+            "cash_cancelled", "cash_completed", "paid_online", "no_attempt_online", "unpaid_online"
+        ),
+        "online": ids("paid_online", "no_attempt_online", "unpaid_online"),
         "pickup": ids("cash_pickup"),
         "completed": ids("cash_completed"),
+        "awaiting": ids("no_attempt_online", "unpaid_online"),
+        "to_start": ids("cash_pickup", "cash_due", "paid_online"),
+        "started": ids("cash_cancelled", "cash_completed", "no_attempt_online", "unpaid_online"),
         "number": ids("cash_pickup"),
         "window": ids("cash_due", "paid_online"),
     }

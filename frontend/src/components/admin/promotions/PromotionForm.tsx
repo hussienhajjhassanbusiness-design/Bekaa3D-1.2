@@ -10,6 +10,7 @@ import { TextField } from "@/components/forms/TextField";
 import { PromotionProductPicker } from "./PromotionProductPicker";
 import type { PromotionFormErrors, PromotionFormValues } from "@/lib/admin/promotions/promotionForm";
 import { promotionScopeLabel } from "@/lib/promotions/promotionFormat";
+import { DateTimeField } from "@/components/forms/DateTimeField";
 import {
   PROMOTION_BADGE_MAX,
   PROMOTION_CURRENCY,
@@ -137,19 +138,17 @@ export function PromotionForm({ value, onChange, errors, isSubmitting, submitLab
 
         <AdminSection title="Schedule">
           <div className="grid gap-4 tablet:grid-cols-2">
-            <TextField
+            <DateTimeField
               label="Start"
-              type="datetime-local"
               value={value.startsAt}
-              onChange={(event) => set("startsAt", event.target.value)}
+              onChange={(next) => set("startsAt", next)}
               error={errors?.startsAt}
             />
-            <TextField
+            <DateTimeField
               label="End"
               hint="The promotion stops at this moment."
-              type="datetime-local"
               value={value.endsAt}
-              onChange={(event) => set("endsAt", event.target.value)}
+              onChange={(next) => set("endsAt", next)}
               error={errors?.endsAt}
             />
           </div>

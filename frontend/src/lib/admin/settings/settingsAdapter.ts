@@ -1,4 +1,7 @@
 import type { EditableSetting, EditableSettingValue } from "@/components/admin/settings/settingTypes";
+import { describeAdminError } from "@/lib/admin/adminErrorMessages";
+import { durationRangeText } from "./durationUnits";
+import { settingCopyFor } from "./settingCopy";
 
 // P1-3 (docs/backend-handoff/BACKEND-RESPONSE.md, schema `SettingRead`) —
 // the confirmed wire shape. `value`'s real type depends on `type`:
@@ -41,16 +44,14 @@ export interface RawSettingPage {
 // that without a dead-end row an admin could still try to edit.
 const OBSOLETE_KEYS = new Set(["daily_download_cap", "free_shipping_threshold"]);
 
-function humanizeKey(key: string): string {
-  const words = key.split("_");
-  return words.map((word, index) => (index === 0 ? word.charAt(0).toUpperCase() + word.slice(1) : word)).join(" ");
-}
-
+// Label and description are the administrator's words (settingCopy.ts),
+// never the registry's developer description.
 export function toEditableSetting(raw: RawSettingRead): EditableSetting {
+  const copy = settingCopyFor(raw.key);
   const base = {
     key: raw.key,
-    label: humanizeKey(raw.key),
-    description: raw.description ?? undefined,
+    label: copy.label,
+    description: copy.description || undefined,
     nullable: raw.nullable,
   };
 
@@ -58,7 +59,17 @@ export function toEditableSetting(raw: RawSettingRead): EditableSetting {
     return { ...base, type: "boolean", value: raw.value === true };
   }
 
-  if (raw.type === "integer" || raw.type === "duration") {
+  if (raw.type === "duration") {
+    return {
+      ...base,
+      type: "duration",
+      value: typeof raw.value === "number" ? raw.value : null,
+      min: raw.minimum ?? undefined,
+      max: raw.maximum ?? undefined,
+    };
+  }
+
+  if (raw.type === "integer") {
     const value = typeof raw.value === "number" ? raw.value : null;
     return {
       ...base,
@@ -66,7 +77,7 @@ export function toEditableSetting(raw: RawSettingRead): EditableSetting {
       value,
       min: raw.minimum ?? undefined,
       max: raw.maximum ?? undefined,
-      unit: raw.unit ?? undefined,
+      unit: copy.unit,
     };
   }
 
@@ -102,4 +113,19 @@ export function toPatchValue(setting: EditableSetting, nextValue: EditableSettin
     return moneyValue === null ? null : { amount_cents: moneyValue.amountCents, currency: moneyValue.currency };
   }
   return nextValue as RawSettingValue;
+}
+
+// A refused value names the allowed range when the setting has one.
+export function describeSettingError(error: unknown, setting: EditableSetting): string {
+  const code = typeof error === "object" && error !== null && "code" in error ? (error as { code?: string }).code : undefined;
+  if (code === "SETTING_INVALID") {
+    if (setting.type === "duration") {
+      const range = durationRangeText(setting.min, setting.max);
+      if (range) return `Enter a time in this range. ${range}`;
+    }
+    if (setting.type === "number" && setting.min !== undefined && setting.max !== undefined) {
+      return `Enter a whole number from ${setting.min} to ${setting.max}.`;
+    }
+  }
+  return describeAdminError(error);
 }

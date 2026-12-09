@@ -1,6 +1,6 @@
 "use client";
 
-import { AdminBackLink, AdminRow, AdminSection as Section } from "@/components/admin/adminUi";
+import { ActionWithHint, AdminBackLink, AdminRow, AdminSection as Section } from "@/components/admin/adminUi";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -12,13 +12,18 @@ import { Button } from "@/components/forms/Button";
 import { MoneyInput } from "@/components/forms/MoneyInput";
 import { TextAreaField } from "@/components/forms/TextAreaField";
 import { TextField } from "@/components/forms/TextField";
-import { describePaymentProvider } from "@/lib/admin/orders/adminOrderPresentation";
+import { describeHistoryActor, describePaymentProvider } from "@/lib/admin/orders/adminOrderPresentation";
 import { adminOrderKeys, adminOrdersApi } from "@/lib/admin/orders/adminOrdersApi";
 import { adminPaymentsApi } from "@/lib/admin/payments/adminPaymentsApi";
 import { describePaymentHistoryAction, REFUND_TEXT_MAX } from "@/lib/admin/payments/adminPaymentPresentation";
 import type { AdminPaymentDetailDTO } from "@/lib/admin/payments/adminPaymentTypes";
 import { useAdminFinancialWrite } from "@/lib/admin/payments/useAdminPayments";
-import { PaymentRecoveryActions } from "./PaymentRecoveryActions";
+import {
+  canRecordCapture,
+  canReleaseOrder,
+  RecordCaptureAction,
+  ReleaseOrderAction,
+} from "./PaymentRecoveryActions";
 import { formatOrderDateTime } from "@/lib/orders/orderFormat";
 import { describeOrderStatus, describePaymentStatus } from "@/lib/orders/orderStatus";
 
@@ -31,6 +36,7 @@ import { describeOrderStatus, describePaymentStatus } from "@/lib/orders/orderSt
 //   reconcile -> POST …/reconcile (202: the check runs after the answer);
 //   confirm   -> POST …/confirm, only for a provider without a status API.
 //   release_order / late capture -> PaymentRecoveryActions (phase 6A).
+// Buttons run main action first, Release order last, each with a hint.
 // Nothing is marked paid locally.
 export function AdminPaymentView({ detail }: { detail: AdminPaymentDetailDTO }) {
   const { payment, order } = detail;
@@ -147,7 +153,7 @@ export function AdminPaymentView({ detail }: { detail: AdminPaymentDetailDTO }) 
               <li key={`${h.created_at}-${i}`} className="text-body-md text-on-surface">
                 {describePaymentHistoryAction(h.action)}
                 <span className="block text-xs text-on-surface-variant">
-                  {formatOrderDateTime(h.created_at)} · {h.actor_user_id ? "Staff" : "System"}
+                  {formatOrderDateTime(h.created_at)} · {describeHistoryActor(h.actor_user_id, h.actor_email)}
                 </span>
               </li>
             ))}
@@ -170,6 +176,7 @@ const CONFIRM_COPY = {
     amount: "Amount received",
     referenceError: "Enter the transfer reference.",
     amountError: "Enter the amount received.",
+    hint: "Once the transfer has arrived: marks this payment paid so the order can be prepared.",
   },
   provider: {
     title: "Confirm this payment by hand?",
@@ -178,6 +185,7 @@ const CONFIRM_COPY = {
     amount: "Amount the provider shows",
     referenceError: "Enter the provider's reference.",
     amountError: "Enter the amount the provider shows.",
+    hint: "Once the provider's dashboard shows it paid: marks this payment paid.",
   },
 } as const;
 
@@ -192,9 +200,7 @@ function PaymentActions({ detail }: { detail: AdminPaymentDetailDTO }) {
   const settled = SETTLED_PAYMENT_STATUSES.includes(detail.payment.status);
   const copy = detail.payment.provider === "manual" ? CONFIRM_COPY.manual : CONFIRM_COPY.provider;
   const actions = detail.available_actions.filter((a) => a === "reconcile" || (a === "confirm" && !settled));
-  const recovery =
-    detail.available_actions.includes("release_order") ||
-    (detail.available_actions.includes("confirm") && !settled && detail.payment.late_captured_at === null);
+  const recovery = canReleaseOrder(detail) || canRecordCapture(detail);
   if (actions.length === 0 && open === null && !recovery) return null;
 
   async function reconcile() {
@@ -233,31 +239,38 @@ function PaymentActions({ detail }: { detail: AdminPaymentDetailDTO }) {
           message="Check requested. The result appears here once the provider answers; refresh in a moment."
         />
       )}
-      <div className="flex flex-wrap gap-2">
-        {actions.includes("reconcile") && (
-          <Button
-            type="button"
-            onClick={() => {
-              write.reset();
-              setOpen("reconcile");
-            }}
-          >
-            Check with provider
-          </Button>
-        )}
-        <PaymentRecoveryActions detail={detail} />
+      {/* Main action first, destructive last (walkthrough A8). */}
+      <div className="flex flex-wrap items-start gap-4">
         {actions.includes("confirm") && (
-          <Button
-            type="button"
-            onClick={() => {
-              write.reset();
-              setErrors({});
-              setOpen("confirm");
-            }}
-          >
-            Confirm by hand
-          </Button>
+          <ActionWithHint hint={copy.hint}>
+            <Button
+              type="button"
+              onClick={() => {
+                write.reset();
+                setErrors({});
+                setOpen("confirm");
+              }}
+            >
+              Confirm by hand
+            </Button>
+          </ActionWithHint>
         )}
+        {actions.includes("reconcile") && (
+          <ActionWithHint hint="Asks the provider for this payment's latest status.">
+            <Button
+              type="button"
+              variant={actions.includes("confirm") ? "secondary" : "primary"}
+              onClick={() => {
+                write.reset();
+                setOpen("reconcile");
+              }}
+            >
+              Check with provider
+            </Button>
+          </ActionWithHint>
+        )}
+        <RecordCaptureAction detail={detail} />
+        <ReleaseOrderAction detail={detail} />
       </div>
       <AdminActionDialog
         open={open === "reconcile"}

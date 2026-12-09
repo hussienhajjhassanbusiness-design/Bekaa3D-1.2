@@ -3,7 +3,6 @@
 import { Suspense, useId, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { TextField } from "@/components/forms/TextField";
 import { Button } from "@/components/forms/Button";
 import { Icon } from "@/components/ui/Icon";
 import { dayEndExclusive, dayStart } from "@/lib/admin/dateRange";
@@ -15,29 +14,25 @@ import { Alert } from "@/components/feedback/Alert";
 import { LoadingSpinner } from "@/components/feedback/LoadingSpinner";
 import { SelectField } from "@/components/forms/SelectField";
 import { describeAdminError } from "@/lib/admin/adminErrorMessages";
-import type { AdminOrderSummaryReadDTO, AdminOrdersQueryParams } from "@/lib/admin/orders/adminOrderTypes";
+import type { AdminOrderSummaryReadDTO } from "@/lib/admin/orders/adminOrderTypes";
 import { useAdminOrders } from "@/lib/admin/orders/useAdminOrders";
 import { useCursorPagination } from "@/lib/admin/useCursorPagination";
-import { formatOrderDate, fulfillmentLabel, paymentMethodLabel } from "@/lib/orders/orderFormat";
+import { formatOrderDate, fulfillmentLabel } from "@/lib/orders/orderFormat";
+import { adminPaymentMethodLabel, noPaymentText } from "@/lib/admin/orders/adminOrderPresentation";
+import { ORDER_STATUS_OPTIONS, filtersFromUrl, type AdminOrderListFilters as Filters } from "@/lib/admin/orders/orderListFilters";
 import { describeOrderStatus } from "@/lib/orders/orderStatus";
 import { useDebouncedValue } from "@/lib/shared/useDebouncedValue";
 import { ORDER_NUMBER_QUERY_MAX_LENGTH, normalizeOrderNumberQuery } from "@/lib/admin/orders/orderNumberQuery";
+import { DateField } from "@/components/forms/DateField";
 
-// FVS-030 (phase 5H) — the fulfillment queue, GET /api/v1/admin/orders.
+// FVS-030 (phase 5H) — the order queue, GET /api/v1/admin/orders.
 // Protection: AdminShell's AdminGuard (admin + MFA); a customer gets 404.
-// Filters are exactly the backend's: status (never pending_payment: unpaid
-// online orders are not in the queue), fulfillment method, payment method,
-// the "cash due" view (payment_due), an exact order-number lookup, and (phase 6A)
-// ?customer_id from the customer page plus a placed-date range. Newest
-// first, keyset cursor, no total count, no invented metrics.
+// Filters are exactly the backend's: status (pending_payment = "Awaiting
+// payment", ADR-057), to_start, fulfillment method, payment method, the
+// "cash due" view (payment_due), an exact order-number lookup, ?customer_id
+// from the customer page and a placed-date range. ?status= and ?to_start=
+// open it pre-filtered (the "To do" page). Newest first, keyset cursor.
 
-const STATUS_OPTIONS = [
-  ["in_progress", "In progress"],
-  ["completed", "Completed"],
-  ["partially_refunded", "Partially refunded"],
-  ["refunded", "Refunded"],
-  ["cancelled", "Cancelled"],
-] as const;
 
 const COLUMNS: readonly AdminTableColumn<AdminOrderSummaryReadDTO>[] = [
   {
@@ -67,8 +62,10 @@ const COLUMNS: readonly AdminTableColumn<AdminOrderSummaryReadDTO>[] = [
         <span>
           Cash due <PriceDisplay amountCents={row.amount_due.amount_cents} currency={row.amount_due.currency} />
         </span>
+      ) : row.status === "cancelled" ? (
+        noPaymentText(row.status)
       ) : (
-        paymentMethodLabel(row.payment_method)
+        adminPaymentMethodLabel(row.payment_method)
       ),
   },
   {
@@ -78,15 +75,20 @@ const COLUMNS: readonly AdminTableColumn<AdminOrderSummaryReadDTO>[] = [
   { header: "Placed", render: (row) => formatOrderDate(row.placed_at) },
 ];
 
-type Filters = Pick<AdminOrdersQueryParams, "status" | "fulfillment_method" | "payment_method" | "payment_due">;
-
 function AdminOrdersPageContent() {
   const params = useSearchParams();
   const customerParam = params.get("customer_id");
   const customerId = customerParam && isOrderId(customerParam) ? customerParam : undefined;
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
-  const [filters, setFilters] = useState<Filters>({});
+  const [filters, setFilters] = useState<Filters>(() => filtersFromUrl(params));
+  // A new link (?status=, ?to_start=) replaces the filters; the page itself stays mounted.
+  const urlFilters = JSON.stringify(filtersFromUrl(params));
+  const [seenUrlFilters, setSeenUrlFilters] = useState(urlFilters);
+  if (urlFilters !== seenUrlFilters) {
+    setSeenUrlFilters(urlFilters);
+    setFilters(filtersFromUrl(params));
+  }
   const [orderNumber, setOrderNumber] = useState("");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const filtersId = useId();
@@ -126,7 +128,7 @@ function AdminOrdersPageContent() {
           </Link>
         </p>
       )}
-      {/* Phones: six filters would push the list a screen down, so they fold behind one button. */}
+      {/* Phones: seven filters would push the list a screen down, so they fold behind one button. */}
       <div className="mt-6 tablet:hidden">
         <Button
           id={`${filtersId}-toggle`}
@@ -152,17 +154,17 @@ function AdminOrdersPageContent() {
             document.getElementById(`${filtersId}-toggle`)?.focus();
           }
         }}
-        className={`${filtersOpen ? "grid" : "hidden"} mt-4 gap-4 rounded-card border border-outline-variant/40 bg-surface-container-lowest p-4 shadow-sm tablet:mt-6 tablet:grid tablet:p-6 tablet:grid-cols-2 desktop:grid-cols-6`}
+        className={`${filtersOpen ? "grid" : "hidden"} mt-4 gap-4 rounded-card border border-outline-variant/40 bg-surface-container-lowest p-4 shadow-sm tablet:mt-6 tablet:grid tablet:p-6 tablet:grid-cols-2 desktop:grid-cols-3`}
       >
-        <TextField label="Placed from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-        <TextField label="Placed to" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+        <DateField label="Placed from" value={from} onChange={setFrom} />
+        <DateField label="Placed to" value={to} onChange={setTo} />
         <SelectField
           label="Status"
           value={filters.status ?? ""}
           onChange={(e) => set("status", (e.target.value || undefined) as Filters["status"])}
         >
           <option value="">Any status</option>
-          {STATUS_OPTIONS.map(([value, label]) => (
+          {ORDER_STATUS_OPTIONS.map(([value, label]) => (
             <option key={value} value={value}>
               {label}
             </option>
@@ -183,8 +185,8 @@ function AdminOrdersPageContent() {
           onChange={(e) => set("payment_method", (e.target.value || undefined) as Filters["payment_method"])}
         >
           <option value="">Any</option>
-          <option value="cash">Cash</option>
-          <option value="online">Online</option>
+          <option value="cash">{adminPaymentMethodLabel("cash")}</option>
+          <option value="online">{adminPaymentMethodLabel("online")}</option>
         </SelectField>
         <SelectField
           label="Cash due"
@@ -194,6 +196,14 @@ function AdminOrdersPageContent() {
           <option value="">All orders</option>
           <option value="true">Cash due only</option>
           <option value="false">No cash due</option>
+        </SelectField>
+        <SelectField
+          label="Work"
+          value={filters.to_start ? "true" : ""}
+          onChange={(e) => set("to_start", e.target.value === "true" ? true : undefined)}
+        >
+          <option value="">All orders</option>
+          <option value="true">To start (paid, not started)</option>
         </SelectField>
       </div>
       {isError && (

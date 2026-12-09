@@ -12,8 +12,7 @@ import { SettingControl } from "@/components/admin/settings/SettingControl";
 import type { EditableSetting, EditableSettingValue } from "@/components/admin/settings/settingTypes";
 import { useAdminSettings } from "@/lib/admin/settings/useAdminSettings";
 import { useAdminSettingUpdate } from "@/lib/admin/settings/useAdminSettingUpdate";
-import { toEditableSetting, toPatchValue } from "@/lib/admin/settings/settingsAdapter";
-import { describeAdminError } from "@/lib/admin/adminErrorMessages";
+import { describeSettingError, toEditableSetting, toPatchValue } from "@/lib/admin/settings/settingsAdapter";
 import { HeroImageSetting } from "@/components/admin/settings/HeroImageSetting";
 import { precheckFiles } from "@/components/forms/uploadTypes";
 import {
@@ -45,9 +44,35 @@ const KEYS_REQUIRING_CONFIRMATION = new Set(["accepting_orders"]);
 // form never hides a real setting and never invents one.
 const SECTIONS: { id: string; title: string; keys: string[] }[] = [
   { id: "availability", title: "Store availability", keys: ["accepting_orders"] },
-  { id: "payments", title: "Payments", keys: ["cash_payment_enabled", "cash_max_order_total", "cash_max_open_orders"] },
+  {
+    id: "payments",
+    title: "Payments",
+    keys: [
+      "manual_payment_hold_period",
+      "manual_max_open_orders",
+      "cash_payment_enabled",
+      "cash_max_order_total",
+      "cash_max_open_orders",
+      "checkout_hold_period",
+    ],
+  },
   { id: "pickup", title: "Pickup", keys: ["pickup_address", "pickup_hours"] },
   { id: "contact", title: "Contact", keys: ["whatsapp_number"] },
+  {
+    id: "offers",
+    title: "Offers",
+    keys: ["minimum_offer_percentage", "offer_response_window", "offer_checkout_window", "offer_rejection_cooldown"],
+  },
+  {
+    id: "cleanup",
+    title: "Keeping and deleting data",
+    keys: [
+      "unverified_account_purge_period",
+      "security_token_retention_period",
+      "session_retention_period",
+      "custom_request_attachment_retention",
+    ],
+  },
 ];
 // The homepage hero image is a setting too, but it is set by uploading a
 // file (PUT /api/v1/admin/home/hero-image), never typed: it gets its own
@@ -217,7 +242,7 @@ export default function AdminSettingsPage() {
         setDraft((current) => ({ ...current, [key]: savedValue }));
         savedCount += 1;
       } catch (error) {
-        errors[key] = describeAdminError(error);
+        errors[key] = describeSettingError(error, setting);
       }
     }
 

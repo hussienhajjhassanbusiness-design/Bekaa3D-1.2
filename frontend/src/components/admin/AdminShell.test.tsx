@@ -72,7 +72,9 @@ describe("AdminShell", () => {
     const nav = screen.getByRole("navigation", { name: "Admin" });
     const links = Array.from(nav.querySelectorAll("a")).map((a) => a.textContent);
     expect(links).toEqual([
+      "To do",
       "Orders",
+      "Products",
       "Digital file deliveries",
       "Offers",
       "Payments",
@@ -89,7 +91,6 @@ describe("AdminShell", () => {
       "Categories",
       "Materials",
       "Colors",
-      "Products",
     ]);
     expect(nav.textContent).not.toMatch(/cancellation|shipping|entitlement/i);
   });

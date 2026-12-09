@@ -4,7 +4,6 @@ import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { PriceDisplay } from "@/components/catalog/PriceDisplay";
 import { Alert } from "@/components/feedback/Alert";
-import { TextField } from "@/components/forms/TextField";
 import { describeAdminError } from "@/lib/admin/adminErrorMessages";
 import {
   customRequestKeys,
@@ -15,6 +14,7 @@ import {
 import { dayEndExclusive, dayStart } from "@/lib/admin/dateRange";
 import type { ApiError } from "@/lib/api/ApiError";
 import { formatOrderDate } from "@/lib/orders/orderFormat";
+import { DateField } from "@/components/forms/DateField";
 
 // #FVS-BYI-FUNNEL (phase 6B-2) — GET /admin/analytics/custom-requests/funnel.
 // Shows exactly the server's numbers for one submission-date cohort; no
@@ -62,14 +62,8 @@ export function CustomRequestFunnel() {
         Requests submitted in the range, and how far they got. A stage counts every request that ever reached it.
       </p>
       <div className="mt-4 grid gap-4 tablet:grid-cols-2">
-        <TextField
-          label="Submitted from"
-          type="date"
-          value={from}
-          onChange={(e) => setFrom(e.target.value)}
-          hint="Blank: the last 90 days."
-        />
-        <TextField label="Submitted to" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+        <DateField label="Submitted from" value={from} onChange={setFrom} hint="Blank: the last 90 days." />
+        <DateField label="Submitted to" value={to} onChange={setTo} />
       </div>
       {funnel.isError && (
         <div className="mt-3">

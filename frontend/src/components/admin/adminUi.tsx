@@ -85,3 +85,13 @@ export function AdminBackLink({ href, children }: { href: string; children: Reac
     </Link>
   );
 }
+
+// An action button with one line under it saying when to use it (walkthrough A5).
+export function ActionWithHint({ hint, children }: { hint: string; children: ReactNode }) {
+  return (
+    <div className="flex max-w-xs flex-col gap-1">
+      {children}
+      <p className="text-xs text-on-surface-variant">{hint}</p>
+    </div>
+  );
+}

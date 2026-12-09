@@ -26,6 +26,8 @@ class AdminOrderFilters:
     order_number: str | None = None
     placed_after: datetime | None = None
     placed_before: datetime | None = None
+    # True: in progress with a physical line still `pending` (the admin's "to start" list).
+    to_start: bool | None = None
 
 
 @dataclass(frozen=True)

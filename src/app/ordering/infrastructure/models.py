@@ -33,10 +33,9 @@ from app.ordering.domain.enums import (
 
 # Lowercase hex HMAC-SHA256 (`app.core.security.hash_phone`, ADR-024 d6).
 PHONE_HASH_FORMAT = "^[0-9a-f]{64}$"
-# Every order but an unpaid online one, open or released (BR-148; ADR-040).
-ADMIN_QUEUE_PREDICATE = (
-    "status <> 'pending_payment' AND (payment_method = 'cash' OR cancelled_at IS NULL)"
-)
+# Every order but a released unpaid online one: awaiting payment is listed (ADR-057).
+# Parenthesised: `text()` is not grouped when ANDed with the queue's filters.
+ADMIN_QUEUE_PREDICATE = "(payment_method = 'cash' OR cancelled_at IS NULL)"
 SELF_CANCELLED_CASH = "payment_method = 'cash' AND customer_cancelled_at IS NOT NULL"
 
 

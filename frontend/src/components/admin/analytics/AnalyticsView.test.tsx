@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { analyticsApi } from "@/lib/admin/analytics/analyticsApi";
 import { customRequestsAdminApi } from "@/lib/admin/customRequests/customRequestsAdminApi";
 import { ANALYTICS_MESSAGES, AnalyticsView } from "./AnalyticsView";
+import { pickDate } from "@/test/pickDate";
 
 const stream = (physical_cents: number, stl_cents: number) => ({ physical_cents, stl_cents, total_cents: physical_cents + stl_cents });
 const range = { from: "2026-11-03", to: "2026-12-02", timezone: "Asia/Beirut", currency: "USD" };
@@ -130,8 +131,8 @@ describe("AnalyticsView", () => {
     const user = userEvent.setup();
     renderView();
     await screen.findByText("5 active wishlist entries");
-    await user.type(screen.getByLabelText("From"), "2026-11-01");
-    await user.type(screen.getByLabelText("To"), "2026-11-30");
+    pickDate("From", "2026-11-01");
+    pickDate("To", "2026-11-30");
     await user.click(screen.getByRole("button", { name: "Apply" }));
     const dates = { from: "2026-11-01", to: "2026-11-30" };
     await waitFor(() => expect(spies.overview).toHaveBeenLastCalledWith(dates));
@@ -146,14 +147,13 @@ describe("AnalyticsView", () => {
   it("refuses a reversed range locally and explains a server range refusal", async () => {
     const user = userEvent.setup();
     renderView();
-    await user.type(screen.getByLabelText("From"), "2026-11-30");
-    await user.type(screen.getByLabelText("To"), "2026-11-01");
+    pickDate("From", "2026-11-30");
+    pickDate("To", "2026-11-01");
     await user.click(screen.getByRole("button", { name: "Apply" }));
     expect(screen.getByText("Choose an end date on or after the start date.")).toBeInTheDocument();
 
     spies.overview!.mockRejectedValue({ kind: "http", status: 400, code: "INVALID_DATE_RANGE", message: "x", raw: {} });
-    await user.clear(screen.getByLabelText("To"));
-    await user.type(screen.getByLabelText("To"), "2026-12-01");
+    pickDate("To", "2026-12-01");
     await user.click(screen.getByRole("button", { name: "Apply" }));
     const overview = screen.getByRole("region", { name: "Overview" });
     expect(await within(overview).findByText(ANALYTICS_MESSAGES.range)).toBeInTheDocument();

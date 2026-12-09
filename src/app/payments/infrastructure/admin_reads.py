@@ -1,6 +1,6 @@
-"""The admin payment reads (VS-024 plan 2.2): a keyset page ordered by `(initiated_at, id)`
-and one payment's detail. Read-only and unlocked; never provider metadata (so no redirect
-URL), webhook payloads or the customer's email."""
+"""The admin payment reads (VS-024 plan 2.2): a keyset page by `(initiated_at, id)`, newest
+first (ADR-057), and one payment's detail. Read-only and unlocked; never provider metadata
+(so no redirect URL), webhook payloads or the customer's email."""
 
 from dataclasses import dataclass
 from datetime import datetime
@@ -100,7 +100,7 @@ _COLUMNS = (
 def payment_page_query(
     filters: PaymentFilters, *, after: tuple[datetime, UUID] | None, limit: int
 ) -> Select[Any]:
-    """Oldest first; `late_captured=true` is served by `ix_payments_late_captured`."""
+    """Newest first (ADR-057); `late_captured=true` is served by `ix_payments_late_captured`."""
     conditions: list[Any] = []
     if filters.statuses:
         conditions.append(_P.status.in_(filters.statuses))
@@ -119,13 +119,19 @@ def payment_page_query(
     if filters.awaiting_confirmation:
         conditions.append(_MANUAL_PENDING)
     if after is not None:
-        conditions.append(tuple_(_P.initiated_at, _P.id) > after)
+        conditions.append(tuple_(_P.initiated_at, _P.id) < after)
     return (
         select(*_COLUMNS)
         .where(and_(True, *conditions))
-        .order_by(_P.initiated_at, _P.id)
+        .order_by(_P.initiated_at.desc(), _P.id.desc())
         .limit(limit)
     )
+
+
+async def count_awaiting_confirmation(session: AsyncSession) -> int:
+    """The admin to-do count: the rows of `awaiting_confirmation=true`."""
+    query = select(func.count()).select_from(_P).where(_MANUAL_PENDING)
+    return int((await session.execute(query)).scalar_one())
 
 
 def _row(row: Any) -> AdminPaymentRow:

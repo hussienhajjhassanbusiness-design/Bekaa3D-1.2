@@ -1,5 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { toEditableSetting, toEditableSettings, toPatchValue, type RawSettingRead } from "./settingsAdapter";
+import {
+  describeSettingError,
+  toEditableSetting,
+  toEditableSettings,
+  toPatchValue,
+  type RawSettingRead,
+} from "./settingsAdapter";
 import type { EditableSetting } from "@/components/admin/settings/settingTypes";
 
 function rawSetting(overrides: Partial<RawSettingRead>): RawSettingRead {
@@ -32,11 +38,25 @@ describe("toEditableSetting", () => {
     expect(result).toMatchObject({ type: "number", value: 5, min: 1, max: 10 });
   });
 
-  it("maps a duration setting's unit onto the number variant", () => {
+  it("maps a duration setting onto the duration variant, still in seconds", () => {
     const result = toEditableSetting(
-      rawSetting({ key: "mfa_challenge_ttl", type: "duration", value: 300, unit: "seconds" })
+      rawSetting({ key: "offer_response_window", type: "duration", value: 172_800, unit: "seconds", minimum: 3_600, maximum: 604_800 })
     );
-    expect(result).toMatchObject({ type: "number", value: 300, unit: "seconds" });
+    expect(result).toMatchObject({ type: "duration", value: 172_800, min: 3_600, max: 604_800 });
+    expect(result).not.toHaveProperty("unit");
+  });
+
+  it("shows the administrator's words, never the registry's developer description (walkthrough A3)", () => {
+    const result = toEditableSetting(
+      rawSetting({ description: "Global kill switch. False blocks new checkout with 503 ORDERS_PAUSED." })
+    );
+    expect(result.label).toBe("Accepting orders");
+    expect(result.description).not.toMatch(/ORDERS_PAUSED|503|kill switch/);
+  });
+
+  it("gives an unknown key a worded label and no developer text", () => {
+    const result = toEditableSetting(rawSetting({ key: "some_new_key", type: "string", value: "x", description: "See ADR-099." }));
+    expect(result).toMatchObject({ label: "Some new key", description: undefined });
   });
 
   it("maps a null, nullable integer to a null value (not 0)", () => {
@@ -111,5 +131,24 @@ describe("toPatchValue", () => {
   it("converts a null money UI value to null", () => {
     const setting: EditableSetting = { key: "cash_max_order_total", type: "money", label: "Cash max order total", value: null, nullable: true };
     expect(toPatchValue(setting, null)).toBeNull();
+  });
+});
+
+describe("describeSettingError", () => {
+  const invalid = { kind: "http", status: 422, code: "SETTING_INVALID", message: "" };
+
+  it("names a duration's allowed range in words", () => {
+    const setting: EditableSetting = { key: "k", type: "duration", label: "K", value: 60, min: 3_600, max: 604_800 };
+    expect(describeSettingError(invalid, setting)).toBe("Enter a time in this range. From 1 hour to 7 days.");
+  });
+
+  it("names a whole number's range", () => {
+    const setting: EditableSetting = { key: "k", type: "number", label: "K", value: 0, min: 1, max: 10 };
+    expect(describeSettingError(invalid, setting)).toBe("Enter a whole number from 1 to 10.");
+  });
+
+  it("falls back to the shared admin message", () => {
+    const setting: EditableSetting = { key: "k", type: "string", label: "K", value: "" };
+    expect(describeSettingError(invalid, setting)).toBe("Enter a valid value for this setting.");
   });
 });

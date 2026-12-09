@@ -160,7 +160,7 @@ async function install(page: Page, me: Json = ADMIN_ME): Promise<Fake> {
           return route.fulfill(problem(409, "INVALID_STATE_TRANSITION", { reason, fulfillment_status: l.fulfillment_status }));
         }
         if ((allowed.cancel_reasons as string[]).length > 0 && !body?.cancel_reason) return route.fulfill(problem(409, "INVALID_STATE_TRANSITION", { reason: "cancel_reason_required" }));
-        history.push({ order_item_id: l.id, from_status: l.fulfillment_status, to_status: target, actor_user_id: "admin-1", reason: body?.reason ?? null, at: NOW });
+        history.push({ order_item_id: l.id, from_status: l.fulfillment_status, to_status: target, actor_user_id: "admin-1", actor_email: "owner@bekaa3d.com", reason: body?.reason ?? null, at: NOW });
         l.fulfillment_status = target;
         if (target === "cancelled") Object.assign(l, { cancelled_at: NOW, cancel_reason: body?.cancel_reason ?? null });
         if (l.product_type === "stl" && target === "delivered") Object.assign(l, { fulfilled_at: NOW, delivered_by: "admin-1" });
@@ -171,7 +171,7 @@ async function install(page: Page, me: Json = ADMIN_ME): Promise<Fake> {
         const dueCents = (o.amount_due as { amount_cents: number }).amount_cents;
         if (body?.amount_cents !== dueCents) return route.fulfill(problem(422, "CASH_AMOUNT_MISMATCH", { amount_due: usd(dueCents) }));
         for (const x of live) {
-          history.push({ order_item_id: x.id, from_status: "shipped", to_status: "delivered", actor_user_id: "admin-1", reason: null, at: NOW });
+          history.push({ order_item_id: x.id, from_status: "shipped", to_status: "delivered", actor_user_id: "admin-1", actor_email: "owner@bekaa3d.com", reason: null, at: NOW });
           x.fulfillment_status = "delivered";
         }
         (o.payments as Json[]).unshift({ id: "cash-1", provider: "cash", status: "paid", amount: usd(dueCents), initiated_at: NOW, verified_at: NOW, late_captured_at: null, recorded_by: "admin-1" });
@@ -180,7 +180,7 @@ async function install(page: Page, me: Json = ADMIN_ME): Promise<Fake> {
         if (!String(body?.reason ?? "").trim()) return route.fulfill(problem(422, "VALIDATION_ERROR"));
         for (const x of lines) {
           if (x.product_type === "physical" && ["pending", "in_production", "ready_to_ship"].includes(String(x.fulfillment_status))) {
-            history.push({ order_item_id: x.id, from_status: x.fulfillment_status, to_status: "cancelled", actor_user_id: "admin-1", reason: body?.reason ?? null, at: NOW });
+            history.push({ order_item_id: x.id, from_status: x.fulfillment_status, to_status: "cancelled", actor_user_id: "admin-1", actor_email: "owner@bekaa3d.com", reason: body?.reason ?? null, at: NOW });
             Object.assign(x, { fulfillment_status: "cancelled", cancelled_at: NOW });
           }
         }
@@ -261,7 +261,7 @@ test.describe("Admin orders + fulfillment (Phase 5H / FVS-030)", () => {
 
     await page.reload();
     await expect(items(page)).toContainText("Delivered");
-    await expect(page.getByRole("region", { name: "History" })).toContainText("Staff");
+    await expect(page.getByRole("region", { name: "History" })).toContainText("owner@bekaa3d.com");
   });
 
   test("an illegal transition (stale page) shows safe copy and re-reads", async ({ page }) => {

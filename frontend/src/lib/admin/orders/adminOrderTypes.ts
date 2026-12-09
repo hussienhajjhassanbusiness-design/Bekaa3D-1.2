@@ -47,10 +47,13 @@ export interface AdminOrderPageDTO {
 // GET /api/v1/admin/orders query. `status=pending_payment` is a 422
 // (unpaid online orders are never in the queue). limit 1-100, default 25.
 export interface AdminOrdersQueryParams {
-  status?: Exclude<OrderStatus, "pending_payment">;
+  // pending_payment: the unpaid online orders ("Awaiting payment", ADR-057).
+  status?: OrderStatus;
   fulfillment_method?: FulfillmentMethod;
   payment_method?: PaymentMethod;
   payment_due?: boolean;
+  // true: in progress with a printed line still pending (ADR-057).
+  to_start?: boolean;
   customer_id?: string;
   order_number?: string;
   // Aware ISO datetimes: after inclusive, before exclusive.
@@ -118,6 +121,8 @@ export interface AdminHistoryReadDTO {
   to_status: string;
   // Null: the system.
   actor_user_id: string | null;
+  // Who acted (ADR-057); absent or null for the system.
+  actor_email?: string | null;
   reason: string | null;
   at: string;
 }
