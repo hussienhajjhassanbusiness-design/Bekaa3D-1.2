@@ -149,9 +149,10 @@ async def test_a_delivery_order_paid_online_is_moved_to_delivered_and_completed(
     with client_for(main_app) as admin:
         await mfa_admin(admin, db_session)
         unpaid = admin.get(f"/api/v1/admin/orders/{order['id']}").json()
-        hidden = admin.get("/api/v1/admin/orders", params={"order_number": order["order_number"]})
+        listed = admin.get("/api/v1/admin/orders", params={"order_number": order["order_number"]})
     assert unpaid["lines"][0]["available_actions"] == []
-    assert hidden.json()["items"] == []
+    # Listed as awaiting payment (ADR-057), still with no work offered.
+    assert [o["status"] for o in listed.json()["items"]] == ["pending_payment"]
     await mock.simulate(uuid.UUID(payment_id), "paid")
     raw = json.dumps(
         {
