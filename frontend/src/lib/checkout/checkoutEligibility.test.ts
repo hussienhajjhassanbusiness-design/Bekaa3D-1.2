@@ -13,6 +13,7 @@ const SETTINGS: PublicSettingsModel = {
   pickupAddress: "Bekaa3D workshop, Zahle",
   pickupHours: "Mon-Fri 10:00-18:00",
   whatsappNumber: null,
+  manualPaymentHoldSeconds: 604800,
 };
 
 function line(overrides: Partial<CartLineModel> = {}): CartLineModel {
@@ -40,6 +41,8 @@ function cart(lines: CartLineModel[]): CartModel {
     lines,
     containsPhysical: lines.some((l) => l.productType === "physical"),
     containsDigital: lines.some((l) => l.productType === "stl"),
+    subtotal: null,
+    total: null,
     updatedAt: null,
   };
 }

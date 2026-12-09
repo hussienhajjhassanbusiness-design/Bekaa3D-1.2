@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import { PriceDisplay } from "@/components/catalog/PriceDisplay";
 import { Icon } from "@/components/ui/Icon";
 import { UNNAMED_PRODUCT, type CartModel } from "@/lib/cart/cartModel";
+import { FULFILLMENT_COPY } from "@/lib/checkout/checkoutCopy";
+import { OrderSummary } from "./OrderSummary";
 
 export interface CheckoutItemsProps {
   cart: CartModel;
@@ -9,20 +11,8 @@ export interface CheckoutItemsProps {
   children?: ReactNode;
 }
 
-// #FVS026-CHECKOUT-ITEMS
-//
-// The canonical cart as the server returned it. Unit prices only: CartRead
-// has no line total, subtotal or order total, and checkout charges live
-// prices, so no figure is summed here. The current price is shown when the
-// server has one; a server-flagged price change is labelled, never
-// reconciled on the client.
-//
-// Redesign Batch 6: the Stitch checkout Order Summary card (COMPONENT-SPECS
-// §35): white 16px panel, thumbnail rows, mono prices. The Stitch
-// subtotal / shipping / tax / total rows are deliberately absent — the
-// cart has none of those values and ADR-024 forbids a shipping charge —
-// and are replaced by the honest "calculated when you place your order"
-// note. The real server totals appear on the confirmation (OrderSummary).
+// #FVS026-CHECKOUT-ITEMS: nothing is summed here; the total above "Place order" is the
+// server's live-price preview (ADR-056). No shipping row: the courier charges it (ADR-024).
 export function CheckoutItems({ cart, children }: CheckoutItemsProps) {
   return (
     <section
@@ -71,12 +61,26 @@ export function CheckoutItems({ cart, children }: CheckoutItemsProps) {
           );
         })}
       </ul>
-      <p className="flex items-start gap-2 border-t border-outline-variant/40 pt-5 text-xs text-on-surface-variant">
-        <Icon name="receipt-long" className="mt-px h-4 w-4 text-outline" />
-        <span>
-          Your order total is calculated from current prices when you place your order, and shown on the next screen.
-        </span>
-      </p>
+      <div className="flex flex-col gap-3 border-t border-outline-variant/40 pt-5">
+        {cart.total ? (
+          <OrderSummary
+            subtotalCents={cart.subtotal?.amountCents}
+            totalCents={cart.total.amountCents}
+            currency={cart.total.currency}
+          />
+        ) : (
+          <p className="flex items-start gap-2 text-xs text-on-surface-variant">
+            <Icon name="receipt-long" className="mt-px h-4 w-4 text-outline" />
+            <span>Your order total is calculated from current prices when you place your order.</span>
+          </p>
+        )}
+        {cart.containsPhysical && (
+          <p className="flex items-start gap-2 text-xs text-on-surface-variant">
+            <Icon name="local-shipping" className="mt-px h-4 w-4 text-outline" />
+            <span>{FULFILLMENT_COPY.deliveryFeeNotIncluded}</span>
+          </p>
+        )}
+      </div>
       {children}
     </section>
   );

@@ -43,6 +43,8 @@ const CART: CartReadDTO = {
   items: [PHYSICAL, STL],
   contains_physical: true,
   contains_digital: true,
+  subtotal: { amount_cents: 3900, currency: "USD" },
+  total: { amount_cents: 3900, currency: "USD" },
   updated_at: "2026-11-11T10:00:00Z",
 };
 
@@ -110,13 +112,30 @@ describe("adaptCart", () => {
   });
 
   it("accepts a never-written cart (id null, no items)", () => {
-    const cart = adaptCart({ id: null, items: [], contains_physical: false, contains_digital: false, updated_at: null });
-    expect(cart).toEqual({ id: null, lines: [], containsPhysical: false, containsDigital: false, updatedAt: null });
+    const cart = adaptCart({
+      id: null,
+      items: [],
+      contains_physical: false,
+      contains_digital: false,
+      subtotal: null,
+      total: null,
+      updated_at: null,
+    });
+    expect(cart).toEqual({
+      id: null,
+      lines: [],
+      containsPhysical: false,
+      containsDigital: false,
+      subtotal: null,
+      total: null,
+      updatedAt: null,
+    });
   });
 
-  it("has no total or subtotal field: CartRead has none and checkout charges live prices", () => {
-    const cart = adaptCart(CART) as unknown as Record<string, unknown>;
-    expect(Object.keys(cart).sort()).toEqual(["containsDigital", "containsPhysical", "id", "lines", "updatedAt"]);
+  it("carries the server's subtotal and total as given, never summing lines", () => {
+    const cart = adaptCart({ ...CART, subtotal: { amount_cents: 1, currency: "USD" }, total: { amount_cents: 2, currency: "USD" } });
+    expect(cart.subtotal).toEqual({ amountCents: 1, currency: "USD" });
+    expect(cart.total).toEqual({ amountCents: 2, currency: "USD" });
   });
 });
 

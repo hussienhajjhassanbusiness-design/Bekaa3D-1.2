@@ -3,15 +3,14 @@ import { EmptyState } from "@/components/feedback/EmptyState";
 import { ProductCard } from "./ProductCard";
 import type { ProductCardModel } from "@/lib/catalog/productAdapters";
 
-// "catalog": beside the shop's 256px filter aside from 1024px — 1 → 2
-// (640) → 3 (1280) columns. "showcase": full-width home rows — 1 → 2 (640)
-// → 3 (1024) → 4 (1280). Cards never drop below ~270px; fewer, well-sized
-// cards beat squeezed ones.
+// "catalog": beside the shop's 256px filter aside from 1024px — 2 → 3
+// (1280) columns. "showcase": full-width home rows — 2 → 3 (1024) → 4
+// (1280). Phones get two compact columns (ProductCard's phone sizing).
 export type ProductGridLayout = "catalog" | "showcase";
 
 const GRID_CLASSES: Record<ProductGridLayout, string> = {
-  catalog: "grid grid-cols-1 gap-gutter sm:grid-cols-2 xl:grid-cols-3",
-  showcase: "grid grid-cols-1 gap-gutter sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4",
+  catalog: "grid grid-cols-2 gap-3 sm:gap-gutter xl:grid-cols-3",
+  showcase: "grid grid-cols-2 gap-3 sm:gap-gutter lg:grid-cols-3 xl:grid-cols-4",
 };
 
 const SKELETON_COUNT: Record<ProductGridLayout, number> = { catalog: 6, showcase: 4 };
@@ -31,8 +30,8 @@ export interface ProductGridProps {
 function ProductCardSkeleton() {
   return (
     <li className="overflow-hidden rounded-card border border-outline-variant/30 bg-surface-container-lowest shadow-sm">
-      <div className="aspect-square animate-pulse bg-surface-container-low motion-reduce:animate-none" />
-      <div className="flex flex-col gap-3 p-6">
+      <div className="aspect-[4/3] animate-pulse bg-surface-container-low motion-reduce:animate-none sm:aspect-square" />
+      <div className="flex flex-col gap-3 p-3 sm:p-6">
         <div className="h-6 w-16 animate-pulse rounded-badge bg-surface-container motion-reduce:animate-none" />
         <div className="h-6 w-3/4 animate-pulse rounded-badge bg-surface-container motion-reduce:animate-none" />
         <div className="h-6 w-1/3 animate-pulse rounded-badge bg-surface-container motion-reduce:animate-none" />

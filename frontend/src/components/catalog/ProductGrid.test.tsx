@@ -70,3 +70,13 @@ describe("ProductGrid", () => {
     expect(container.querySelector("ul")).not.toHaveClass("xl:grid-cols-4");
   });
 });
+
+describe("ProductGrid on phones", () => {
+  it("lays products out in two columns from the smallest width, for both layouts", () => {
+    const { rerender } = render(<ProductGrid products={[product]} isLoading={false} isError={false} />);
+    expect(screen.getByRole("list")).toHaveClass("grid-cols-2");
+    rerender(<ProductGrid products={[product]} isLoading={false} isError={false} layout="showcase" />);
+    expect(screen.getByRole("list")).toHaveClass("grid-cols-2");
+    expect(screen.getByRole("list")).not.toHaveClass("grid-cols-1");
+  });
+});

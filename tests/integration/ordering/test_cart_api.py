@@ -123,7 +123,31 @@ async def test_add_read_patch_delete_round_trip(db_session: AsyncSession) -> Non
     assert deleted.status_code == 204
     assert [i["product_id"] for i in after["items"]] == [str(physical.id)]
     assert (after["contains_physical"], after["contains_digital"]) == (True, False)
-    assert "total" not in after and all("total" not in i for i in after["items"])
+    assert cart["subtotal"] == cart["total"] == {"amount_cents": 3900, "currency": "USD"}
+    assert after["subtotal"] == after["total"] == {"amount_cents": 6000, "currency": "USD"}
+    assert all("total" not in i for i in after["items"])
+
+
+async def test_cart_totals_follow_the_live_price_and_vanish_with_an_unlisted_line(
+    db_session: AsyncSession,
+) -> None:
+    refs = await seed_refs(db_session)
+    lamp = await seed_product(db_session, refs, price_cents=1000)
+    vase = await seed_product(db_session, refs, price_cents=500)
+    with client_for(main_app) as client:
+        user = await _signed_in(client, db_session)
+        assert client.get(CART).json()["total"] is None
+        _add(client, lamp.id, 2)
+        _add(client, vase.id)
+        await _set(db_session, lamp, price_cents=1200)
+        repriced = client.get(CART).json()
+        await _set(db_session, vase, is_visible=False)
+        unlisted = client.get(CART).json()
+
+    assert _line(repriced, lamp.id)["price_changed"] is True
+    assert repriced["total"] == {"amount_cents": 2900, "currency": "USD"}
+    assert (unlisted["subtotal"], unlisted["total"]) == (None, None)
+    assert await _cart_rows(db_session, user.id) == 1
 
 
 async def test_adding_the_same_product_twice_merges_into_one_line(db_session: AsyncSession) -> None:
@@ -182,6 +206,8 @@ async def test_an_unverified_user_reads_an_empty_cart_and_cannot_write(
         "contains_physical": False,
         "contains_digital": False,
         "payment_methods": ["online", "cash"],
+        "subtotal": None,
+        "total": None,
         "updated_at": None,
     }
     for response in writes:

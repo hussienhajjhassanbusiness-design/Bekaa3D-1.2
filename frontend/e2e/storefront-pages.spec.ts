@@ -92,7 +92,7 @@ test.describe("Storefront pages (redesign batch 3)", () => {
       await page.setViewportSize({ width, height: 900 });
 
       await page.goto("/");
-      await expect(page.getByRole("heading", { level: 1, name: "Bekaa3D — Engineered Grade 3D Solutions" })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: "Bekaa3D — Engineering-grade 3D Solutions" })).toBeVisible();
       await expect(page.getByRole("heading", { level: 2, name: "Featured Products" })).toBeVisible();
       await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
       await expectNoHorizontalOverflow(page);
@@ -100,8 +100,8 @@ test.describe("Storefront pages (redesign batch 3)", () => {
       await page.goto("/shop");
       const firstCard = page.getByRole("link", { name: /^(?!Sign in to save).*Articulated Dragon/ });
       await expect(firstCard).toBeVisible();
-      // Fewer, well-sized cards: never squeezed below ~260px.
-      expect((await firstCard.boundingBox())!.width).toBeGreaterThanOrEqual(260);
+      // Two compact columns on phones; from 640px, never squeezed below ~260px.
+      expect((await firstCard.boundingBox())!.width).toBeGreaterThanOrEqual(width < 640 ? 128 : 260);
       const filtersButton = page.getByRole("button", { name: /^Filters/ });
       const aside = page.getByRole("complementary", { name: "Filters" });
       if (width >= 1024) {
@@ -217,7 +217,7 @@ test.describe("Storefront pages (redesign batch 3)", () => {
 
     // At the very bottom of the page the footer's last line stays clear of it.
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-    const tagline = page.getByRole("contentinfo").getByText("Engineered Grade 3D Solutions");
+    const tagline = page.getByRole("contentinfo").getByText("Engineering-grade 3D Solutions");
     const taglineBox = await tagline.boundingBox();
     const fabBox = await fab.boundingBox();
     expect(taglineBox!.y + taglineBox!.height).toBeLessThanOrEqual(fabBox!.y);

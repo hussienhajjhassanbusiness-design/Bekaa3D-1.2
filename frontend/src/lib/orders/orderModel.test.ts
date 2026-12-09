@@ -48,6 +48,9 @@ describe("adaptOrderDetail", () => {
     const model = adaptOrderDetail(detailDTO({ can_cancel: true, can_retry_payment: true }));
     expect(model.canCancel).toBe(true);
     expect(adaptOrderDetail(detailDTO({ can_cancel: false })).canCancel).toBe(false);
+    expect(model.cancelBlocksNextCash).toBe(true);
+    expect(adaptOrderDetail(detailDTO({ cancel_blocks_next_cash: false })).cancelBlocksNextCash).toBe(false);
+    expect(adaptOrderDetail(detailDTO({ cancel_blocks_next_cash: undefined })).cancelBlocksNextCash).toBe(false);
     expect(model.canRetryPayment).toBe(true);
     expect(adaptOrderDetail(detailDTO({ can_retry_payment: false })).canRetryPayment).toBe(false);
   });

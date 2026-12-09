@@ -41,7 +41,13 @@ const SORT_OPTIONS: readonly SortOption[] = [
   { value: "-average_rating", label: "Highest Rated" },
 ];
 
-type FacetKey = "category" | "material" | "colour";
+type FacetKey = "category" | "material" | "colour" | "type";
+
+// The backend's two product types, under their display names (ADR-055).
+const TYPE_OPTIONS = [
+  { value: "physical", label: "Physical" },
+  { value: "stl", label: "Digital file" },
+] as const;
 
 // The filter aside appears from the `desktop` breakpoint; below it, the drawer.
 const DESKTOP_QUERY = "(min-width: 1024px)";
@@ -97,6 +103,11 @@ export function ShopView() {
 
   const facetGroups: readonly FacetGroup[] = [
     {
+      id: "type",
+      legend: "Product type",
+      options: TYPE_OPTIONS.map((option) => ({ ...option, checked: urlState.type[0] === option.value })),
+    },
+    {
       id: "category",
       legend: "Category",
       options: (categoriesQuery.data ?? []).map((category) => ({
@@ -134,7 +145,7 @@ export function ShopView() {
   );
 
   function handleClearAll() {
-    updateUrl({ category: [], material: [], colour: [], promotion: null });
+    updateUrl({ category: [], material: [], colour: [], type: [], promotion: null });
   }
 
   // `?promotion=` lists what the server says an ACTIVE promotion covers; the

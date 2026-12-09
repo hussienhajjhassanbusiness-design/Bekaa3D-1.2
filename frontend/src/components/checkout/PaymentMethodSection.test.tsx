@@ -15,8 +15,37 @@ describe("PaymentMethodSection", () => {
       <PaymentMethodSection value={null} onChange={vi.fn()} cash={{ offered: false, eligible: false, maxTotal: MAX }} />
     );
     expect(screen.getAllByRole("radio")).toHaveLength(1);
-    expect(screen.getByRole("radio", { name: new RegExp(PAYMENT_COPY.onlineLabel) })).toBeInTheDocument();
-    expect(screen.queryByText(/whish|card/i)).not.toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /^Pay by transfer \(Whish or OMT\)/ })).toBeInTheDocument();
+    expect(screen.getByText(PAYMENT_COPY.onlineLabel)).toBeInTheDocument();
+    expect(screen.queryByText(/card/i)).not.toBeInTheDocument();
+  });
+
+  it("names the transfer channels and the hold period from the public setting", () => {
+    render(
+      <PaymentMethodSection
+        value={null}
+        onChange={vi.fn()}
+        cash={{ offered: false, eligible: false, maxTotal: MAX }}
+        transferHoldSeconds={7 * 86400}
+      />
+    );
+    expect(screen.getByText("Pay by transfer (Whish or OMT) — we'll contact you.")).toBeInTheDocument();
+    expect(screen.getByText(/We hold your order for 7 days\./)).toBeInTheDocument();
+  });
+
+  it("follows a changed hold period and says nothing when the setting is missing", () => {
+    const { unmount } = render(
+      <PaymentMethodSection
+        value={null}
+        onChange={vi.fn()}
+        cash={{ offered: false, eligible: false, maxTotal: MAX }}
+        transferHoldSeconds={2 * 86400}
+      />
+    );
+    expect(screen.getByText(/We hold your order for 2 days\./)).toBeInTheDocument();
+    unmount();
+    render(<PaymentMethodSection value={null} onChange={vi.fn()} cash={{ offered: false, eligible: false, maxTotal: MAX }} />);
+    expect(screen.queryByText(/We hold your order/)).not.toBeInTheDocument();
   });
 
   it("cash eligible: selectable, with the public cash limit as information", async () => {
@@ -60,11 +89,11 @@ describe("PaymentMethodSection", () => {
     expect(screen.getByText("Not available")).toBeInTheDocument();
   });
 
-  it("names no payment provider and shows no card fields", () => {
+  it("names no card brand and shows no card fields", () => {
     render(
       <PaymentMethodSection value={null} onChange={vi.fn()} cash={{ offered: true, eligible: true, maxTotal: MAX }} />
     );
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
-    expect(screen.queryByText(/visa|mastercard|paypal|stripe|whish/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/visa|mastercard|paypal|stripe/i)).not.toBeInTheDocument();
   });
 });

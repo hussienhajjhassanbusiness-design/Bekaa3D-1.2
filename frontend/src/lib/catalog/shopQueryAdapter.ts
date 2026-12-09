@@ -1,5 +1,5 @@
 import type { ShopUrlState } from "./shopUrlState";
-import type { ProductSort, ProductsQueryParams } from "./productTypes";
+import type { ProductSort, ProductsQueryParams, ProductType } from "./productTypes";
 
 // #ARCHITECTURE-SHOP-QUERY-ADAPTER
 //
@@ -32,6 +32,10 @@ function validId(value: string | null | undefined): value is string {
   return typeof value === "string" && UUID_PATTERN.test(value);
 }
 
+function isProductType(value: string | undefined): value is ProductType {
+  return value === "physical" || value === "stl";
+}
+
 // `knownCategoryIds`: the live public categories, once loaded. A category
 // that is not among them (archived, deleted) is ignored too.
 export function toProductsQueryParams(
@@ -44,6 +48,7 @@ export function toProductsQueryParams(
   if (validId(category) && (!knownCategoryIds || knownCategoryIds.has(category))) params.category_id = category;
   if (validId(state.material[0])) params.material_id = state.material[0];
   if (validId(state.colour[0])) params.colour_id = state.colour[0];
+  if (isProductType(state.type[0])) params.type = state.type[0];
   if (state.q) params.q = state.q;
   if (state.sort && isProductSort(state.sort)) params.sort = state.sort;
   if (validId(state.promotion)) params.promotion_id = state.promotion;

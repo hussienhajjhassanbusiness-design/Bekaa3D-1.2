@@ -102,6 +102,7 @@ export interface OrderDetailModel {
   // Advisory (backend re-checks under its lock).
   canRetryPayment: boolean;
   canCancel: boolean;
+  cancelBlocksNextCash: boolean;
   subtotal: Money;
   tax: Money;
   total: Money;
@@ -190,6 +191,7 @@ export function adaptOrderDetail(dto: OrderDetailReadDTO): OrderDetailModel {
     holdExpiresAt: dto.hold_expires_at,
     canRetryPayment: dto.can_retry_payment === true,
     canCancel: dto.can_cancel === true,
+    cancelBlocksNextCash: dto.cancel_blocks_next_cash === true,
     subtotal: money(dto.subtotal),
     tax: money(dto.tax),
     total: money(dto.total),

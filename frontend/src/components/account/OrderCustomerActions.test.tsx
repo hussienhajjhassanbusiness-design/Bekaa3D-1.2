@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { OrderCustomerActions } from "./OrderCustomerActions";
+import { CANCEL_CASH_COPY } from "./CancelOrderDialog";
 import { ordersApi } from "@/lib/orders/ordersApi";
 import { orderKeys } from "@/lib/orders/orderKeys";
 import { adaptOrderDetail } from "@/lib/orders/orderModel";
@@ -94,7 +95,7 @@ describe("OrderCustomerActions — cancel", () => {
     expect(within(dialog).getByText(/Digital files in this order aren't affected/)).toBeInTheDocument();
     expect(within(dialog).getByText(/won't need to pay for the cancelled items/)).toBeInTheDocument();
     // ADR-038 d23: a self-cancelled cash order counts as an open cash order for 24 hours.
-    expect(within(dialog).getByText(/may not be able to choose cash payment for a new order for 24 hours/)).toBeInTheDocument();
+    expect(within(dialog).getByText(CANCEL_CASH_COPY.certain)).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Keep my order" })).toHaveFocus();
     expect(spy).not.toHaveBeenCalled();
     await user.keyboard("{Escape}");
@@ -298,12 +299,31 @@ describe("OrderCustomerActions — presentation (Batch 7)", () => {
     expect(within(region).getByRole("heading", { level: 2, name: "Order actions" })).toBeInTheDocument();
   });
 
+  it("says the cash block is certain only when the server says so (cap of 1), otherwise 'may'", async () => {
+    const user = userEvent.setup();
+    renderActions(detailDTO({ can_cancel: true, cancel_blocks_next_cash: false }));
+    await user.click(screen.getByRole("button", { name: "Cancel order" }));
+    const dialog = screen.getByRole("dialog", { name: "Cancel this order?" });
+    expect(within(dialog).getByText("Cancelling may affect cash payment on your next order for 24 hours.")).toBeVisible();
+    expect(within(dialog).queryByText(CANCEL_CASH_COPY.certain)).not.toBeInTheDocument();
+  });
+
+  it("states the exact 24-hour wording the owner chose when the block is certain", async () => {
+    const user = userEvent.setup();
+    renderActions(detailDTO({ can_cancel: true, cancel_blocks_next_cash: true }));
+    await user.click(screen.getByRole("button", { name: "Cancel order" }));
+    const dialog = screen.getByRole("dialog", { name: "Cancel this order?" });
+    expect(
+      within(dialog).getByText("If you cancel, cash payment won't be available for your next order for 24 hours.")
+    ).toBeVisible();
+  });
+
   it("keeps the cash 24-hour warning as its own visible callout in the cancel dialog", async () => {
     const user = userEvent.setup();
     renderActions(detailDTO({ can_cancel: true }));
     await user.click(screen.getByRole("button", { name: "Cancel order" }));
     const dialog = screen.getByRole("dialog", { name: "Cancel this order?" });
-    const warning = within(dialog).getByText(/may not be able to choose cash payment for a new order for 24 hours/);
+    const warning = within(dialog).getByText(CANCEL_CASH_COPY.certain);
     expect(warning).toBeVisible();
     // Part of the dialog's description, so it is read with the dialog.
     const description = document.getElementById(dialog.getAttribute("aria-describedby") ?? "");

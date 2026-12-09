@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { isSafeReturnTo, resolveReturnTo, buildLoginRedirectPath } from "./returnTo";
+import { isSafeReturnTo, resolveReturnTo, buildLoginRedirectPath, buildRegisterPath } from "./returnTo";
 
 // FVS-003-IMPLEMENTATION-PLAN.md §12 — a safe, same-origin-relative-path-only
 // validator, fully pure (no `window`, no DOM, no router dependency), so it
@@ -95,5 +95,17 @@ describe("buildLoginRedirectPath", () => {
   it("falls back the same way for a missing value", () => {
     expect(buildLoginRedirectPath(null)).toBe("/login?returnTo=%2F");
     expect(buildLoginRedirectPath(undefined)).toBe("/login?returnTo=%2F");
+  });
+});
+
+describe("buildRegisterPath", () => {
+  it("carries a safe return path to sign-up", () => {
+    expect(buildRegisterPath("/shop/dragon")).toBe("/register?returnTo=%2Fshop%2Fdragon");
+  });
+
+  it("is plain /register when there is nowhere to return to or the value is unsafe", () => {
+    expect(buildRegisterPath(null)).toBe("/register");
+    expect(buildRegisterPath("/")).toBe("/register");
+    expect(buildRegisterPath("//evil.example")).toBe("/register");
   });
 });

@@ -10,6 +10,7 @@ from app.catalog.application.ports import ProductType
 from app.ordering.domain.customer_view import (
     PaymentNextStep,
     can_cancel,
+    cancel_blocks_next_cash,
     customer_history,
     customer_line_status,
     customer_lines,
@@ -207,3 +208,26 @@ def test_a_live_manual_attempt_awaits_the_administrators_call(status: str) -> No
 @pytest.mark.parametrize("provider", ["manual", "mock", "cash"])
 def test_an_attempt_that_is_over_has_no_next_step(provider: str, status: str) -> None:
     assert payment_next_step(provider=provider, status=status, redirect_url="https://pay") is None
+
+
+def test_a_cancellable_cash_order_surely_blocks_cash_at_a_cap_of_one() -> None:
+    assert cancel_blocks_next_cash(
+        can_cancel=True, payment_method=PaymentMethod.CASH, cash_max_open_orders=1
+    )
+
+
+@pytest.mark.parametrize(
+    ("cancellable", "method", "cap"),
+    [
+        (True, PaymentMethod.CASH, 2),
+        (True, PaymentMethod.ONLINE, 1),
+        (False, PaymentMethod.CASH, 1),
+    ],
+    ids=["cap-above-one-only-may", "online-order", "not-cancellable"],
+)
+def test_otherwise_cancelling_is_not_said_to_block_cash(
+    cancellable: bool, method: PaymentMethod, cap: int
+) -> None:
+    assert not cancel_blocks_next_cash(
+        can_cancel=cancellable, payment_method=method, cash_max_open_orders=cap
+    )

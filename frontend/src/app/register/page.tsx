@@ -1,7 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { LoadingSpinner } from "@/components/feedback/LoadingSpinner";
+import { buildLoginRedirectPath, isSafeReturnTo } from "@/lib/auth/returnTo";
+import { savePendingReturnTo } from "@/lib/auth/pendingReturnTo";
 import { z } from "zod";
 import { useFormContext } from "react-hook-form";
 import { Form } from "@/components/forms/Form";
@@ -185,7 +189,19 @@ function RegisterFields({ captcha }: { captcha: ReactNode }) {
   );
 }
 
+// useSearchParams needs a Suspense boundary for static prerendering.
 export default function Register() {
+  return (
+    <Suspense fallback={<LoadingSpinner />}>
+      <RegisterPage />
+    </Suspense>
+  );
+}
+
+function RegisterPage() {
+  const searchParams = useSearchParams();
+  const rawReturnTo = searchParams?.get("returnTo") ?? null;
+  const returnTo = isSafeReturnTo(rawReturnTo) ? rawReturnTo : null;
   const { mutateAsync } = useRegister();
   const {
     siteKey: captchaSiteKey,
@@ -217,6 +233,8 @@ export default function Register() {
     }
     try {
       await mutateAsync({ ...values, captcha_token: captchaToken });
+      // The emailed link can't carry returnTo; verify-email picks it up here.
+      savePendingReturnTo(returnTo);
       setIsSubmitted(true);
     } catch (error) {
       setFailure(failureMessage(error));
@@ -273,7 +291,7 @@ export default function Register() {
       </Form>
       <p className="text-center text-body-md text-on-surface-variant">
         Already have an account?{" "}
-        <Link href="/login" className={AUTH_INLINE_LINK_CLASSES}>
+        <Link href={returnTo ? buildLoginRedirectPath(returnTo) : "/login"} className={AUTH_INLINE_LINK_CLASSES}>
           Log in
         </Link>
       </p>

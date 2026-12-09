@@ -26,6 +26,8 @@ export interface PublicSettingsModel {
   pickupAddress: string | null;
   pickupHours: string | null;
   whatsappNumber: string | null;
+  // Seconds an unpaid transfer (manual) order is held (ADR-056).
+  manualPaymentHoldSeconds: number;
 }
 
 // Raw wire shape — openapi.json `PublicSettingsRead`, transcribed in full.
@@ -36,6 +38,7 @@ export interface PublicSettingsRead {
   pickup_address: string | null;
   pickup_hours: string | null;
   whatsapp_number: string | null;
+  manual_payment_hold_period: number;
 }
 
 // `whatsapp_number` is confirmed E.164 (B1's own example: "+96170000000").
@@ -66,5 +69,6 @@ export function toPublicSettingsModel(raw: PublicSettingsRead): PublicSettingsMo
     pickupAddress: raw.pickup_address,
     pickupHours: raw.pickup_hours,
     whatsappNumber: normalizeWhatsAppNumber(raw.whatsapp_number),
+    manualPaymentHoldSeconds: raw.manual_payment_hold_period,
   };
 }

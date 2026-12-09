@@ -81,6 +81,8 @@ function cartOf(items: CartLineReadDTO[]): CartReadDTO {
     items,
     contains_physical: items.some((i) => i.product_type === "physical"),
     contains_digital: items.some((i) => i.product_type === "stl"),
+    subtotal: null,
+    total: null,
     updated_at: null,
   };
 }
@@ -107,6 +109,7 @@ const SETTINGS: PublicSettingsRead = {
   pickup_address: "Bekaa3D workshop, Zahle",
   pickup_hours: "Mon-Fri 10:00-18:00",
   whatsapp_number: null,
+  manual_payment_hold_period: 604800,
 };
 
 function cashRead(overrides: Partial<CheckoutReadDTO["order"]> = {}): CheckoutReadDTO {
@@ -258,11 +261,8 @@ describe("CheckoutView guards", () => {
   it("an unverified account gets truthful guidance and no form", async () => {
     signIn(false);
     renderView();
-    expect(await screen.findByText(/Verify your email address before placing an order/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Resend the verification email" })).toHaveAttribute(
-      "href",
-      "/verify-email/resend"
-    );
+    expect(await screen.findByText(/You can place your order once your email is verified/)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Resend the verification email" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Place order" })).not.toBeInTheDocument();
   });
 
@@ -829,5 +829,39 @@ describe("CheckoutView: the transfer option", () => {
 
   it("CASH_NOT_AVAILABLE explains that cash can't be used here and points to the transfer", () => {
     expect(CHECKOUT_MESSAGES.cashNotAvailable).toMatch(/^Cash isn't available for this order\. You can pay by transfer/);
+  });
+});
+
+describe("CheckoutView: totals before placing the order (ADR-056)", () => {
+  it("shows the server's total right above Place order, with the courier-fee note", async () => {
+    cart = { ...cartOf([line()]), subtotal: usd(3600), total: usd(3600) };
+    renderView();
+
+    const button = await screen.findByRole("button", { name: "Place order" });
+    const summary = screen.getByRole("region", { name: "Order summary" });
+    const totalRow = within(summary).getByText("Total").closest("div")!;
+    expect(totalRow).toHaveTextContent("$36.00");
+    // DOM order is visual order: the total comes before the button.
+    expect(totalRow.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(summary).getByText("Delivery fee is paid to the courier, not included here.")).toBeInTheDocument();
+  });
+
+  it("shows no courier note for a digital-only cart", async () => {
+    cart = { ...cartOf([STL]), subtotal: usd(900), total: usd(900) };
+    renderView();
+    await screen.findByRole("button", { name: "Place order" });
+    expect(screen.queryByText(/Delivery fee is paid to the courier/)).not.toBeInTheDocument();
+  });
+
+  it("falls back to honest wording when the server gives no total", async () => {
+    renderView();
+    await screen.findByRole("button", { name: "Place order" });
+    expect(screen.getByText(/calculated from current prices when you place your order/)).toBeInTheDocument();
+  });
+
+  it("shows how long a transfer order is held, from the public setting", async () => {
+    settings = { ...SETTINGS, manual_payment_hold_period: 3 * 86400 };
+    renderView();
+    expect(await screen.findByText(/We hold your order for 3 days\./)).toBeInTheDocument();
   });
 });

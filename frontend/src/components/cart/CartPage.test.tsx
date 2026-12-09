@@ -29,6 +29,8 @@ function cart(lines: CartLineModel[]): CartModel {
     lines,
     containsPhysical: lines.some((l) => l.productType === "physical"),
     containsDigital: lines.some((l) => l.productType === "stl"),
+    subtotal: null,
+    total: null,
     updatedAt: null,
   };
 }
@@ -153,5 +155,27 @@ describe("CartPage", () => {
     renderPage({ isLoading: true });
     expect(screen.queryByRole("list")).not.toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+});
+
+describe("CartPage subtotal (ADR-056)", () => {
+  it("shows the server's subtotal and says delivery is paid to the courier", () => {
+    renderPage({ cart: { ...cart([line()]), subtotal: { amountCents: 5000, currency: "USD" }, total: { amountCents: 5000, currency: "USD" } } });
+    const summary = screen.getByRole("region", { name: "Cart summary" });
+    expect(within(summary).getByText("Subtotal").closest("div")).toHaveTextContent("$50.00");
+    expect(within(summary).getByText("Delivery fee is paid to the courier, not included here.")).toBeInTheDocument();
+    expect(within(summary).queryByText(/calculated at checkout/)).not.toBeInTheDocument();
+  });
+
+  it("never sums lines itself: no server subtotal, no subtotal row", () => {
+    renderPage({ cart: cart([line()]) });
+    const summary = screen.getByRole("region", { name: "Cart summary" });
+    expect(within(summary).queryByText("Subtotal")).not.toBeInTheDocument();
+    expect(within(summary).getByText(/calculated at checkout/)).toBeInTheDocument();
+  });
+
+  it("has no courier note when nothing is shipped", () => {
+    renderPage({ cart: cart([line({ productType: "stl", quantity: 1 })]) });
+    expect(screen.queryByText(/Delivery fee is paid to the courier/)).not.toBeInTheDocument();
   });
 });

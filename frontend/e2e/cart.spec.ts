@@ -252,7 +252,7 @@ test.describe("Cart (Phase 5C / FVS-025)", () => {
     await page.route(/\/api\/v1\/products\/dragon$/, (route) => route.fulfill({ body: JSON.stringify(productDetail(PRODUCTS[0]!)) }));
 
     await page.goto("/shop/dragon");
-    await expect(page.getByRole("link", { name: "Add to cart" })).toHaveAttribute("href", "/login?returnTo=%2Fshop%2Fdragon");
+    await expect(page.getByRole("link", { name: "Sign in to buy" })).toHaveAttribute("href", "/login?returnTo=%2Fshop%2Fdragon");
     await expect(header(page).getByRole("link", { name: "Cart" })).toHaveAttribute("href", "/cart");
     expect(cartRequests).toEqual([]);
   });

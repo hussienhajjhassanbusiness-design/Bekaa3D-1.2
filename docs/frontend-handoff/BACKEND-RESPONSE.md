@@ -2139,7 +2139,7 @@ These items will never be built. Remove the frontend work that depends on them.
 - `purchasable` / `unpurchasable_reason` — `not_listed`, `unavailable` or `whatsapp_only` when the product can no longer be bought. The line stays; it can be deleted but not edited, and checkout refuses it.
 - `max_quantity` — the current physical cap (null for STL and for a line that is not listed).
 
-There is no total: compute one for display if you need it; checkout recomputes it from live prices.
+Superseded by ADR-056: `subtotal` and `total` now come from the server (null when checkout would refuse the cart). Never sum lines on the client; checkout recomputes from live prices.
 
 **Enums/statuses/actions:** `unpurchasable_reason`: `not_listed`, `unavailable`, `whatsapp_only`.
 

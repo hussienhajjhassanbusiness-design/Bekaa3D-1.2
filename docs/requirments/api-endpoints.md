@@ -422,7 +422,7 @@ A materially changed retry uses a **new** idempotency key.
 |---|---|---|---|---|---|---|
 | `GET /api/v1/me/orders` | Authenticated | query params | `200 OrderPage` | 401, 422 | Cursor; optional `status`, `placed_after` (inclusive), `placed_before` (exclusive), both with a timezone; fixed `-placed_at, -id` | Own orders only. **As built (VS-025):** items are `OrderSummary`; see [`docs/order-history.md`](../order-history.md) |
 | `POST /api/v1/me/orders/{order_id}/payments` | Verified Customer; owner; CSRF | `PaymentRetryRequest` + required `Idempotency-Key` | `201 PaymentRetryRead` | 401, 403, 404, 409 `PAYMENT_ALREADY_ACTIVE` / `INVALID_STATE_TRANSITION` / `IDEMPOTENCY_KEY_CONFLICT` / `IDEMPOTENCY_REQUEST_IN_PROGRESS`, 422 `PAYMENT_METHOD_NOT_ALLOWED` / `VALIDATION_ERROR`, 429, 502 `PAYMENT_PROVIDER_UNAVAILABLE`, 503 `ONLINE_PAYMENT_UNAVAILABLE` | — | **As built (VS-024, ADR-036):** retry on the same order before `placed_at` plus the previous attempt's hold (`manual_payment_hold_period` for `manual`, VS-050, else `checkout_hold_period`); `payment.next_step` as on checkout; the order's own total is charged; key scoped `payment_retry:{order_id}` per user; two transactions around the provider call; 10/hour. Full contract: [`docs/payment-recovery.md`](../payment-recovery.md) |
-| `GET /api/v1/me/orders/{order_id}` | Authenticated; owner | — | `200 OrderDetail` | 401, 404 | — | Includes lines, payment method, `payment_due`, `can_cancel`, payment projection, refund summary and status history needed by customer; `in_production` is shown as `pending` and omitted from the history. **As built (VS-025, ADR-033; VS-030):** `refunds[]` lists admin, cancellation and late-capture refunds as `processing` or `refunded`, never voided ones or chargebacks; another customer's order is the same 404 as an unknown id |
+| `GET /api/v1/me/orders/{order_id}` | Authenticated; owner | — | `200 OrderDetail` | 401, 404 | — | Includes lines, payment method, `payment_due`, `can_cancel`, `cancel_blocks_next_cash` (ADR-056), payment projection, refund summary and status history needed by customer; `in_production` is shown as `pending` and omitted from the history. **As built (VS-025, ADR-033; VS-030):** `refunds[]` lists admin, cancellation and late-capture refunds as `processing` or `refunded`, never voided ones or chargebacks; another customer's order is the same 404 as an unknown id |
 | `POST /api/v1/me/orders/{order_id}/cancel` | Verified Customer; owner | `CustomerOrderCancelRequest` | `200 OrderDetail` | 401, 403, 404, 409 `ORDER_NOT_CANCELLABLE` / `INVALID_STATE_TRANSITION` | — | V1 decision: cancels all still-self-cancellable physical lines atomically; digital lines are never cancelled; allowed only when `can_cancel` is true (a live physical line, a cash order or a payment that reached `paid`, every live (not cancelled) physical line `pending`; already-cancelled lines are ignored, ADR-033); if cancellation is no longer legally possible, no partial silent cancellation occurs. **As built (VS-031, ADR-043, [`docs/cancellation.md`](../cancellation.md)):** CSRF, 10/hour per customer, `reason` at most 500 characters kept in the history; a paid line's `cancellation` refund is its whole remaining balance (requested by the customer, approved by no administrator); sets `orders.customer_cancelled_at`, which counts a cash order toward `cash_max_open_orders` for 24 hours (ADR-038 d23); no `Idempotency-Key`: a repeat is 409 |
 | `POST /api/v1/me/orders/{order_id}/confirm-receipt` | Verified Customer; owner; CSRF | — | `200 OrderDetail` | 401, 403, 404, 409 `INVALID_STATE_TRANSITION` | — | Sets `receipt_confirmed_at` on delivered / picked-up lines; idempotent; no state change (ADR-024, VS-029b). **As built (ADR-041):** physical lines only; `409` carries `reason: no_delivered_line`; only unset timestamps are written; audited when a line was stamped; no rate limit. Contract: [`docs/order-history.md`](../order-history.md) |
 | `POST /api/v1/me/orders/{order_id}/report-problem` | Verified Customer; owner; CSRF | `ProblemReportCreate` | `201 OrderDetail` | 401, 403, 404, 409 `INVALID_STATE_TRANSITION`, 422, 429 | — | Sets `problem_reported_at` and creates a contact message linked to the order; no state change (ADR-024, VS-029b). **As built (ADR-041):** physical lines only; the first report's time is kept and every report is a new message; one in-app notification (`order.problem_reported`) per active administrator in the same transaction; 5/hour per user; audited without the body |
@@ -1397,7 +1397,7 @@ derived:
 updated_at
 ```
 
-No client-authoritative total is trusted for checkout, so none is returned. Full contract: [`docs/cart.md`](../cart.md) (VS-022).
+`subtotal` and `total` are a server-computed, display-only preview (null when checkout would refuse the cart); checkout recomputes and charges its own total (ADR-056). Full contract: [`docs/cart.md`](../cart.md) (VS-022).
 
 ## `CheckoutRead`
 
@@ -1431,6 +1431,7 @@ fulfillment_method
 payment_method
 payment_due
 can_cancel
+cancel_blocks_next_cash
 monetary breakdown (subtotal, tax, total; no shipping)
 address and contact-phone snapshots where applicable
 delivery_fee_note ("delivery fee paid to the courier on delivery") for delivery orders
@@ -1506,6 +1507,7 @@ Strict allowlist, e.g.:
 
 ```text
 accepting_orders
+manual_payment_hold_period
 cash_payment_enabled
 cash_max_order_total
 pickup_address

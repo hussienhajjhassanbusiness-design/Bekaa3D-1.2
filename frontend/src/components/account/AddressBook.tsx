@@ -1,7 +1,6 @@
 "use client";
 
 import { useId, useState } from "react";
-import Link from "next/link";
 import { Button } from "@/components/forms/Button";
 import { Alert } from "@/components/feedback/Alert";
 import { ConfirmDialog } from "@/components/feedback/ConfirmDialog";
@@ -24,7 +23,7 @@ import {
   buildAddressUpdatePayload,
   type AddressFormValues,
 } from "@/lib/addresses/addressPayloads";
-import { ADDRESS_MESSAGES, describeAddressWriteError } from "@/lib/addresses/addressErrors";
+import { describeAddressWriteError } from "@/lib/addresses/addressErrors";
 import type { AddressModel } from "@/lib/addresses/addressModel";
 import type { FieldValidationError } from "@/lib/api/validationErrors";
 
@@ -44,6 +43,7 @@ const DIALOG_PANEL_CLASSNAME =
 // shipping price, no free-shipping threshold anywhere here.
 export function AddressBook() {
   const { user } = useAuth();
+  const verified = Boolean(user?.emailVerified);
   const query = useAddresses();
   const createAddress = useCreateAddress();
   const updateAddress = useUpdateAddress();
@@ -164,7 +164,7 @@ export function AddressBook() {
         description="Saved delivery addresses you can choose at checkout."
         actions={
           hasAddresses ? (
-            <Button type="button" onClick={() => openEditor({ mode: "create" })}>
+            <Button type="button" disabled={!verified} onClick={() => openEditor({ mode: "create" })}>
               <Icon name="add" className="h-4 w-4" />
               Add address
             </Button>
@@ -172,17 +172,6 @@ export function AddressBook() {
         }
       />
 
-      {user && !user.emailVerified && (
-        <div className="mb-6 flex flex-col items-start gap-2">
-          <Alert variant="warning" message={ADDRESS_MESSAGES.verifyEmail} />
-          <Link
-            href="/verify-email/resend"
-            className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4 hover:text-primary-container"
-          >
-            Resend the verification email
-          </Link>
-        </div>
-      )}
 
       <div className="flex flex-col gap-2" aria-live="polite">
         {notice && <Alert variant="success" message={notice} />}
@@ -213,6 +202,7 @@ export function AddressBook() {
           }}
           onSetDefault={handleSetDefault}
           pendingDefaultId={pendingDefaultId}
+          addDisabled={!verified}
         />
       </div>
 

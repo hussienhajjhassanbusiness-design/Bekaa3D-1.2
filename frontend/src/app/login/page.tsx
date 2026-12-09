@@ -17,7 +17,7 @@ import { useMfaVerify } from "@/lib/auth/useMfaVerify";
 import { useCooldown } from "@/lib/auth/useCooldown";
 import { AUTH_SESSION_QUERY_KEY } from "@/lib/auth/authSession";
 import { clearUserScopedQueries } from "@/lib/auth/userScopedQueries";
-import { resolveReturnTo } from "@/lib/auth/returnTo";
+import { buildRegisterPath, resolveReturnTo } from "@/lib/auth/returnTo";
 import { AuthShell, AUTH_INLINE_LINK_CLASSES } from "@/components/auth/AuthShell";
 
 // FVS-003-IMPLEMENTATION-PLAN.md §2 rows 2/3/4b (confirmed BATCH 3B) —
@@ -392,11 +392,11 @@ function LoginPage() {
     <AuthShell
       showBrand
       title="Log in"
-      description="Welcome back. Enter your email and password to continue."
+      description="Sign in or create an account to continue."
       footer={
         <>
           New to Bekaa3D?{" "}
-          <Link href="/register" className={AUTH_INLINE_LINK_CLASSES}>
+          <Link href={buildRegisterPath(searchParams.get("returnTo"))} className={AUTH_INLINE_LINK_CLASSES}>
             Create an account
           </Link>
         </>

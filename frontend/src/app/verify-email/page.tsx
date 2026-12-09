@@ -8,6 +8,8 @@ import { useVerifyEmail } from "@/lib/auth/useVerifyEmail";
 import type { ApiError } from "@/lib/api/ApiError";
 import { AuthBackToLogin, AuthShell, type AuthCardProps } from "@/components/auth/AuthShell";
 import { buttonLinkClassName } from "@/components/forms/Button";
+import { takePendingReturnTo } from "@/lib/auth/pendingReturnTo";
+import { buildLoginRedirectPath } from "@/lib/auth/returnTo";
 
 // FVS-002-IMPLEMENTATION-PLAN.md §1 row 8 (confirmed at BATCH 2): the
 // verification token travels in the URL FRAGMENT (#token=...), never a
@@ -99,6 +101,8 @@ export default function VerifyEmail() {
   // it, firing the request — happens inside one client-only effect below.
   const [status, setStatus] = useState<Status>("verifying");
   const [retryAfterSeconds, setRetryAfterSeconds] = useState<number | undefined>(undefined);
+  // Where the customer was headed when they signed up (register page).
+  const [returnTo, setReturnTo] = useState<string | null>(null);
 
   // Single effect, client-only, runs once: parses the fragment, clears it
   // from the visible URL (Part F — the secret must not linger in
@@ -138,6 +142,7 @@ export default function VerifyEmail() {
       hasFiredRef.current = true;
       try {
         await mutateAsync({ token: parsedToken });
+        setReturnTo(takePendingReturnTo());
         setStatus("success");
       } catch (error) {
         if (isRecognizedApiError(error) && error.kind === "http" && error.status === 429) {
@@ -191,8 +196,11 @@ export default function VerifyEmail() {
       {status === "success" && (
         <>
           <Alert variant="success" message="Your email is verified." />
-          <Link href="/login" className={`w-full ${buttonLinkClassName("primary", "lg")}`}>
-            Log in
+          <Link
+            href={returnTo ? buildLoginRedirectPath(returnTo) : "/login"}
+            className={`w-full ${buttonLinkClassName("primary", "lg")}`}
+          >
+            {returnTo ? "Log in and continue" : "Log in"}
           </Link>
         </>
       )}

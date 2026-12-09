@@ -30,7 +30,7 @@ function viewer(state: "anonymous" | "loading" | "unverified" | "verified") {
   } as unknown as ReturnType<typeof useAuth>);
 }
 
-const CART: CartReadDTO = { id: "c-1", items: [], contains_physical: true, contains_digital: false, updated_at: null };
+const CART: CartReadDTO = { id: "c-1", items: [], contains_physical: true, contains_digital: false, subtotal: null, total: null, updated_at: null };
 
 const PHYSICAL: AddToCartButtonProps = {
   productId: "p-1",
@@ -62,11 +62,12 @@ afterEach(() => {
 });
 
 describe("AddToCartButton", () => {
-  it("anonymous: a login-redirect link built by the shared returnTo helper, and no request", () => {
+  it("anonymous: a 'Sign in to buy' link built by the shared returnTo helper, and no request", () => {
     viewer("anonymous");
     const addSpy = vi.spyOn(cartApi, "addItem");
     renderButton();
-    expect(screen.getByRole("link", { name: "Add to cart" })).toHaveAttribute(
+    expect(screen.queryByRole("link", { name: "Add to cart" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Sign in to buy" })).toHaveAttribute(
       "href",
       buildLoginRedirectPath("/shop/dragon")
     );
@@ -88,11 +89,13 @@ describe("AddToCartButton", () => {
     expect(addSpy).not.toHaveBeenCalled();
   });
 
-  it("unverified: explains and links to resend verification instead of sending a doomed request", () => {
+  it("unverified: renders nothing (the site-wide banner prompts) and sends no doomed request", () => {
     viewer("unverified");
+    const addSpy = vi.spyOn(cartApi, "addItem");
     renderButton();
     expect(screen.queryByRole("button", { name: "Add to cart" })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /verify your email/i })).toHaveAttribute("href", "/verify-email/resend");
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    expect(addSpy).not.toHaveBeenCalled();
   });
 
   it("physical: sends the exact body with the chosen quantity, bounded by max_quantity_per_line", async () => {

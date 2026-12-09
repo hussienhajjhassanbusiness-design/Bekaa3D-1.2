@@ -6,8 +6,8 @@ import type { CartLineReadDTO, CartReadDTO, PurchaseRefusal } from "./cartTypes"
 // The UI-facing cart shape and the one place that converts the wire
 // contract (cartTypes.ts) into it. Every null in the contract stays null.
 // Server flags (price_changed, over_cap, purchasable) are carried as-is,
-// never recomputed client-side. There is no total: CartRead has none, and
-// checkout recomputes it from live prices (backend docs/cart.md).
+// never recomputed client-side. subtotal/total are the server's own figures
+// (ADR-056), never summed here; checkout still charges its own total.
 
 export interface CartPrice {
   amountCents: number;
@@ -40,6 +40,8 @@ export interface CartModel {
   lines: readonly CartLineModel[];
   containsPhysical: boolean;
   containsDigital: boolean;
+  subtotal: CartPrice | null;
+  total: CartPrice | null;
   updatedAt: string | null;
 }
 
@@ -74,6 +76,8 @@ export function adaptCart(dto: CartReadDTO): CartModel {
     lines: dto.items.map(adaptCartLine),
     containsPhysical: dto.contains_physical,
     containsDigital: dto.contains_digital,
+    subtotal: dto.subtotal ? { amountCents: dto.subtotal.amount_cents, currency: dto.subtotal.currency } : null,
+    total: dto.total ? { amountCents: dto.total.amount_cents, currency: dto.total.currency } : null,
     updatedAt: dto.updated_at,
   };
 }

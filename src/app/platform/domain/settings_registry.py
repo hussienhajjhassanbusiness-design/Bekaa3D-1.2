@@ -156,6 +156,8 @@ _DEFINITIONS: Final[tuple[SettingDefinition, ...]] = (
             "cancelled automatically (ADR-049)."
         ),
         default=604_800,  # 7 days
+        # Public so checkout can tell the customer how long a transfer order is held.
+        is_public=True,
         unit="seconds",
         minimum=3_600,  # 1 hour
         maximum=2_592_000,  # 30 days

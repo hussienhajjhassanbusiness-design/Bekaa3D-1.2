@@ -51,6 +51,8 @@ describe("BringYourIdeaForm", () => {
     }
     expect(screen.getByLabelText("Reference images (optional)")).toHaveAttribute("accept", "image/jpeg,image/png,image/webp");
     expect(screen.queryByLabelText(/budget|deadline|quantity|stl/i)).not.toBeInTheDocument();
+    // The one place the upload limits are stated; the page no longer repeats them.
+    expect(screen.getByText(/Up to 5 JPEG, PNG or WebP images, each under 10 MB/)).toBeInTheDocument();
   });
 
   it("requires name, email, phone, title and description client-side", async () => {

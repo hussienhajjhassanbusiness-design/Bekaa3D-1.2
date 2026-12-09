@@ -104,7 +104,7 @@ describe("WishlistButton", () => {
     expect(list).not.toHaveBeenCalled();
   });
 
-  it("points an unverified viewer to verification on the product page and hides the card heart", () => {
+  it("shows an unverified viewer nothing: the backend refuses, and the site-wide banner is the one prompt", () => {
     viewer("unverified");
     renderWithQuery(
       <>
@@ -112,8 +112,9 @@ describe("WishlistButton", () => {
         <WishlistButton productId={P1} productName="Dragon STL" returnToPath="/shop/dragon-stl" variant="full" />
       </>
     );
-    expect(screen.getAllByRole("link")).toHaveLength(1);
-    expect(screen.getByRole("link", { name: "Verify your email" })).toHaveAttribute("href", "/verify-email/resend");
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByText(/verify your email/i)).toBeNull();
   });
 
   it("shows the server's state, saves, and re-reads the list before settling", async () => {

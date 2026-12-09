@@ -59,3 +59,9 @@ export function buildLoginRedirectPath(value: string | null | undefined): string
   const safePath = resolveReturnTo(value);
   return `/login?returnTo=${encodeURIComponent(safePath)}`;
 }
+
+// Same rules for the sign-up path; plain "/register" when there is nowhere to return to.
+export function buildRegisterPath(value: string | null | undefined): string {
+  const safePath = resolveReturnTo(value);
+  return safePath === DEFAULT_RETURN_TO ? "/register" : `/register?returnTo=${encodeURIComponent(safePath)}`;
+}

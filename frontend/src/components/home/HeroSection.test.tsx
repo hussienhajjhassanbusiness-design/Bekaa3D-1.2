@@ -24,13 +24,13 @@ afterEach(() => {
 // default heading is the one approved copy fragment anywhere in the
 // repository (the brand tagline), chosen deliberately so that if this
 // component is ever composed onto `/`, e2e/smoke.spec.ts's existing
-// assertion ("Bekaa3D — Engineered Grade 3D Solutions" heading on `/`)
+// assertion ("Bekaa3D — Engineering-grade 3D Solutions" heading on `/`)
 // keeps passing unmodified. CTAs are only rendered when explicitly
 // supplied — never a disabled anchor, never a default/invented
 // destination, since no currently-valid home-page CTA route exists yet
 // (plan §0).
 
-const TAGLINE = "Bekaa3D — Engineered Grade 3D Solutions";
+const TAGLINE = "Bekaa3D — Engineering-grade 3D Solutions";
 
 describe("HeroSection", () => {
   it("renders the approved brand tagline as the heading when none is supplied", () => {
@@ -89,7 +89,7 @@ describe("HeroSection", () => {
   it("Batch 3: the accent half of the heading carries the gradient, without changing the heading's name", () => {
     render(<HeroSection />);
     const heading = screen.getByRole("heading", { level: 1, name: TAGLINE });
-    expect(heading.querySelector(".text-gradient-primary")).toHaveTextContent("Engineered Grade 3D Solutions");
+    expect(heading.querySelector(".text-gradient-primary")).toHaveTextContent("Engineering-grade 3D Solutions");
   });
 
   it("Batch 3: the brand panel is decorative — hidden from assistive tech, logo included", async () => {

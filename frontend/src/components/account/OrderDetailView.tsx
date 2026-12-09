@@ -12,7 +12,7 @@ import {
   describeRefundKind,
   describeRefundStatus,
 } from "@/lib/orders/orderStatus";
-import { formatOrderDate, formatOrderDateTime } from "@/lib/orders/orderFormat";
+import { formatOrderDate, formatOrderDateTime, readyDateLabel, showsTax } from "@/lib/orders/orderFormat";
 import { ACCOUNT_TERM, AccountBackLink, AccountSection } from "./accountUi";
 import { OrderLineItem } from "./OrderLineItem";
 import { OrderPaymentSection, type OrderPaymentControls } from "./OrderPaymentSection";
@@ -162,12 +162,14 @@ function TotalsSection({ order }: { order: OrderDetailModel }) {
             <Amount money={order.subtotal} />
           </dd>
         </div>
-        <div className="flex justify-between gap-2">
-          <dt>Tax</dt>
-          <dd className="font-label text-on-surface">
-            <Amount money={order.tax} />
-          </dd>
-        </div>
+        {showsTax(order.tax) && (
+          <div className="flex justify-between gap-2">
+            <dt>Tax</dt>
+            <dd className="font-label text-on-surface">
+              <Amount money={order.tax} />
+            </dd>
+          </div>
+        )}
         <div className="flex items-baseline justify-between gap-2 border-t border-outline-variant/60 pt-3">
           <dt className="font-headline text-headline-md text-on-surface">Total</dt>
           <dd className="font-headline text-headline-md text-on-surface">
@@ -214,6 +216,8 @@ function FulfillmentSection({ order, pickup }: { order: OrderDetailModel; pickup
   }
 
   const isPickup = order.fulfillmentMethod === "pickup";
+  // A cancelled order is never collected or dispatched, so its plans are hidden.
+  const live = order.status !== "cancelled";
   return (
     <AccountSection title={isPickup ? "Pickup" : "Delivery"} icon={isPickup ? "storefront" : "local-shipping"}>
       <div className="flex flex-col gap-4">
@@ -230,7 +234,7 @@ function FulfillmentSection({ order, pickup }: { order: OrderDetailModel; pickup
             ))}
           </Detail>
         )}
-        {isPickup && (
+        {isPickup && live && (
           <Detail icon="storefront">
             <p>You&apos;ll collect this order from us.</p>
             {pickup?.address && (
@@ -252,9 +256,9 @@ function FulfillmentSection({ order, pickup }: { order: OrderDetailModel; pickup
             </span>
           </Detail>
         )}
-        {order.estimatedDispatchAt && (
+        {order.estimatedDispatchAt && live && (
           <Detail icon="schedule">
-            <span className={ACCOUNT_TERM}>Estimated ready date: </span>
+            <span className={ACCOUNT_TERM}>{readyDateLabel(order.fulfillmentMethod)} </span>
             {formatOrderDate(order.estimatedDispatchAt)}
           </Detail>
         )}

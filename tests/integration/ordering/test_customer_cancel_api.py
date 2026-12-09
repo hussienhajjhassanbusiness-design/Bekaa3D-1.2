@@ -38,6 +38,7 @@ from tests.integration.fulfillment.order_support import (
     seed_physical_order,
     states,
 )
+from tests.integration.negotiation.offer_support import set_setting
 from tests.integration.payments.refund_support import create, line_state, statuses
 
 pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("configured_app")]
@@ -143,6 +144,22 @@ async def test_an_unpaid_cash_order_is_cancelled_with_no_refund(
     assert template == "order_cancelled"
     assert (payload["order_cancelled"], payload["amount_due_cents"]) == (True, None)
     assert not any("phone" in key for key in payload)
+
+
+async def test_the_detail_says_whether_cancelling_surely_blocks_cash(
+    db_engine: AsyncEngine, db_session: AsyncSession
+) -> None:
+    buyer = await _buyer(db_session)
+    order = await seed_physical_order(db_session, user_id=buyer.id, line_states=["pending"])
+    at_one = as_customer(buyer.email, lambda c: _detail(c, order.order_id))
+    before = await set_setting(db_engine, "cash_max_open_orders", "2")
+    try:
+        at_two = as_customer(buyer.email, lambda c: _detail(c, order.order_id))
+    finally:
+        await set_setting(db_engine, "cash_max_open_orders", before)
+    assert (at_one["can_cancel"], at_one["cancel_blocks_next_cash"]) == (True, True)
+    assert (at_two["can_cancel"], at_two["cancel_blocks_next_cash"]) == (True, False)
+    assert "cash_max_open_orders" not in at_two
 
 
 async def test_a_line_the_admin_already_cancelled_is_ignored(
