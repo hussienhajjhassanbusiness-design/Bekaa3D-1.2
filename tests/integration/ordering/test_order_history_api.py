@@ -54,6 +54,7 @@ DETAIL_KEYS = {
     "payment_due",
     "amount_due",
     "can_cancel",
+    "cancel_blocks_next_cash",
     "can_retry_payment",
     "hold_expires_at",
     "subtotal",
