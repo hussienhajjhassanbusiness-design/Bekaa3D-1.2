@@ -162,6 +162,10 @@ class OrderDetailRead(BaseModel):
     payment_due: bool
     amount_due: PriceRead | None = Field(description="While payment_due: the live total.")
     can_cancel: bool
+    cancel_blocks_next_cash: bool = Field(
+        default=False,
+        description="Cancelling this cash order surely blocks cash for 24 hours (ADR-056).",
+    )
     can_retry_payment: bool = Field(
         description="A new payment attempt may be started now; the POST re-checks."
     )

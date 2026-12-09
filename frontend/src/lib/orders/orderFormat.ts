@@ -19,7 +19,7 @@ export function fulfillmentLabel(method: string | null): string {
 
 // The ready date's label, worded the same for customer, admin and checkout.
 export function readyDateLabel(method: string | null): string {
-  return method === "pickup" ? "Ready for pickup from" : "Estimated dispatch";
+  return method === "pickup" ? "Estimated ready for pickup from" : "Estimated dispatch";
 }
 
 // Tax is always zero in V1 (BR-059); a zero row is noise, so it is hidden.

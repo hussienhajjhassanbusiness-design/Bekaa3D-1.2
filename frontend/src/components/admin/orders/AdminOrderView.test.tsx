@@ -100,7 +100,7 @@ describe("AdminOrderView — rendering", () => {
 describe("AdminOrderView — customer-facing wording", () => {
   it("words a pickup order's date exactly as the customer sees it", () => {
     renderView(adminDetailDTO({ fulfillment_method: "pickup", delivery_address: null, delivery_fee_note: null }));
-    expect(screen.getByRole("region", { name: "Fulfillment" })).toHaveTextContent(/Ready for pickup from\s*14 November 2026/);
+    expect(screen.getByRole("region", { name: "Fulfillment" })).toHaveTextContent(/Estimated ready for pickup from\s*14 November 2026/);
   });
 
   it("words a delivery order's date as Estimated dispatch", () => {

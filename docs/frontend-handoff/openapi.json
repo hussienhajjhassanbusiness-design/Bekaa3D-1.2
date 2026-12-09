@@ -8472,6 +8472,12 @@
             "title": "Can Retry Payment",
             "type": "boolean"
           },
+          "cancel_blocks_next_cash": {
+            "default": false,
+            "description": "Cancelling this cash order surely blocks cash for 24 hours (ADR-056).",
+            "title": "Cancel Blocks Next Cash",
+            "type": "boolean"
+          },
           "cancelled_at": {
             "anyOf": [
               {

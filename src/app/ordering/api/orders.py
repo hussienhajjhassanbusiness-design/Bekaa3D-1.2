@@ -30,6 +30,7 @@ from app.ordering.application.services.order_history import (
     get_order,
     list_orders,
 )
+from app.ordering.domain.customer_view import cancel_blocks_next_cash
 from app.ordering.domain.enums import OrderStatus
 from app.ordering.infrastructure.order_history import SqlOrderHistory
 from app.payments.public import customer_refunds, order_payment_reader
@@ -147,7 +148,8 @@ async def order_detail_read(
     session: AsyncSession, *, user_id: UUID, order_id: UUID
 ) -> OrderDetailRead:
     """The owner's `OrderDetail`, also returned by VS-029b's POSTs; 404 if not theirs."""
-    holds = await read_holds(settings_reader(session))
+    settings = settings_reader(session)
+    holds = await read_holds(settings)
     view = await get_order(
         SqlOrderHistory(session),
         order_payment_reader(session),
@@ -167,4 +169,9 @@ async def order_detail_read(
         )
         for r in await customer_refunds(session, order_id)
     ]
-    return read.model_copy(update={"refunds": refunds})
+    blocks = cancel_blocks_next_cash(
+        can_cancel=view.can_cancel,
+        payment_method=view.order.payment_method,
+        cash_max_open_orders=await settings.get_int("cash_max_open_orders"),
+    )
+    return read.model_copy(update={"refunds": refunds, "cancel_blocks_next_cash": blocks})

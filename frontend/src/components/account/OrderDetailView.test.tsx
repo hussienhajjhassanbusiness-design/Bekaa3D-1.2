@@ -148,10 +148,9 @@ describe("OrderDetailView", () => {
       expect(screen.queryByText(/courier sets the delivery fee/i)).not.toBeInTheDocument();
     });
 
-    it("words a pickup order's date as Ready for pickup from …", () => {
+    it("words a pickup order's date as an estimate: Estimated ready for pickup from …", () => {
       renderOrder(detailDTO({ fulfillment_method: "pickup", delivery_address: null, delivery_fee_note: null }));
-      expect(section("Pickup")).toHaveTextContent(/ready for pickup from 14 november 2026/i);
-      expect(section("Pickup")).not.toHaveTextContent(/estimated/i);
+      expect(section("Pickup")).toHaveTextContent(/estimated ready for pickup from 14 november 2026/i);
     });
 
     it("hides pickup location and ready date on a cancelled order", () => {

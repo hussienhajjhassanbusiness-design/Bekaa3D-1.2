@@ -2,7 +2,7 @@
 
 **Status:** Accepted (2026-12-09).
 **Date:** 2026-12-09
-**Source basis:** Owner's live customer walkthrough of 2026-12-09 (items 5, 8, 13 and 18).
+**Source basis:** Owner's live customer walkthrough of 2026-12-09 (items 5, 8, 9, 12, 13 and 18).
 **Amends:** VS-022 plan §3.6 ("no total is exposed"); the public settings allowlist of VS-028.
 
 ## Context
@@ -16,6 +16,8 @@ Customers could not see what they would pay before placing an order. `CartRead` 
 3. **Checkout still recomputes the total under its locks** and charges that. The cart figure is a preview: a price change is still refused until the customer accepts it, and an already-owned digital file is still dropped at checkout, in which case the order total is lower than the preview.
 4. **`manual_payment_hold_period` becomes the seventh public setting**, served in seconds by `GET /api/v1/settings/public`. It is an operating fact the customer is told anyway, not an abuse limit, so publishing it reveals nothing exploitable. The registry flag and `PublicSettingsRead` change together, as `settings-registry.md` requires.
 5. **STL delivery time promise (SRS §30.2) is decided by the owner:** "Emailed to you within 24 hours after payment", shown on the STL product page and at checkout (§10.2). For a transfer order, payment means the administrator's confirmation.
+6. **The cancel dialog states the ADR-038 d23 rule exactly only when it is certain.** `OrderDetailRead.cancel_blocks_next_cash` is true for a cancellable cash order while `cash_max_open_orders` is 1; the dialog then says "If you cancel, cash payment won't be available for your next order for 24 hours." Otherwise it says "Cancelling may affect cash payment on your next order for 24 hours." The limit itself stays private: only this one derived flag, on the customer's own order, is served.
+7. **The ready date is labelled as an estimate** (BR-037): "Estimated ready for pickup from …" for pickup orders, "Estimated dispatch" for delivery, for the customer and the administrator alike.
 
 ## Consequences
 

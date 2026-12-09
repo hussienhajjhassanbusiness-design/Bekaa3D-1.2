@@ -79,6 +79,14 @@ def payment_due(*, status: OrderStatus, payment_method: PaymentMethod, reached_p
     )
 
 
+def cancel_blocks_next_cash(
+    *, can_cancel: bool, payment_method: PaymentMethod, cash_max_open_orders: int
+) -> bool:
+    """ADR-038 d23: a self-cancelled cash order counts as open for 24 h, so at a cap of
+    1 cancelling surely blocks the next cash order; above 1 it only may (ADR-056 d6)."""
+    return can_cancel and payment_method is PaymentMethod.CASH and cash_max_open_orders == 1
+
+
 def can_cancel(
     *,
     status: OrderStatus,

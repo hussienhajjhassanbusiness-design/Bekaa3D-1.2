@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { readyDateLabel, showsTax } from "./orderFormat";
 
 describe("order wording shared by customer, admin and checkout", () => {
-  it("names a pickup date 'Ready for pickup from' and anything else 'Estimated dispatch'", () => {
-    expect(readyDateLabel("pickup")).toBe("Ready for pickup from");
+  it("names a pickup date 'Estimated ready for pickup from' and anything else 'Estimated dispatch'", () => {
+    expect(readyDateLabel("pickup")).toBe("Estimated ready for pickup from");
     expect(readyDateLabel("delivery")).toBe("Estimated dispatch");
     expect(readyDateLabel(null)).toBe("Estimated dispatch");
   });

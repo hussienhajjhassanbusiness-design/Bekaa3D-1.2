@@ -75,6 +75,7 @@ export function detailDTO(overrides: Partial<OrderDetailReadDTO> = {}): OrderDet
     payment_due: true,
     amount_due: { amount_cents: 2500, currency: "USD" },
     can_cancel: true,
+    cancel_blocks_next_cash: true,
     can_retry_payment: false,
     hold_expires_at: null,
     subtotal: { amount_cents: 2500, currency: "USD" },
