@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import { Icon } from "@/components/ui/Icon";
 
 export interface FacetOption {
@@ -13,6 +14,8 @@ export interface FacetGroup {
   id: string;
   legend: string;
   options: readonly FacetOption[];
+  // "radio": exactly one option is always chosen (e.g. All / Physical / Digital file).
+  kind?: "checkbox" | "radio";
 }
 
 export interface AppliedFilter {
@@ -47,6 +50,8 @@ export interface FilterPanelProps {
 // The same instance is rendered in the desktop aside and in the tablet /
 // mobile drawer, with the same handlers.
 export function FilterPanel({ groups, onChange, appliedFilters = [], onRemoveFilter, onClearAll }: FilterPanelProps) {
+  // Radio names are scoped per panel: the aside and the phone drawer can both be mounted.
+  const radioScope = useId();
   return (
     <div className="flex flex-col gap-8">
       {appliedFilters.length > 0 && (
@@ -85,21 +90,26 @@ export function FilterPanel({ groups, onChange, appliedFilters = [], onRemoveFil
             <p className="font-body text-sm text-on-surface-variant">No options available.</p>
           ) : (
             <div className="flex flex-col gap-1">
-              {group.options.map((option) => (
-                <label
-                  key={option.value}
-                  className="group flex min-h-9 cursor-pointer items-center gap-3 font-body text-body-md text-on-surface-variant hover:text-on-surface has-[:checked]:font-semibold has-[:checked]:text-on-surface has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50"
-                >
-                  <input
-                    type="checkbox"
-                    checked={option.checked}
-                    disabled={option.disabled}
-                    onChange={(event) => onChange(group.id, option.value, event.target.checked)}
-                    className="h-5 w-5 shrink-0 cursor-pointer rounded-badge accent-primary"
-                  />
-                  {option.label}
-                </label>
-              ))}
+              {group.options.map((option) => {
+                const radio = group.kind === "radio";
+                return (
+                  <label
+                    key={option.value}
+                    className="group flex min-h-9 cursor-pointer items-center gap-3 font-body text-body-md text-on-surface-variant hover:text-on-surface has-[:checked]:font-semibold has-[:checked]:text-on-surface has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50"
+                  >
+                    <input
+                      type={radio ? "radio" : "checkbox"}
+                      name={radio ? `${radioScope}-${group.id}` : undefined}
+                      value={option.value}
+                      checked={option.checked}
+                      disabled={option.disabled}
+                      onChange={(event) => onChange(group.id, option.value, radio || event.target.checked)}
+                      className={`h-5 w-5 shrink-0 cursor-pointer accent-primary ${radio ? "rounded-full" : "rounded-badge"}`}
+                    />
+                    {option.label}
+                  </label>
+                );
+              })}
             </div>
           )}
         </fieldset>
