@@ -17,13 +17,15 @@ ENV PATH="$VENV_PATH/bin:$PATH"
 
 WORKDIR /build
 COPY pyproject.toml requirements.txt ./
-COPY src ./src
 
-# Runtime lock only: exact, hash-checked versions (CONTRIBUTING.md
-# "Dependencies"), then the project without resolving anything further.
+# Runtime lock only: exact, hash-checked versions (CONTRIBUTING.md "Dependencies").
+# Installed before src is copied, so a source change reuses this cached layer.
 RUN pip install --no-cache-dir --upgrade pip \
-    && pip install --no-cache-dir --require-hashes -r requirements.txt \
-    && pip install --no-cache-dir --no-deps .
+    && pip install --no-cache-dir --require-hashes -r requirements.txt
+
+# Then the project itself, without resolving anything further.
+COPY src ./src
+RUN pip install --no-cache-dir --no-deps .
 
 # ---- Runtime: slim image, no compilers ----
 FROM python:3.13-slim AS runtime
