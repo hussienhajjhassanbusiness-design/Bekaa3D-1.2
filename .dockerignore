@@ -1,0 +1,30 @@
+# Context for the root Dockerfile (api, worker, media). It copies only pyproject.toml,
+# requirements.txt, src, alembic.ini and migrations; keep those paths out of this file.
+.git
+.gitattributes
+.github
+.claude
+.env
+.env.*
+!.env.example
+.venv
+**/__pycache__
+**/*.py[cod]
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.hypothesis
+.coverage
+htmlcov
+frontend
+docs
+tests
+reports
+storage
+deploy
+scripts
+scripts;C
+*.md
+docker-compose*.yml
+Dockerfile
+.dockerignore
