@@ -117,6 +117,7 @@ describe("ProductDetailView", () => {
     expect(screen.getByText("Red")).toBeInTheDocument();
     expect(screen.getByText(/120.*80.*60 mm/)).toBeInTheDocument();
     expect(screen.queryByText(/currently unavailable/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "About this digital file" })).not.toBeInTheDocument();
   });
 
   it("shows the server's promotional price, the original, the campaign and its real end date", async () => {
@@ -391,13 +392,13 @@ describe("ProductDetailView", () => {
       expect(screen.queryByTestId("product-gallery-main-image")).not.toBeInTheDocument();
     });
 
-    it("anonymous, offer-capable STL: Add to cart, Make an offer and wishlist are sign-in links with the product returnTo", async () => {
+    it("anonymous, offer-capable STL: Sign in to buy, Make an offer and wishlist are sign-in links with the product returnTo", async () => {
       mockDetail(stlDetail, null);
       mockedUseAuth.mockReturnValue(authState());
       renderDetail("dragon-stl");
 
       const returnTo = "/login?returnTo=%2Fshop%2Fdragon-stl";
-      expect(await screen.findByRole("link", { name: "Add to cart" })).toHaveAttribute("href", returnTo);
+      expect(await screen.findByRole("link", { name: "Sign in to buy" })).toHaveAttribute("href", returnTo);
       expect(screen.getByRole("link", { name: "Make an offer" })).toHaveAttribute("href", returnTo);
       expect(screen.getByRole("link", { name: "Save to wishlist" })).toHaveAttribute("href", returnTo);
     });
@@ -407,9 +408,53 @@ describe("ProductDetailView", () => {
       mockedUseAuth.mockReturnValue(authState());
       renderDetail("dragon-stl");
 
-      await screen.findByRole("link", { name: "Add to cart" });
+      await screen.findByRole("link", { name: "Sign in to buy" });
       expect(screen.queryByRole("link", { name: "Make an offer" })).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Make an offer" })).not.toBeInTheDocument();
+      expect(screen.queryByText(/Make an offer: suggest your own price/)).not.toBeInTheDocument();
+    });
+
+    it("a digital file shows its formats, email delivery, final sale and what Make an offer means", async () => {
+      mockDetail({ ...stlDetail, description: "Print-ready OBJ and .stl files, tested on a Prusa MK4." }, null);
+      mockedUseAuth.mockReturnValue(authState());
+      renderDetail("dragon-stl");
+
+      const block = await screen.findByRole("region", { name: "About this digital file" });
+      expect(block).toHaveTextContent("Formats: OBJ, STL");
+      expect(block).toHaveTextContent("Emailed to you within 24 hours after payment.");
+      expect(block).toHaveTextContent(/Final sale/);
+      expect(block).toHaveTextContent("Make an offer: suggest your own price, and we'll accept, counter or decline it.");
+    });
+
+    it("an unverified customer sees no per-button verify prompts (the site-wide banner is the one)", async () => {
+      mockDetail(stlDetail, null);
+      mockedUseAuth.mockReturnValue(
+        authState({
+          isAuthenticated: true,
+          user: {
+            id: "u-1",
+            email: "ada@example.com",
+            role: "customer",
+            emailVerified: false,
+            emailVerifiedAt: null,
+            createdAt: "2026-01-01T00:00:00Z",
+          },
+        } as Partial<AuthContextValue>)
+      );
+      renderDetail("dragon-stl");
+
+      await screen.findByRole("region", { name: "About this digital file" });
+      expect(screen.queryByText(/verify your email/i)).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Add to cart" })).not.toBeInTheDocument();
+    });
+
+    it("a digital file whose description names no format shows no formats line", async () => {
+      mockDetail({ ...stlDetail, description: "Assemble it step by step." }, null);
+      mockedUseAuth.mockReturnValue(authState());
+      renderDetail("dragon-stl");
+
+      const block = await screen.findByRole("region", { name: "About this digital file" });
+      expect(block).not.toHaveTextContent(/Formats/);
     });
 
     it("keeps the description's own line breaks", async () => {

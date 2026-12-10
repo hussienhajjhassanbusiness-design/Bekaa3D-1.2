@@ -369,10 +369,9 @@ export function CheckoutView() {
   if (!auth.user.emailVerified) {
     return page(
       <div className="flex max-w-2xl flex-col items-start gap-3">
-        <Alert variant="info" message="Verify your email address before placing an order. Your cart is saved." />
-        <Link href="/verify-email/resend" className={TEXT_LINK_CLASS}>
-          Resend the verification email
-        </Link>
+        <p className="text-body-md text-on-surface-variant">
+          Your cart is saved. You can place your order once your email is verified.
+        </p>
       </div>
     );
   }
@@ -504,6 +503,7 @@ export function CheckoutView() {
               onRetryAddresses={() => void addressesQuery.refetch()}
               addressId={form.addressId}
               onAddressChange={(addressId) => update({ addressId })}
+              onAddressCreated={(addressId) => update({ fulfillment: "delivery", addressId })}
               contactPhone={form.contactPhone}
               onContactPhoneChange={(contactPhone) => update({ contactPhone })}
               pickup={pickup}
@@ -550,6 +550,7 @@ export function CheckoutView() {
             value={form.paymentMethod}
             onChange={(paymentMethod: PaymentMethod) => update({ paymentMethod })}
             cash={cash}
+            transferHoldSeconds={settings?.manualPaymentHoldSeconds}
             error={fieldErrors.paymentMethod}
             disabled={submitting}
             step={2}

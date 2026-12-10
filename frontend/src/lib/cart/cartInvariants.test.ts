@@ -82,6 +82,8 @@ describe("cartNeedsAttention", () => {
     lines,
     containsPhysical: true,
     containsDigital: false,
+    subtotal: null,
+    total: null,
     updatedAt: null,
   });
 
@@ -107,6 +109,8 @@ describe("cartBlockingLines", () => {
     lines,
     containsPhysical: true,
     containsDigital: false,
+    subtotal: null,
+    total: null,
     updatedAt: null,
   });
 

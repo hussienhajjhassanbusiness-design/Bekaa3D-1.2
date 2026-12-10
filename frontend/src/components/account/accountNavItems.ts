@@ -16,8 +16,8 @@ export interface AccountNavItem {
 }
 
 export const ACCOUNT_NAV_ITEMS: readonly AccountNavItem[] = [
-  { label: "Profile", href: "/account/profile", icon: "person" },
   { label: "Orders", href: "/account/orders", icon: "shopping-bag" },
+  { label: "Profile", href: "/account/profile", icon: "person" },
   { label: "Offers", href: "/account/offers", icon: "sell" },
   { label: "Wishlist", href: "/account/wishlist", icon: "favorite" },
   { label: "My digital files", href: "/account/stl-files", icon: "deployed-code" },

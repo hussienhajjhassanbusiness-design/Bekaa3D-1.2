@@ -21,9 +21,9 @@ SMOKE_ELSEWHERE: dict[str, list[str]] = {
         f"{_E2E}::test_a_cash_pickup_order_is_printed_handed_over_and_completed",
         f"{_E2E}::test_a_delivery_order_paid_online_is_moved_to_delivered_and_completed",
     ],
-    "no physical work on an unpaid online order, and the queue never lists it": [
+    "no physical work on an unpaid online order; the queue lists it as awaiting payment": [
         f"{_MOVE}::test_no_physical_work_on_an_unpaid_online_order",
-        f"{_QUEUE}::test_the_queue_never_lists_an_unpaid_online_order",
+        f"{_QUEUE}::test_the_queue_lists_awaiting_payment_orders_but_not_released_ones",
     ],
     "start printing is silent and masked; one notice per order per step": [
         f"{_MOVE}::test_start_printing_is_silent_masked_and_closes_self_cancel",

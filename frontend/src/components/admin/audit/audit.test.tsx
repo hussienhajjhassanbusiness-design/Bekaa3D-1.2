@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { auditLogsApi, type AuditLogDTO } from "@/lib/admin/audit/auditLogsApi";
 import { AuditLogDetailView } from "./AuditLogDetailView";
 import { AUDIT_MESSAGES, AuditLogList } from "./AuditLogList";
+import { pickDate } from "@/test/pickDate";
 
 const ENTRY: AuditLogDTO = {
   id: "a-1",
@@ -52,13 +53,12 @@ describe("AuditLogList", () => {
 
     await user.clear(screen.getByLabelText("Entity ID"));
     await user.type(screen.getByLabelText("Entity ID"), ENTRY.entity_id!);
-    await user.type(screen.getByLabelText("From"), "2026-12-02");
-    await user.type(screen.getByLabelText("To"), "2026-12-01");
+    pickDate("From", "2026-12-02");
+    pickDate("To", "2026-12-01");
     await user.click(screen.getByRole("button", { name: "Filter" }));
     expect(screen.getByText(AUDIT_MESSAGES.range)).toBeInTheDocument();
 
-    await user.clear(screen.getByLabelText("To"));
-    await user.type(screen.getByLabelText("To"), "2026-12-02");
+    pickDate("To", "2026-12-02");
     await user.click(screen.getByRole("button", { name: "Filter" }));
     await waitFor(() =>
       expect(list).toHaveBeenLastCalledWith(

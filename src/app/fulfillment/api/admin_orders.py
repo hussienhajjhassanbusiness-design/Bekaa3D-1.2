@@ -50,6 +50,7 @@ from app.identity.public import (
     not_found_error,
     require_admin,
     require_csrf,
+    user_emails,
 )
 from app.ordering.public import (
     AdminOrderFilters,
@@ -108,11 +109,19 @@ async def order_detail(session: AsyncSession, order_id: UUID) -> AdminOrderDetai
     if view is None:
         raise not_found_error()
     detail = AdminOrderDetail.of(view, get_settings().media_public_url)
+    actors = {h.actor_user_id for h in detail.status_history if h.actor_user_id is not None}
+    emails = await user_emails(session, sorted(actors, key=str))
     rows, balances = await admin_refunds(
         session, order_id, view.order.total_cents, [entry.line for entry in view.lines]
     )
     return detail.model_copy(
         update={
+            "status_history": [
+                h.model_copy(update={"actor_email": emails.get(h.actor_user_id)})
+                if h.actor_user_id is not None
+                else h
+                for h in detail.status_history
+            ],
             "refunds": [
                 AdminOrderRefundRead(
                     id=r.id,
@@ -160,7 +169,7 @@ def _utc(value: datetime | None, field: str) -> datetime | None:
 @admin_router.get(
     "",
     response_model=AdminOrderPage,
-    summary="Fulfillment queue, newest first; never an unpaid online order",
+    summary="Order queue, newest first; awaiting-payment orders included, released ones not",
     responses={**_COMMON, 422: {"description": "VALIDATION_ERROR: a bad filter or cursor."}},
 )
 async def list_orders(
@@ -171,6 +180,9 @@ async def list_orders(
     payment_due: Annotated[
         bool | None, Query(description="true: the 'cash due' view (unpaid cash orders).")
     ] = None,
+    to_start: Annotated[
+        bool | None, Query(description="true: in progress with a printed line still pending.")
+    ] = None,
     customer_id: UUID | None = None,
     order_number: Annotated[str | None, Query(min_length=1, max_length=40)] = None,
     placed_after: Annotated[AwareDatetime | None, Query(description="Inclusive.")] = None,
@@ -178,21 +190,12 @@ async def list_orders(
     limit: Annotated[int, Query(ge=1, le=limits.QUEUE_PAGE_MAX)] = limits.QUEUE_PAGE_DEFAULT,
     cursor: Annotated[str | None, Query(max_length=200)] = None,
 ) -> AdminOrderPage:
-    if status_filter is OrderStatus.PENDING_PAYMENT:
-        raise RequestValidationError(
-            [
-                {
-                    "loc": ("query", "status"),
-                    "msg": "unpaid online orders are never in the queue",
-                    "type": "value_error",
-                }
-            ]
-        )
     filters = AdminOrderFilters(
         status=status_filter,
         fulfillment_method=fulfillment_method,
         payment_method=payment_method,
         payment_due=payment_due,
+        to_start=to_start,
         customer_id=customer_id,
         order_number=order_number,
         placed_after=_utc(placed_after, "placed_after"),

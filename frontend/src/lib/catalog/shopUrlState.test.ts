@@ -26,6 +26,7 @@ describe("parseShopUrlState", () => {
       category: [],
       material: [],
       colour: [],
+      type: [],
       sort: null,
       q: "",
       promotion: null,
@@ -130,10 +131,21 @@ describe("buildShopUrlParams", () => {
       category: ["printers"],
       material: [],
       colour: [],
+      type: [],
       sort: "newest",
       q: "stand",
       promotion: null,
       cursor: null,
     });
+  });
+});
+
+describe("product type facet", () => {
+  it("reads ?type= and writes one value, clearing the cursor", () => {
+    expect(parseShopUrlState(new URLSearchParams("type=stl")).type).toEqual(["stl"]);
+    const next = buildShopUrlParams(new URLSearchParams("cursor=abc&q=lamp"), { type: ["physical"] });
+    expect(next.get("type")).toBe("physical");
+    expect(next.get("cursor")).toBeNull();
+    expect(buildShopUrlParams(next, { type: [] }).has("type")).toBe(false);
   });
 });

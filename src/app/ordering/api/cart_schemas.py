@@ -1,5 +1,5 @@
-"""Cart payloads (api-endpoints.md 10.1, 29.4; VS-022 plan §2). No total is exposed:
-checkout recomputes it from live prices (plan §3.6)."""
+"""Cart payloads (api-endpoints.md 10.1, 29.4; VS-022 plan §2). The totals shown are the
+live-price figures; checkout still recomputes them under its locks (plan §3.6)."""
 
 from datetime import datetime
 from typing import Annotated, Self
@@ -11,6 +11,7 @@ from app.catalog.application.ports import ProductType, PurchaseRefusal
 from app.catalog.public import PriceRead, PublicImage
 from app.ordering.application.services.cart import CartView
 from app.ordering.domain.cart_rules import CartLineView
+from app.ordering.domain.checkout_rules import cart_totals
 from app.ordering.domain.enums import PaymentMethod
 from app.ordering.domain.payment_methods import in_order, shared_methods
 
@@ -79,16 +80,29 @@ class CartRead(BaseModel):
     payment_methods: list[PaymentMethod] = Field(
         description="Methods every line's product accepts; owned STLs still count here."
     )
+    subtotal: PriceRead | None = Field(
+        description="Live price times quantity; null if empty or checkout would refuse a line."
+    )
+    total: PriceRead | None = Field(
+        description="What checkout would charge now (no tax, no shipping); null as subtotal."
+    )
     updated_at: datetime | None
 
     @classmethod
     def of(cls, view: CartView, media_base_url: str) -> Self:
         types = {v.line.product_type for v in view.lines}
+        money = cart_totals(view.lines)
         return cls(
             id=view.cart.id if view.cart else None,
             items=[CartLineRead.of(v, media_base_url) for v in view.lines],
             contains_physical=ProductType.PHYSICAL in types,
             contains_digital=ProductType.STL in types,
             payment_methods=in_order(shared_methods(v.payment_methods for v in view.lines)),
+            subtotal=PriceRead(amount_cents=money.subtotal_cents, currency=money.currency)
+            if money
+            else None,
+            total=PriceRead(amount_cents=money.total_cents, currency=money.currency)
+            if money
+            else None,
             updated_at=view.cart.updated_at if view.cart else None,
         )

@@ -119,7 +119,7 @@ async def test_both_reads_are_admin_only(
 # --- The late-capture listing and the cursor ---------------------------------------------------
 
 
-async def test_late_captures_page_oldest_first_with_a_reversible_cursor(
+async def test_late_captures_page_newest_first_with_a_reversible_cursor(
     db_session: AsyncSession, mock: MockPaymentProvider
 ) -> None:
     at = _epoch(1701)
@@ -144,7 +144,7 @@ async def test_late_captures_page_oldest_first_with_a_reversible_cursor(
     pages = [first, second, third]
     assert all(r.status_code == 200 for r in pages), [r.text for r in pages]
     ids = [item["id"] for r in pages for item in r.json()["items"]]
-    assert ids == [str(p) for p in late]
+    assert ids == [str(p) for p in reversed(late)]  # ADR-057: newest first
     assert [len(r.json()["items"]) for r in pages] == [2, 2, 1]
     assert third.json()["next_cursor"] is None
     assert exact.json()["next_cursor"] is None and len(exact.json()["items"]) == 5
@@ -154,7 +154,7 @@ async def test_late_captures_page_oldest_first_with_a_reversible_cursor(
     assert item["late_captured_at"] is not None and item["order_number"].startswith("B3D-")
     cursor = first.json()["next_cursor"]
     moment, row_id = decode_cursor(cursor) or (None, None)
-    assert row_id == late[1] and encode_cursor(moment, row_id) == cursor  # type: ignore[arg-type]
+    assert row_id == late[3] and encode_cursor(moment, row_id) == cursor  # type: ignore[arg-type]
     for response in pages:
         flat = response.text
         assert REDIRECT not in flat and "provider_metadata" not in flat
@@ -208,8 +208,8 @@ async def test_status_is_a_repeatable_filter_and_limit_100_is_allowed(
         )
     assert response.status_code == 200, response.text
     assert [i["id"] for i in response.json()["items"]] == [
-        str(kinds["failed"]),
         str(kinds["expired"]),
+        str(kinds["failed"]),
     ]
 
 
@@ -315,19 +315,27 @@ async def test_the_detail_history_is_the_payments_audit_rows_newest_first(
     db_engine: AsyncEngine, db_session: AsyncSession, mock: MockPaymentProvider
 ) -> None:
     order, payment_id = await _late(db_session, mock, _epoch(1703))
-    async with db_engine.begin() as conn:
-        for action in ("payment.failed", "payment.late_capture"):
-            await conn.execute(
-                text(
-                    "INSERT INTO audit_logs (action, entity_type, entity_id, after_data)"
-                    " VALUES (:a, 'payment', :p, CAST(:d AS jsonb))"
-                ),
-                {"a": action, "p": payment_id, "d": json.dumps({"order_id": str(order.order_id)})},
-            )
     with client_for(main_app) as client:
-        await mfa_admin(client, db_session)
+        admin, _, _ = await mfa_admin(client, db_session)
+        async with db_engine.begin() as conn:
+            for action, actor in (("payment.failed", None), ("payment.late_capture", admin.id)):
+                await conn.execute(
+                    text(
+                        "INSERT INTO audit_logs (action, entity_type, entity_id, after_data,"
+                        " actor_user_id) VALUES (:a, 'payment', :p, CAST(:d AS jsonb), :u)"
+                    ),
+                    {
+                        "a": action,
+                        "p": payment_id,
+                        "d": json.dumps({"order_id": str(order.order_id)}),
+                        "u": actor,
+                    },
+                )
         body = _get(client, f"{LIST}/{payment_id}").json()
-    assert [h["action"] for h in body["history"]] == ["payment.late_capture", "payment.failed"]
+    assert [(h["action"], h["actor_email"]) for h in body["history"]] == [
+        ("payment.late_capture", admin.email),  # ADR-057: named by the admin who acted
+        ("payment.failed", None),
+    ]
     hold_expires = datetime.fromisoformat(body["order"]["hold_expires_at"])
     assert hold_expires == _epoch(1703) + HOLD
     assert body["available_actions"] == ["reconcile", "release_order"]  # 2003: grace passed

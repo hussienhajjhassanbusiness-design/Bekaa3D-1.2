@@ -98,7 +98,7 @@ describe("AccountPrivacySection: account deletion", () => {
     const remove = vi.spyOn(accountApi, "deleteAccount").mockResolvedValue(undefined);
     renderSection();
     const user = userEvent.setup();
-    const section = screen.getByRole("region", { name: "Delete account" });
+    const section = screen.getByRole("region", { name: "Danger zone" });
 
     await user.click(within(section).getByRole("button", { name: "Delete my account" }));
     expect(within(section).getByText(ACCOUNT_MESSAGES.passwordRequired)).toBeInTheDocument();
@@ -123,7 +123,7 @@ describe("AccountPrivacySection: account deletion", () => {
     vi.spyOn(accountApi, "deleteAccount").mockRejectedValue(http(401, "INVALID_CREDENTIALS"));
     renderSection();
     const user = userEvent.setup();
-    const section = screen.getByRole("region", { name: "Delete account" });
+    const section = screen.getByRole("region", { name: "Danger zone" });
     await user.type(within(section).getByLabelText("Current password"), "wrong");
     await user.click(within(section).getByRole("button", { name: "Delete my account" }));
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete my account" }));
@@ -139,7 +139,7 @@ describe("AccountPrivacySection: account deletion", () => {
     vi.spyOn(accountApi, "deleteAccount").mockRejectedValue(http(409, "ACCOUNT_DELETION_BLOCKED", { reason: "open_order" }));
     renderSection();
     const user = userEvent.setup();
-    const section = screen.getByRole("region", { name: "Delete account" });
+    const section = screen.getByRole("region", { name: "Danger zone" });
     await user.type(within(section).getByLabelText("Current password"), "s3cret");
     await user.click(within(section).getByRole("button", { name: "Delete my account" }));
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete my account" }));

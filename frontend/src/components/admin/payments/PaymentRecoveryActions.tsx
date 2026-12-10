@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { AdminActionDialog } from "@/components/admin/orders/AdminActionDialog";
+import { ActionWithHint } from "@/components/admin/adminUi";
 import { Alert } from "@/components/feedback/Alert";
 import { Button } from "@/components/forms/Button";
 import { MoneyInput } from "@/components/forms/MoneyInput";
@@ -13,13 +14,18 @@ import { REFUND_TEXT_MAX } from "@/lib/admin/payments/adminPaymentPresentation";
 import type { AdminPaymentDetailDTO } from "@/lib/admin/payments/adminPaymentTypes";
 import { useRefundAttemptTracker } from "@/lib/admin/payments/refundIdempotency";
 import { useAdminFinancialWrite } from "@/lib/admin/payments/useAdminPayments";
+import { plural } from "@/lib/shared/plural";
 
 const REASON_MIN = 10;
+export const RELEASE_HINT = "Cancels this unpaid order when the customer won't pay. Nothing is charged.";
+export const CAPTURE_HINT =
+  "For money that arrived after this attempt failed or expired: records it as a refund to pay back.";
 const PAID_LIKE = new Set(["paid", "partially_refunded", "refunded"]);
 
 // #FVS-PAYMENT-RECOVERY-ACTIONS (phase 6A)
 //
-// Two payment-recovery writes, each offered only on the server's own gate:
+// Two payment-recovery writes, each offered only on the server's own gate,
+// each button with a one-line hint of when to use it (walkthrough A5):
 //   - Release order (POST /admin/orders/{id}/release): exactly while the
 //     payment detail lists `release_order` (unpaid online order, hold + 24 h
 //     grace elapsed). Reason 10-1000. When the payment has unprocessed
@@ -32,25 +38,30 @@ const PAID_LIKE = new Set(["paid", "partially_refunded", "refunded"]);
 //     paid and has no late capture yet. The amount and reference are what
 //     the provider's dashboard shows, typed by the administrator; the server
 //     creates a late-capture refund obligation.
-export function PaymentRecoveryActions({ detail }: { detail: AdminPaymentDetailDTO }) {
-  const canRelease = detail.available_actions.includes("release_order");
-  const canCapture =
+// Each action is offered alone so the payment page can order them: the
+// main action first, Release order (destructive) last (walkthrough A8).
+export function canReleaseOrder(detail: AdminPaymentDetailDTO): boolean {
+  return detail.available_actions.includes("release_order");
+}
+
+export function canRecordCapture(detail: AdminPaymentDetailDTO): boolean {
+  return (
     detail.available_actions.includes("confirm") &&
     !PAID_LIKE.has(detail.payment.status) &&
-    detail.payment.late_captured_at === null;
-  const [open, setOpen] = useState<"release" | "capture" | null>(null);
-  if (!canRelease && !canCapture && open === null) return null;
-
-  return (
-    <>
-      {(canRelease || open === "release") && (
-        <ReleaseOrder detail={detail} open={open === "release"} setOpen={(v) => setOpen(v ? "release" : null)} />
-      )}
-      {(canCapture || open === "capture") && (
-        <RecordCapture detail={detail} open={open === "capture"} setOpen={(v) => setOpen(v ? "capture" : null)} />
-      )}
-    </>
+    detail.payment.late_captured_at === null
   );
+}
+
+export function ReleaseOrderAction({ detail }: { detail: AdminPaymentDetailDTO }) {
+  const [open, setOpen] = useState(false);
+  if (!canReleaseOrder(detail) && !open) return null;
+  return <ReleaseOrder detail={detail} open={open} setOpen={setOpen} />;
+}
+
+export function RecordCaptureAction({ detail }: { detail: AdminPaymentDetailDTO }) {
+  const [open, setOpen] = useState(false);
+  if (!canRecordCapture(detail) && !open) return null;
+  return <RecordCapture detail={detail} open={open} setOpen={setOpen} />;
 }
 
 interface Control {
@@ -83,17 +94,19 @@ function ReleaseOrder({ detail, open, setOpen }: Control) {
   return (
     <>
       {released && <Alert variant="success" message="The order was released. Its current state is shown below." />}
-      <Button
-        type="button"
-        variant="secondary"
-        onClick={() => {
-          write.reset();
-          setErrors({});
-          setOpen(true);
-        }}
-      >
-        Release order
-      </Button>
+      <ActionWithHint hint={RELEASE_HINT}>
+        <Button
+          type="button"
+          variant="secondary"
+          onClick={() => {
+            write.reset();
+            setErrors({});
+            setOpen(true);
+          }}
+        >
+          Release order
+        </Button>
+      </ActionWithHint>
       <AdminActionDialog
         open={open}
         title="Release this unpaid order?"
@@ -128,7 +141,7 @@ function ReleaseOrder({ detail, open, setOpen }: Control) {
                 className="mt-0.5 h-5 w-5 shrink-0 accent-primary"
               />
               <span>
-                I reviewed the {pendingEvents} unprocessed provider event{pendingEvents === 1 ? "" : "s"} for this
+                I reviewed the {plural(pendingEvents, "unprocessed provider event")} for this
                 payment.
               </span>
             </label>
@@ -183,17 +196,19 @@ function RecordCapture({ detail, open, setOpen }: Control) {
           </Link>
         </p>
       )}
-      <Button
-        type="button"
-        variant="secondary"
-        onClick={() => {
-          write.reset();
-          setErrors({});
-          setOpen(true);
-        }}
-      >
-        Record late capture
-      </Button>
+      <ActionWithHint hint={CAPTURE_HINT}>
+        <Button
+          type="button"
+          variant="secondary"
+          onClick={() => {
+            write.reset();
+            setErrors({});
+            setOpen(true);
+          }}
+        >
+          Record late capture
+        </Button>
+      </ActionWithHint>
       <AdminActionDialog
         open={open}
         title="Record a late capture?"

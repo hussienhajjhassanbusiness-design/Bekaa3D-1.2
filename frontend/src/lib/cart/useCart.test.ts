@@ -59,6 +59,8 @@ const CART: CartReadDTO = {
   items: [LINE],
   contains_physical: true,
   contains_digital: false,
+  subtotal: null,
+  total: null,
   updated_at: "2026-11-11T10:00:00Z",
 };
 const NOT_FOUND = { kind: "http" as const, status: 404, code: "NOT_FOUND", message: "x", raw: {} };
@@ -92,7 +94,7 @@ describe("useCart", () => {
     const { wrapper, queryClient } = setup();
     queryClient.setQueryData(cartKeys.current("u-1"), CART);
     signedInAs("u-2");
-    const empty: CartReadDTO = { id: null, items: [], contains_physical: false, contains_digital: false, updated_at: null };
+    const empty: CartReadDTO = { id: null, items: [], contains_physical: false, contains_digital: false, subtotal: null, total: null, updated_at: null };
     let resolveB: (value: CartReadDTO) => void = () => {};
     vi.spyOn(cartApi, "getCart").mockReturnValue(new Promise((resolve) => (resolveB = resolve)));
     const { result } = renderHook(() => useCart(), { wrapper });

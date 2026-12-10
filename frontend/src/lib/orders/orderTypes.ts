@@ -138,6 +138,8 @@ export interface OrderDetailReadDTO {
   // Advisory capability flags; the POST re-checks under its lock.
   // cancel: FVS-031 (phase 5G), retry: FVS-027 (phase 5F).
   can_cancel: boolean;
+  // Cancelling surely blocks cash for 24 hours (ADR-056 d6); absent on older reads.
+  cancel_blocks_next_cash?: boolean;
   can_retry_payment: boolean;
   // An unpaid online order: when it may be released if still unpaid.
   hold_expires_at: string | null;

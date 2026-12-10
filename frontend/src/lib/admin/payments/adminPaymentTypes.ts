@@ -12,15 +12,15 @@ import type { OrderStatus } from "@/lib/orders/orderTypes";
 // payments/api/admin_payments.py, admin_refunds.py; payments/domain/
 // enums.py, refunds.py, manual.py, limits.py.
 //
-// Admin with completed MFA; writes need X-CSRF-Token. No live provider
-// exists (VS-032): online payments run on the `mock` provider. The admin
+// Admin with completed MFA; writes need X-CSRF-Token. Production takes
+// manual transfers and cash only (ADR-049); `mock` exists in development. The admin
 // pays a refund in the provider's dashboard and then records it here; this
 // site never moves money (ADR-024 d16). No shipping amount exists to refund
 // (ADR-024) and no STL entitlement exists to revoke (ADR-019).
 
 // backend PaymentStatus / PaymentProvider / RefundStatus / RefundKind.
 export type AdminPaymentStatus = "pending" | "processing" | "paid" | "partially_refunded" | "refunded" | "failed" | "expired";
-export type PaymentProvider = "mock" | "cash";
+export type PaymentProvider = "manual" | "cash" | "mock";
 export type RefundStatus = "pending" | "settled" | "failed" | "voided";
 export type RefundKind = "admin" | "cancellation" | "late_capture";
 
@@ -55,6 +55,8 @@ export interface AdminPaymentsQueryParams {
   provider?: PaymentProvider;
   order_id?: string;
   late_captured?: boolean;
+  // The live `manual` attempts to arrange and confirm (ADR-049 d11).
+  awaiting_confirmation?: boolean;
   // Aware ISO datetimes; after inclusive, before exclusive.
   initiated_after?: string;
   initiated_before?: string;
@@ -89,6 +91,8 @@ export interface AdminPaymentEventReadDTO {
 export interface AdminPaymentHistoryReadDTO {
   action: string;
   actor_user_id: string | null;
+  // Who acted (ADR-057); absent or null for the system.
+  actor_email?: string | null;
   created_at: string;
   data: Record<string, unknown> | null;
 }

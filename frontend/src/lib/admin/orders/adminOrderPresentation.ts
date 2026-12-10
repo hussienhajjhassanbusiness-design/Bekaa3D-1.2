@@ -85,14 +85,37 @@ export function describeAdminRefundStatus(status: string): StatusDescriptor {
   return lookup(REFUND_STATUS, status) ?? UNKNOWN;
 }
 
-// backend PaymentProvider: `cash` (recorded by an administrator), `manual`
-// (a Whish/OMT transfer the administrator arranges, ADR-049) and `mock`.
-// Any other value is a future online provider.
+// backend PaymentProvider. Production has only `manual` (a Whish/OMT
+// transfer, ADR-049) and `cash`; `mock` exists in development only.
 export function describePaymentProvider(provider: string): string {
   if (provider === "cash") return "Cash";
-  if (provider === "manual") return "Manual transfer";
-  if (provider === "mock") return "Online (mock provider)";
-  return "Online";
+  if (provider === "mock") return "Test payment";
+  return "Manual transfer";
+}
+
+// The one admin label for an order's payment method: an online order is
+// paid by manual transfer in production (ADR-049).
+export function adminPaymentMethodLabel(method: string): string {
+  if (method === "cash") return "Cash";
+  if (method === "online") return "Manual transfer";
+  return "Payment method unavailable";
+}
+
+// A history row's "who": the system, the order's customer, or the admin by email (ADR-057).
+export function describeHistoryActor(
+  actorUserId: string | null,
+  actorEmail: string | null | undefined,
+  customerId?: string
+): string {
+  if (actorUserId === null) return "System";
+  if (customerId !== undefined && actorUserId === customerId) return "Customer";
+  return actorEmail ?? "An administrator";
+}
+
+// What the order still owes, in words, when nothing is due: a cancelled
+// order says so rather than "no payment recorded yet".
+export function noPaymentText(status: string): string {
+  return status === "cancelled" ? "No payment due (cancelled)" : "No payment recorded yet.";
 }
 
 export function describeAdminRefundKind(kind: string): string {

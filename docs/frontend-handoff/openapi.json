@@ -483,6 +483,18 @@
       },
       "AdminHistoryRead": {
         "properties": {
+          "actor_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who acted (ADR-057).",
+            "title": "Actor Email"
+          },
           "actor_user_id": {
             "anyOf": [
               {
@@ -1709,6 +1721,18 @@
           "action": {
             "title": "Action",
             "type": "string"
+          },
+          "actor_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who acted (ADR-057).",
+            "title": "Actor Email"
           },
           "actor_user_id": {
             "anyOf": [
@@ -3332,6 +3356,44 @@
         "title": "AdminReviewRead",
         "type": "object"
       },
+      "AdminToDo": {
+        "properties": {
+          "digital_files_to_email": {
+            "description": "`GET /admin/stl-deliveries`.",
+            "title": "Digital Files To Email",
+            "type": "integer"
+          },
+          "new_contact_messages": {
+            "description": "`GET /admin/contact-messages?status=new`.",
+            "title": "New Contact Messages",
+            "type": "integer"
+          },
+          "new_custom_requests": {
+            "description": "`GET /admin/custom-requests?status=new`.",
+            "title": "New Custom Requests",
+            "type": "integer"
+          },
+          "orders_to_start": {
+            "description": "`GET /admin/orders?to_start=true`.",
+            "title": "Orders To Start",
+            "type": "integer"
+          },
+          "payments_to_confirm": {
+            "description": "`GET /admin/payments?awaiting_confirmation=true`.",
+            "title": "Payments To Confirm",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "payments_to_confirm",
+          "digital_files_to_email",
+          "orders_to_start",
+          "new_contact_messages",
+          "new_custom_requests"
+        ],
+        "title": "AdminToDo",
+        "type": "object"
+      },
       "AdminUserDetail": {
         "description": "One account as an administrator sees it (api-endpoints.md 530-532).\n\nV1 design assumption: the endpoint catalogue fixes the schema *names* and\ndescribes the content as \"account status and admin-safe customer summary\"\nwithout listing fields. This is VS-006's `UserProfileRead` plus the two\npieces of account state an administrator manages and a customer cannot see -\n`is_active`, and `created_at` as the account's age.\n\nUsed for both the list items and the detail response. There is no separate\nprofile table, so a narrower list row would differ from this one only by\nomitting fields the same query already loaded.\n\nNothing derived from `password_hash` appears, at any remove, and neither\n`anonymized_at` nor `deleted_at` is exposed: V1 has no endpoint that sets\nthem, so they would be a column this API describes but cannot explain.",
         "properties": {
@@ -3972,6 +4034,28 @@
             "title": "Payment Methods",
             "type": "array"
           },
+          "subtotal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PriceRead"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Live price times quantity; null if empty or checkout would refuse a line."
+          },
+          "total": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PriceRead"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What checkout would charge now (no tax, no shipping); null as subtotal."
+          },
           "updated_at": {
             "anyOf": [
               {
@@ -3991,6 +4075,8 @@
           "contains_physical",
           "contains_digital",
           "payment_methods",
+          "subtotal",
+          "total",
           "updated_at"
         ],
         "title": "CartRead",
@@ -8448,6 +8534,12 @@
             "title": "Can Retry Payment",
             "type": "boolean"
           },
+          "cancel_blocks_next_cash": {
+            "default": false,
+            "description": "Cancelling this cash order surely blocks cash for 24 hours (ADR-056).",
+            "title": "Cancel Blocks Next Cash",
+            "type": "boolean"
+          },
           "cancelled_at": {
             "anyOf": [
               {
@@ -10206,7 +10298,7 @@
         "type": "object"
       },
       "PublicSettingsRead": {
-        "description": "The six allowlisted settings, and nothing else.\n\nThis is a **fixed schema, not a dictionary**, and that is the whole security\ndesign. A new row in the `settings` table has no field here to land in, so a\nsetting cannot become public by being added - it becomes public only when\nsomeone edits this class and its registry entry together, in a reviewed\nchange. The alternative shape - read every row and filter - leaks the moment\na filter is forgotten.\n\nThe three text fields are nullable because the real values are still\nawaited from the client (SRS 30.2). Null means \"not configured\"; the\nfrontend hides the element rather than showing invented data.\n`free_shipping_threshold` was removed by VS-028 (ADR-024: no shipping charge).",
+        "description": "The seven allowlisted settings, and nothing else.\n\nThis is a **fixed schema, not a dictionary**, and that is the whole security\ndesign. A new row in the `settings` table has no field here to land in, so a\nsetting cannot become public by being added - it becomes public only when\nsomeone edits this class and its registry entry together, in a reviewed\nchange. The alternative shape - read every row and filter - leaks the moment\na filter is forgotten.\n\nThe three text fields are nullable because the real values are still\nawaited from the client (SRS 30.2). Null means \"not configured\"; the\nfrontend hides the element rather than showing invented data.\n`free_shipping_threshold` was removed by VS-028 (ADR-024: no shipping charge).",
         "properties": {
           "accepting_orders": {
             "title": "Accepting Orders",
@@ -10218,6 +10310,11 @@
           "cash_payment_enabled": {
             "title": "Cash Payment Enabled",
             "type": "boolean"
+          },
+          "manual_payment_hold_period": {
+            "description": "Seconds a transfer (manual) order is held unpaid before it is released.",
+            "title": "Manual Payment Hold Period",
+            "type": "integer"
           },
           "pickup_address": {
             "anyOf": [
@@ -10259,7 +10356,8 @@
           "cash_max_order_total",
           "pickup_address",
           "pickup_hours",
-          "whatsapp_number"
+          "whatsapp_number",
+          "manual_payment_hold_period"
         ],
         "title": "PublicSettingsRead",
         "type": "object"
@@ -18015,6 +18113,24 @@
             }
           },
           {
+            "description": "true: in progress with a printed line still pending.",
+            "in": "query",
+            "name": "to_start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "true: in progress with a printed line still pending.",
+              "title": "To Start"
+            }
+          },
+          {
             "in": "query",
             "name": "customer_id",
             "required": false,
@@ -18184,7 +18300,7 @@
             "sessionCookie": []
           }
         ],
-        "summary": "Fulfillment queue, newest first; never an unpaid online order",
+        "summary": "Order queue, newest first; awaiting-payment orders included, released ones not",
         "tags": [
           "admin",
           "admin"
@@ -19616,7 +19732,7 @@
             "sessionCookie": []
           }
         ],
-        "summary": "List payments, oldest first (`late_captured=true`: the refunds to make; `awaiting_confirmation=true`: the `manual` payments to arrange and confirm)",
+        "summary": "List payments, newest first (`late_captured=true`: the refunds to make; `awaiting_confirmation=true`: the `manual` payments to arrange and confirm)",
         "tags": [
           "admin",
           "admin"
@@ -23823,6 +23939,83 @@
           }
         ],
         "summary": "STL delivery queue, oldest first",
+        "tags": [
+          "admin",
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/to-do": {
+      "get": {
+        "operationId": "admin_to_do_api_v1_admin_to_do_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminToDo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No session, or MFA not completed."
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Caller is not an administrator."
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "VALIDATION_ERROR: a field, or a control character in the path or query."
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "INTERNAL_ERROR: unexpected fault; details are logged, never returned."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "SERVICE_UNAVAILABLE: the database or Redis is unreachable; retry later."
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "What needs the administrator: one count per work list",
         "tags": [
           "admin",
           "admin"
@@ -30722,7 +30915,7 @@
     },
     "/api/v1/settings/public": {
       "get": {
-        "description": "The six allowlisted settings, read by key.\n\nTwo separate guarantees stop an internal setting leaking here, and both have\nto be removed for one to escape: only the allowlisted keys are queried at\nall, and the response model has a field for each of those six and nothing\nelse. Adding a row to the `settings` table therefore cannot make it public.\n\nA missing or invalid row raises rather than being defaulted. These are\nseeded by migration, so absence means a broken deployment - and silently\nreporting `accepting_orders: true` because the row could not be read would\ntell customers the shop is open when the server does not know that.",
+        "description": "The seven allowlisted settings, read by key.\n\nTwo separate guarantees stop an internal setting leaking here, and both have\nto be removed for one to escape: only the allowlisted keys are queried at\nall, and the response model has a field for each of those seven and nothing\nelse. Adding a row to the `settings` table therefore cannot make it public.\n\nA missing or invalid row raises rather than being defaulted. These are\nseeded by migration, so absence means a broken deployment - and silently\nreporting `accepting_orders: true` because the row could not be read would\ntell customers the shop is open when the server does not know that.",
         "operationId": "read_public_settings_api_v1_settings_public_get",
         "responses": {
           "200": {

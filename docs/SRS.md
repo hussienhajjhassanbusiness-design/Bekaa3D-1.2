@@ -342,7 +342,7 @@ Every rule is numbered for traceability. `BR-` prefix.
 | BR-145 | Cash checkout is limited by admin-editable settings: on/off switch (`cash_payment_enabled`, default on), open unpaid cash orders per customer (`cash_max_open_orders`, default 1), and maximum cash order total (`cash_max_order_total`, default 10 000 cents = 100 USD). The open-order limit and the block match the customer or the normalised contact phone, and the total is checked after it is recomputed and must be above zero, with no line priced 0 ([ADR-043](adr/ADR-043-cancellation-and-returns.md) d12). A cash order the customer cancelled themselves counts as open for 24 hours ([ADR-038](adr/ADR-038-physical-checkout-and-cash-eligibility.md) d23). |
 | BR-146 | The platform never charges, zones or refunds shipping. Checkout and emails say "delivery fee paid to the courier on delivery".               |
 | BR-147 | After delivery or pickup the customer may confirm receipt or report a problem. Both are optional; the order completes without them.          |
-| BR-148 | No physical work on an unpaid online order: every physical line transition requires a cash order or an online payment that reached paid (paid, partially refunded or refunded). The only exception is the system hold release cancelling an unpaid online order's pending lines. Unpaid online orders never appear in the fulfillment queue. |
+| BR-148 | No physical work on an unpaid online order: every physical line transition requires a cash order or an online payment that reached paid (paid, partially refunded or refunded). The only exception is the system hold release cancelling an unpaid online order's pending lines. Unpaid online orders appear in the admin order list as "Awaiting payment" (ADR-057), with no line actions until paid; released ones do not. |
 | BR-149 | A paid line is a line of an order whose payment reached paid, unless it was cancelled without a refund obligation. A cancelled line of a cash order was never paid: nothing is refundable on it, and it earns no revenue and no Verified Purchase badge. A line cancelled by a chargeback is still a paid line; its chargeback nets it to 0 (ADR-045). For the Verified Purchase badge a chargeback counts like a refund: one that empties a received line removes the badge (ADR-044 amendment, 2026-11-06). |
 | BR-150 | An online checkout on the `manual` provider (cart or accepted offer) is refused while the customer already holds `manual_max_open_orders` (admin-editable, default 3) unpaid orders whose latest attempt is `manual`. The count is taken under a per-customer lock, so two checkouts racing at the limit place one. A payment retry adds no order and is not limited; paying an order, or its release, frees its place ([ADR-049](adr/ADR-049-manual-payment.md) d14). |
 
@@ -740,7 +740,7 @@ Batch size matters: if one print takes six hours and four fit on the bed, ten un
 
 ### 8.7 Admin Capabilities
 
-View and filter the queue, including a "cash due" filter for unpaid cash orders (unpaid online orders never appear: BR-148); inspect customer and order detail; transition line statuses of cash orders and paid online orders; record cash at handover (§9.8); add internal notes (never customer-visible); cancel lines or orders; issue refunds; view the pending-refund obligations queue; work the STL delivery queue (§10.2); list and clear cash payment blocks.
+View and filter the queue, including a "cash due" filter for unpaid cash orders, an "Awaiting payment" filter for unpaid online orders and a "to start" filter (BR-148, ADR-057); see what needs doing on the "To do" page; inspect customer and order detail; transition line statuses of cash orders and paid online orders; record cash at handover (§9.8); add internal notes (never customer-visible); cancel lines or orders; issue refunds; view the pending-refund obligations queue; work the STL delivery queue (§10.2); list and clear cash payment blocks.
 
 ### 8.8 Receipt Confirmation and Problem Reports
 
@@ -1643,7 +1643,7 @@ These questions apply to an API provider. §30.4 chose manual payment for V1 (AD
 | Item                                | Impact                                               |
 | ----------------------------------- | ---------------------------------------------------- |
 | Domain registration                 | Blocks the payment provider application, email SPF/DKIM, deployment |
-| STL delivery time promise           | Text shown on STL pages and at checkout (ADR-019)    |
+| STL delivery time promise           | Decided: within 24 hours after payment (ADR-056)     |
 | Transactional email provider        | Critical-path infrastructure                         |
 | Courier partner                     | Operations; the courier sets its own fee (ADR-024)   |
 | Cash terms wording                  | Checkout consent text for cash orders and the refusal rule |

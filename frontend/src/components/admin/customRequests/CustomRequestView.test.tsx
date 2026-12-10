@@ -13,6 +13,12 @@ import {
   type CustomRequestSummaryDTO,
 } from "@/lib/admin/customRequests/customRequestsAdminApi";
 
+let search = new URLSearchParams();
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  useSearchParams: () => search,
+}));
+
 const ID = "00000000-0000-4000-8000-000000000002";
 const lead = (overrides: Partial<CustomRequestDetailDTO> = {}): CustomRequestDetailDTO => ({
   id: ID,
@@ -206,6 +212,16 @@ describe("AdminCustomRequestsPage", () => {
     created_at: "2026-11-10T10:00:00Z",
     updated_at: "2026-11-10T10:00:00Z",
     ...overrides,
+  });
+
+  it("opens on the new requests from the To do page's ?status=new link", async () => {
+    search = new URLSearchParams({ status: "new" });
+    vi.spyOn(customRequestsAdminApi, "getFunnel").mockResolvedValue(FUNNEL);
+    const list = vi.spyOn(customRequestsAdminApi, "listRequests").mockResolvedValue({ items: [], next_cursor: null });
+    renderWithQuery(<AdminCustomRequestsPage />);
+    await waitFor(() => expect(list).toHaveBeenCalledWith({ status: "new" }));
+    expect(screen.getByLabelText("Status")).toHaveValue("new");
+    search = new URLSearchParams();
   });
 
   it("shows the server's funnel numbers and the pipeline list with backend filters", async () => {

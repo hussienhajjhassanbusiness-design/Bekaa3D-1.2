@@ -24,6 +24,11 @@ const NOTE_MAX = 500;
 // a cancel whose action lists `cancel_reasons` requires one of exactly
 // those. STL lines get only "Mark STL emailed" (ADR-019: manual email, no
 // upload or download).
+// The server's order, except that cancelling always comes last (walkthrough A8).
+export function mainActionsFirst(actions: readonly AvailableActionReadDTO[]): AvailableActionReadDTO[] {
+  return [...actions.filter((a) => a.target_status !== "cancelled"), ...actions.filter((a) => a.target_status === "cancelled")];
+}
+
 export function LineActions({ orderId, line }: { orderId: string; line: AdminOrderLineReadDTO }) {
   const write = useAdminOrderWrite();
   const [action, setAction] = useState<AvailableActionReadDTO | null>(null);
@@ -69,7 +74,7 @@ export function LineActions({ orderId, line }: { orderId: string; line: AdminOrd
   return (
     <>
       <div className="flex flex-wrap gap-2">
-        {line.available_actions.map((a) => (
+        {mainActionsFirst(line.available_actions).map((a) => (
           <Button
             key={a.target_status}
             type="button"

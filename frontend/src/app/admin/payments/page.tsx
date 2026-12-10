@@ -3,7 +3,6 @@
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { TextField } from "@/components/forms/TextField";
 import { dayEndExclusive, dayStart } from "@/lib/admin/dateRange";
 import { isOrderId } from "@/lib/orders/orderModel";
 import { AdminTable, type AdminTableColumn } from "@/components/admin/AdminTable";
@@ -14,15 +13,22 @@ import { LoadingSpinner } from "@/components/feedback/LoadingSpinner";
 import { SelectField } from "@/components/forms/SelectField";
 import { describeAdminError } from "@/lib/admin/adminErrorMessages";
 import { describePaymentProvider } from "@/lib/admin/orders/adminOrderPresentation";
-import type { AdminPaymentReadDTO, AdminPaymentsQueryParams } from "@/lib/admin/payments/adminPaymentTypes";
+import type { AdminPaymentReadDTO } from "@/lib/admin/payments/adminPaymentTypes";
+import {
+  PROVIDER_OPTIONS,
+  paymentFiltersFromUrl,
+  type AdminPaymentListFilters as Filters,
+} from "@/lib/admin/payments/paymentListFilters";
 import { useAdminPayments } from "@/lib/admin/payments/useAdminPayments";
 import { useCursorPagination } from "@/lib/admin/useCursorPagination";
 import { formatOrderDateTime } from "@/lib/orders/orderFormat";
 import { describePaymentStatus } from "@/lib/orders/orderStatus";
+import { DateField } from "@/components/forms/DateField";
 
-// FVS-028 (phase 5I) — GET /api/v1/admin/payments, oldest first. Filters are
-// exactly the backend's: status, provider (mock or cash; no live provider
-// exists yet, VS-032) and late_captured (the late captures to refund).
+// FVS-028 (phase 5I) — GET /api/v1/admin/payments, newest first (ADR-057).
+// Filters are exactly the backend's: status, provider (manual transfer or
+// cash), awaiting_confirmation (the transfers to confirm; ?awaiting_confirmation=true
+// opens it) and late_captured (the late captures to refund).
 
 const STATUSES = ["pending", "processing", "paid", "partially_refunded", "refunded", "failed", "expired"] as const;
 
@@ -56,7 +62,6 @@ const COLUMNS: readonly AdminTableColumn<AdminPaymentReadDTO>[] = [
   { header: "Started", render: (row) => formatOrderDateTime(row.initiated_at) },
 ];
 
-type Filters = Pick<AdminPaymentsQueryParams, "status" | "provider" | "late_captured">;
 
 function AdminPaymentsPageContent() {
   const params = useSearchParams();
@@ -64,7 +69,13 @@ function AdminPaymentsPageContent() {
   const orderId = orderParam && isOrderId(orderParam) ? orderParam : undefined;
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
-  const [filters, setFilters] = useState<Filters>({});
+  const [filters, setFilters] = useState<Filters>(() => paymentFiltersFromUrl(params));
+  const urlFilters = JSON.stringify(paymentFiltersFromUrl(params));
+  const [seenUrlFilters, setSeenUrlFilters] = useState(urlFilters);
+  if (urlFilters !== seenUrlFilters) {
+    setSeenUrlFilters(urlFilters);
+    setFilters(paymentFiltersFromUrl(params));
+  }
   const pagination = useCursorPagination(JSON.stringify({ ...filters, orderId, from, to }));
   const { data, isLoading, isError, error } = useAdminPayments({
     ...filters,
@@ -97,9 +108,9 @@ function AdminPaymentsPageContent() {
           </Link>
         </p>
       )}
-      <div className="mt-6 grid gap-4 rounded-card border border-outline-variant/40 bg-surface-container-lowest p-4 shadow-sm tablet:p-6 tablet:grid-cols-2 desktop:grid-cols-5">
-        <TextField label="Started from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-        <TextField label="Started to" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+      <div className="mt-6 grid gap-4 rounded-card border border-outline-variant/40 bg-surface-container-lowest p-4 shadow-sm tablet:p-6 tablet:grid-cols-2 desktop:grid-cols-3">
+        <DateField label="Started from" value={from} onChange={setFrom} />
+        <DateField label="Started to" value={to} onChange={setTo} />
         <SelectField
           label="Status"
           value={filters.status ?? ""}
@@ -118,8 +129,19 @@ function AdminPaymentsPageContent() {
           onChange={(e) => set("provider", (e.target.value || undefined) as Filters["provider"])}
         >
           <option value="">Any</option>
-          <option value="mock">Online (mock provider)</option>
-          <option value="cash">Cash</option>
+          {PROVIDER_OPTIONS.map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </SelectField>
+        <SelectField
+          label="Transfers to confirm"
+          value={filters.awaiting_confirmation ? "true" : ""}
+          onChange={(e) => set("awaiting_confirmation", e.target.value === "true" ? true : undefined)}
+        >
+          <option value="">All payments</option>
+          <option value="true">Waiting for my confirmation</option>
         </SelectField>
         <SelectField
           label="Late captures"

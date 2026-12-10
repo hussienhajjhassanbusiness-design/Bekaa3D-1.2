@@ -5,7 +5,12 @@ playwright-report
 test-results
 coverage
 .env*
+*.tsbuildinfo
+npm-debug.log*
+.git
+docs
 .claude
 CLAUDE.md
+AGENTS.md
 Dockerfile
 .dockerignore

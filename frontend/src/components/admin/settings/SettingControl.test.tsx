@@ -222,3 +222,37 @@ describe("SettingControl", () => {
     });
   });
 });
+
+describe("SettingControl — duration (walkthrough A3)", () => {
+  const WINDOW: EditableSetting = {
+    key: "offer_response_window",
+    type: "duration",
+    label: "Time to answer an offer",
+    description: "How long you or the customer have to reply.",
+    value: 172_800,
+    min: 3_600,
+    max: 604_800,
+  };
+
+  it("shows seconds as days, with the allowed range in words", () => {
+    render(<SettingControl setting={WINDOW} onChange={() => {}} />);
+    expect(screen.getByRole("spinbutton", { name: "Time to answer an offer" })).toHaveValue(2);
+    expect(screen.getByRole("combobox", { name: "Time to answer an offer: unit" })).toHaveValue("days");
+    expect(screen.getByRole("spinbutton", { name: "Time to answer an offer" })).toHaveAccessibleDescription(
+      "How long you or the customer have to reply. From 1 hour to 7 days."
+    );
+    expect(screen.queryByText(/seconds/)).not.toBeInTheDocument();
+  });
+
+  it("sends seconds whatever unit is typed in", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<ControlledHarness initial={WINDOW} onChange={onChange} />);
+    const amount = screen.getByRole("spinbutton", { name: "Time to answer an offer" });
+    await user.clear(amount);
+    await user.type(amount, "3");
+    expect(onChange).toHaveBeenLastCalledWith(259_200);
+    await user.selectOptions(screen.getByRole("combobox", { name: "Time to answer an offer: unit" }), "hours");
+    expect(onChange).toHaveBeenLastCalledWith(10_800);
+  });
+});

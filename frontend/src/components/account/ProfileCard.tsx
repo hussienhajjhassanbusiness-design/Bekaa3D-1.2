@@ -1,17 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { AUTH_SESSION_QUERY_KEY } from "@/lib/auth/authSession";
 import { Alert } from "@/components/feedback/Alert";
 import { Button } from "@/components/forms/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { EmailText } from "@/components/ui/EmailText";
 import { Icon } from "@/components/ui/Icon";
 
-const RESEND_VERIFICATION_ROUTE = "/verify-email/resend";
-const UNVERIFIED_MESSAGE = "Your email address isn't verified yet.";
 const ERROR_MESSAGE = "We couldn't load your profile. Please try again.";
 
 const CARD_CLASSES = "rounded-card border border-outline-variant/30 bg-surface-container-lowest p-6 shadow-sm tablet:p-8";
@@ -113,17 +111,6 @@ export function ProfileCard() {
   return (
     <>
       <ProfileHeader />
-      {!user.emailVerified && (
-        <div className="mb-6 flex flex-col items-start gap-3">
-          <Alert variant="warning" message={UNVERIFIED_MESSAGE} />
-          <Link
-            href={RESEND_VERIFICATION_ROUTE}
-            className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4 hover:text-primary-container"
-          >
-            Resend verification email
-          </Link>
-        </div>
-      )}
       <div className="grid grid-cols-1 gap-6 desktop:grid-cols-12">
         <section
           aria-label="Account identity"
@@ -137,7 +124,9 @@ export function ProfileCard() {
           </div>
           <div className="min-w-0 max-w-full">
             <p className={TERM_CLASSES}>Signed in as</p>
-            <p className="mt-2 break-all font-headline text-headline-md text-on-surface">{user.email}</p>
+            <p className="mt-2 font-headline text-headline-md text-on-surface">
+              <EmailText email={user.email} />
+            </p>
             {memberSince && (
               <p className="mt-3 font-label text-label-caps uppercase text-on-surface-variant">Member since {memberSince}</p>
             )}

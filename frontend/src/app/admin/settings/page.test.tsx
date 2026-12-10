@@ -159,15 +159,26 @@ describe("AdminSettingsPage — loading", () => {
   });
 
   it("keeps any other server setting visible under Other settings", () => {
-    const holdPeriod: EditableSetting = {
-      key: "checkout_hold_period",
-      type: "number",
-      label: "Checkout hold period",
-      value: 1800,
-    };
-    renderWith([ACCEPTING_ORDERS, holdPeriod]);
+    const unknown: EditableSetting = { key: "some_new_limit", type: "number", label: "Some new limit", value: 7 };
+    renderWith([ACCEPTING_ORDERS, unknown]);
     const other = screen.getByRole("region", { name: "Other settings" });
-    expect(within(other).getByRole("spinbutton", { name: /checkout hold period/i })).toHaveValue(1800);
+    expect(within(other).getByRole("spinbutton", { name: /some new limit/i })).toHaveValue(7);
+  });
+
+  it("files every known setting under a plain section, durations in hours or days", () => {
+    const hold: EditableSetting = {
+      key: "manual_payment_hold_period",
+      type: "duration",
+      label: "Time to pay by transfer",
+      value: 604_800,
+      min: 3_600,
+      max: 2_592_000,
+    };
+    renderWith([ACCEPTING_ORDERS, hold]);
+    expect(screen.queryByRole("region", { name: "Other settings" })).not.toBeInTheDocument();
+    const payments = screen.getByRole("region", { name: "Payments" });
+    expect(within(payments).getByRole("spinbutton", { name: "Time to pay by transfer" })).toHaveValue(7);
+    expect(within(payments).getByRole("combobox", { name: "Time to pay by transfer: unit" })).toHaveValue("days");
   });
 
   // Playwright's getByRole name match is a substring match: a second heading

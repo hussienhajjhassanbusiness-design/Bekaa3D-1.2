@@ -11,6 +11,7 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.catalog.public import reviewable_products
@@ -24,7 +25,11 @@ from app.engagement.application.services.reviews import recompute_rating
 from app.engagement.application.services.wishlist import erase_wishlist
 from app.engagement.domain.contact_message import MESSAGE_MAX, ProblemReport
 from app.engagement.domain.entities import Notification
-from app.engagement.domain.enums import NotificationType
+from app.engagement.domain.enums import (
+    ContactMessageStatus,
+    CustomRequestStatus,
+    NotificationType,
+)
 from app.engagement.domain.reviews import Review, badge_shown
 from app.engagement.infrastructure.administrators import IdentityAdministratorDirectory
 from app.engagement.infrastructure.contact_messages import (
@@ -34,6 +39,7 @@ from app.engagement.infrastructure.contact_messages import (
     contact_messages_for_export,
 )
 from app.engagement.infrastructure.custom_requests import SqlCustomRequestRepository
+from app.engagement.infrastructure.models import ContactMessageModel, CustomRequestModel
 from app.engagement.infrastructure.repositories import NotificationRepository
 from app.engagement.infrastructure.reviews import CatalogReviewableProducts, SqlReviewStore
 from app.engagement.infrastructure.wishlist import SqlWishlistCounter, SqlWishlistRepository
@@ -48,6 +54,8 @@ __all__ = [
     "ReviewRow",
     "anonymise_contact_messages",
     "contact_messages_for_export",
+    "count_new_contact_messages",
+    "count_new_custom_requests",
     "create_notification",
     "erase_wishlist_items",
     "lock_review_for_moderation",
@@ -186,3 +194,15 @@ async def erase_wishlist_items(session: AsyncSession, user_id: UUID) -> int:
     return await erase_wishlist(
         SqlWishlistRepository(session), SqlWishlistCounter(session), user_id=user_id
     )
+
+
+async def count_new_contact_messages(session: AsyncSession) -> int:
+    """The admin to-do count: messages nobody has read (status `new`, ADR-057)."""
+    query = select(func.count()).where(ContactMessageModel.status == ContactMessageStatus.NEW)
+    return int((await session.execute(query)).scalar_one())
+
+
+async def count_new_custom_requests(session: AsyncSession) -> int:
+    """The admin to-do count: Bring Your Idea requests not yet contacted (ADR-057)."""
+    query = select(func.count()).where(CustomRequestModel.status == CustomRequestStatus.NEW)
+    return int((await session.execute(query)).scalar_one())

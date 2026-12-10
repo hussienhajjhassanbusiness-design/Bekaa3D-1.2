@@ -19,6 +19,7 @@ import { AUTH_SESSION_QUERY_KEY } from "@/lib/auth/authSession";
 import { createCrossTabSignal } from "@/lib/auth/crossTabSignal";
 import { leaveAfterSignOut } from "@/lib/auth/signOutDestination";
 import { clearUserScopedQueries } from "@/lib/auth/userScopedQueries";
+import { Icon } from "@/components/ui/Icon";
 import { AccountSection } from "./accountUi";
 
 // Data export (GET /me/export) and account deletion (DELETE /me), ADR-046/047.
@@ -115,7 +116,15 @@ function DeleteAccount() {
   }
 
   return (
-    <AccountSection title="Delete account" icon="delete">
+    <section
+      aria-labelledby="danger-zone-heading"
+      className="flex min-w-0 flex-col gap-4 rounded-card border-2 border-error/40 bg-error-container/30 p-5 tablet:p-6"
+    >
+      <h2 id="danger-zone-heading" className="flex items-center gap-2 font-headline text-headline-md text-error">
+        <Icon name="warning" className="h-5 w-5 shrink-0" />
+        Danger zone
+      </h2>
+      <h3 className="font-headline text-title-sm text-on-surface">Delete account</h3>
       <p className="text-body-md text-on-surface-variant">
         Deleting your account signs you out and removes your personal details. Order and payment records we must keep are
         anonymised. This can&apos;t be undone.
@@ -149,6 +158,6 @@ function DeleteAccount() {
         onCancel={() => setConfirming(false)}
         onConfirm={() => void confirmDelete()}
       />
-    </AccountSection>
+    </section>
   );
 }

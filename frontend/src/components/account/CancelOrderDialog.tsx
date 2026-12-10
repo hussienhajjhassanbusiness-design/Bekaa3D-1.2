@@ -21,18 +21,14 @@ export interface CancelOrderDialogProps {
 const PAID_STATUSES = new Set(["paid", "partially_refunded"]);
 const REASON_MAX = 500;
 
-// #FVS031-CANCEL-DIALOG (phase 5G)
-//
-// The explicit confirmation for POST /me/orders/{id}/cancel. The effect is
-// described in our own words from the server's order state: the backend
-// cancels every not-yet-started physical item (FR-09) and never an STL
-// file; a paid order's cancelled items are refunded (ADR-043), and the
-// refund appears in the Refunds section once the server records it. A
-// cash order the customer cancels counts toward the open-cash-order limit
-// for 24 hours (ADR-038 d23), so cash may be refused meanwhile ("may": the
-// limit is a setting, and the checkout's own 422 never says which). It
-// stays open (and keeps its error) on failure; the parent closes it only
-// after a confirmed success. Escape/backdrop are inert while pending.
+// ADR-038 d23 in the owner's words; "won't" only when the server says it is certain (ADR-056 d6).
+export const CANCEL_CASH_COPY = {
+  certain: "If you cancel, cash payment won't be available for your next order for 24 hours.",
+  uncertain: "Cancelling may affect cash payment on your next order for 24 hours.",
+} as const;
+
+// #FVS031-CANCEL-DIALOG: confirms POST /me/orders/{id}/cancel (FR-09, ADR-043). Stays open
+// with its error on failure; Escape/backdrop are inert while pending.
 export function CancelOrderDialog({ open, order, pending, error, onConfirm, onClose }: CancelOrderDialogProps) {
   const titleId = useId();
   const descriptionId = useId();
@@ -59,11 +55,10 @@ export function CancelOrderDialog({ open, order, pending, error, onConfirm, onCl
         {paid && <p>You paid online, so the cancelled items will be refunded. The refund will show on this page.</p>}
         {order.paymentMethod === "cash" && !paid && <p>You won&apos;t need to pay for the cancelled items.</p>}
         {order.paymentMethod === "cash" && (
-          // Batch 7: kept verbatim and made more prominent, never softened.
           <p className="flex items-start gap-3 rounded-card border border-warning-outline bg-warning-container p-3 text-on-warning-container">
             <Icon name="warning" className="mt-0.5 h-5 w-5 shrink-0" />
             <span className="min-w-0">
-              After cancelling, you may not be able to choose cash payment for a new order for 24 hours.
+              {order.cancelBlocksNextCash ? CANCEL_CASH_COPY.certain : CANCEL_CASH_COPY.uncertain}
             </span>
           </p>
         )}

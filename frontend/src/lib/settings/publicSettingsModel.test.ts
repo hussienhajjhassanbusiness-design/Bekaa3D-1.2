@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { toPublicSettingsModel, type PublicSettingsRead } from "./publicSettingsModel";
 
 // Current backend contract: ../docs/frontend-handoff/openapi.json
-// `PublicSettingsRead` at backend commit 2dfb27b. Exactly six required
+// `PublicSettingsRead` (ADR-056 added the hold period). Exactly seven required
 // keys; `free_shipping_threshold` was removed by VS-028 (ADR-024);
 // `cash_max_order_total` is a required, non-nullable MoneyRead. The three
 // text fields are nullable ("not configured" -> the UI hides the element).
@@ -15,17 +15,19 @@ function rawSettings(overrides: Partial<PublicSettingsRead> = {}): PublicSetting
     pickup_address: null,
     pickup_hours: null,
     whatsapp_number: null,
+    manual_payment_hold_period: 604800,
     ...overrides,
   };
 }
 
 describe("PublicSettingsRead (wire type, current contract)", () => {
-  it("has exactly the six current keys and no free_shipping_threshold", () => {
+  it("has exactly the seven current keys and no free_shipping_threshold", () => {
     const raw = rawSettings();
     expect(Object.keys(raw).sort()).toEqual([
       "accepting_orders",
       "cash_max_order_total",
       "cash_payment_enabled",
+      "manual_payment_hold_period",
       "pickup_address",
       "pickup_hours",
       "whatsapp_number",
@@ -56,6 +58,7 @@ describe("toPublicSettingsModel", () => {
         pickup_address: "Zahle, main street",
         pickup_hours: "Mon-Fri 9-5",
         whatsapp_number: "+96170000000",
+        manual_payment_hold_period: 3600,
       })
     );
     expect(model).toEqual({
@@ -65,6 +68,7 @@ describe("toPublicSettingsModel", () => {
       pickupAddress: "Zahle, main street",
       pickupHours: "Mon-Fri 9-5",
       whatsappNumber: "96170000000",
+      manualPaymentHoldSeconds: 3600,
     });
   });
 

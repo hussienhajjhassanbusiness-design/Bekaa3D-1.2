@@ -68,8 +68,16 @@ describe("Home (root route /)", () => {
     await renderHome();
 
     expect(
-      screen.getByRole("heading", { level: 1, name: /Bekaa3D — Engineered Grade 3D Solutions/i })
+      screen.getByRole("heading", { level: 1, name: /Bekaa3D — Engineering-grade 3D Solutions/i })
     ).toBeInTheDocument();
+  });
+
+  it("promises no choice of material or color, and spells Engineering-grade one way", async () => {
+    mockApi();
+    await renderHome();
+
+    expect(document.body).not.toHaveTextContent(/choice of (material|colou?r)/i);
+    expect(document.body).not.toHaveTextContent(/Engineered Grade/i);
   });
 
   it("no longer renders the retired FVS-001 placeholder paragraph", async () => {

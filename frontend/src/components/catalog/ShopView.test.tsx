@@ -287,3 +287,157 @@ describe("ShopView", () => {
     });
   });
 });
+
+describe("ShopView product type filter: All / Physical / Digital file", () => {
+  const productCalls = () =>
+    vi
+      .mocked(apiClient.get)
+      .mock.calls.map(([path]) => String(path))
+      .filter((path) => path.startsWith("/api/v1/products"));
+
+  it("offers three radio options in order, with All chosen when the URL has no type", async () => {
+    mockApi();
+    renderShopView();
+
+    const group = await screen.findByRole("group", { name: "Product type" });
+    const radios = within(group).getAllByRole("radio");
+    expect(radios.map((radio) => radio.closest("label")?.textContent)).toEqual(["All", "Physical", "Digital file"]);
+    expect(within(group).getByRole("radio", { name: "All" })).toBeChecked();
+    expect(within(group).queryByRole("checkbox")).not.toBeInTheDocument();
+    // All is the default, not a filter: no chip, and the API is asked for every type.
+    expect(screen.queryByRole("button", { name: /Remove All filter/ })).not.toBeInTheDocument();
+    await waitFor(() => expect(productCalls().length).toBeGreaterThan(0));
+    expect(productCalls().every((path) => !path.includes("type="))).toBe(true);
+  });
+
+  it.each([
+    ["Physical", "/shop?type=physical"],
+    ["Digital file", "/shop?type=stl"],
+  ])("choosing %s pushes %s", async (label, url) => {
+    mockApi();
+    renderShopView();
+    await userEvent.click(await screen.findByRole("radio", { name: label }));
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith(url));
+  });
+
+  it("asks the API for the chosen type and shows it as an applied filter", async () => {
+    mockSearchParams = new URLSearchParams("type=physical");
+    mockApi();
+    renderShopView();
+
+    expect(await screen.findByRole("radio", { name: "Physical" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "All" })).not.toBeChecked();
+    expect(screen.getAllByRole("button", { name: "Remove Physical filter" }).length).toBeGreaterThan(0);
+    await waitFor(() => expect(productCalls().some((path) => path.includes("type=physical"))).toBe(true));
+  });
+
+  it("choosing All drops ?type= and keeps search, category, material, color and sort; paging restarts", async () => {
+    mockSearchParams = new URLSearchParams(
+      "q=dragon&category=cat-1&material=mat-1&colour=col-1&type=stl&sort=-price&cursor=token-1"
+    );
+    mockApi();
+    renderShopView();
+
+    expect(await screen.findByRole("radio", { name: "Digital file" })).toBeChecked();
+    await userEvent.click(screen.getByRole("radio", { name: "All" }));
+
+    expect(mockPush).toHaveBeenCalledTimes(1);
+    const pushed = new URLSearchParams(String(mockPush.mock.calls[0]?.[0]).split("?")[1]);
+    expect(Object.fromEntries(pushed)).toEqual({
+      q: "dragon",
+      category: "cat-1",
+      material: "mat-1",
+      colour: "col-1",
+      sort: "-price",
+    });
+  });
+
+  it("switching type keeps the other filters and clears the cursor", async () => {
+    mockSearchParams = new URLSearchParams("q=dragon&category=cat-1&type=physical&cursor=token-1");
+    mockApi();
+    renderShopView();
+
+    await userEvent.click(await screen.findByRole("radio", { name: "Digital file" }));
+    const pushed = new URLSearchParams(String(mockPush.mock.calls[0]?.[0]).split("?")[1]);
+    expect(Object.fromEntries(pushed)).toEqual({ q: "dragon", category: "cat-1", type: "stl" });
+  });
+
+  it("sends the type with search, every facet and sort, and keeps it when loading more", async () => {
+    const [cat, mat, col] = [
+      "11111111-1111-4111-8111-111111111111",
+      "22222222-2222-4222-8222-222222222222",
+      "33333333-3333-4333-8333-333333333333",
+    ];
+    mockSearchParams = new URLSearchParams(
+      `q=dragon&category=${cat}&material=${mat}&colour=${col}&type=stl&sort=-price`
+    );
+    mockApi();
+    const products = vi.mocked(apiClient.get).getMockImplementation()!;
+    vi.mocked(apiClient.get).mockImplementation(async (path: unknown, ...rest: unknown[]) =>
+      String(path).startsWith("/api/v1/categories") ? { items: [{ id: cat, name: "Toys", slug: "toys" }] } : products(path as string, ...(rest as []))
+    );
+    renderShopView();
+
+    const wanted = { q: "dragon", category_id: cat, material_id: mat, colour_id: col, type: "stl", sort: "-price" };
+    await waitFor(() =>
+      expect(productCalls().map((path) => Object.fromEntries(new URLSearchParams(path.split("?")[1])))).toContainEqual(wanted)
+    );
+
+    await userEvent.click(await screen.findByRole("button", { name: /load more/i }));
+    await waitFor(() => expect(productCalls().some((path) => path.includes("cursor=token-1") && path.includes("type=stl"))).toBe(true));
+    const pushed = new URLSearchParams(String(mockPush.mock.lastCall?.[0]).split("?")[1]);
+    expect(Object.fromEntries(pushed)).toEqual({
+      q: "dragon",
+      category: cat,
+      material: mat,
+      colour: col,
+      type: "stl",
+      sort: "-price",
+      cursor: "token-2",
+    });
+  });
+
+  it("removing the applied type chip goes back to All", async () => {
+    mockSearchParams = new URLSearchParams("type=physical&q=lamp");
+    mockApi();
+    renderShopView();
+
+    await userEvent.click((await screen.findAllByRole("button", { name: "Remove Physical filter" }))[0]!);
+    expect(mockPush).toHaveBeenCalledWith("/shop?q=lamp");
+  });
+
+  it("treats an unknown ?type= as All and never sends it to the API", async () => {
+    mockSearchParams = new URLSearchParams("type=bogus");
+    mockApi();
+    renderShopView();
+
+    expect(await screen.findByRole("radio", { name: "All" })).toBeChecked();
+    await waitFor(() => expect(productCalls().length).toBeGreaterThan(0));
+    expect(productCalls().every((path) => !path.includes("type="))).toBe(true);
+  });
+
+  it("works the same in the phone drawer, which shows the same choice as the aside", async () => {
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: false,
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    })) as unknown as typeof window.matchMedia;
+    mockSearchParams = new URLSearchParams("type=stl");
+    mockApi();
+    renderShopView();
+    await userEvent.click(screen.getByRole("button", { name: /^Filters/ }));
+    const drawer = screen.getByRole("dialog", { name: "Filters" });
+
+    const drawerGroup = within(drawer).getByRole("group", { name: "Product type" });
+    expect(within(drawerGroup).getByRole("radio", { name: "Digital file" })).toBeChecked();
+    // Both panels are mounted; each keeps its own radio group, so neither steals the other's choice.
+    for (const radio of screen.getAllByRole("radio", { name: "Digital file" })) expect(radio).toBeChecked();
+    const names = new Set(screen.getAllByRole("radio").map((radio) => radio.getAttribute("name")));
+    expect(names.size).toBe(2);
+
+    await userEvent.click(within(drawerGroup).getByRole("radio", { name: "Physical" }));
+    expect(mockPush).toHaveBeenCalledWith("/shop?type=physical");
+    expect(screen.getByRole("dialog", { name: "Filters" })).toBeInTheDocument();
+  });
+});

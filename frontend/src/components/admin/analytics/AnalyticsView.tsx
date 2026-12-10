@@ -26,6 +26,8 @@ import { useCursorPagination } from "@/lib/admin/useCursorPagination";
 import type { ApiError } from "@/lib/api/ApiError";
 import { formatOrderDateTime } from "@/lib/orders/orderFormat";
 import { BarList, StackedColumnChart } from "./AnalyticsCharts";
+import { DateField } from "@/components/forms/DateField";
+import { plural } from "@/lib/shared/plural";
 
 // /admin/analytics: the server's figures for every /admin/analytics/*
 // endpoint, nothing recomputed. One date range drives the dated reports
@@ -122,17 +124,11 @@ export function AnalyticsView() {
         }}
         className="mt-6 flex flex-wrap items-end gap-4 rounded-card border border-outline-variant/40 bg-surface-container-lowest p-4 shadow-sm tablet:p-6"
       >
-        <div className="min-w-[160px]">
-          <TextField label="From" type="date" value={fromDraft} onChange={(e) => setFromDraft(e.target.value)} />
+        <div className="min-w-[300px]">
+          <DateField label="From" value={fromDraft} onChange={setFromDraft} />
         </div>
-        <div className="min-w-[160px]">
-          <TextField
-            label="To"
-            type="date"
-            value={toDraft}
-            onChange={(e) => setToDraft(e.target.value)}
-            error={rangeError ?? undefined}
-          />
+        <div className="min-w-[300px]">
+          <DateField label="To" value={toDraft} onChange={setToDraft} error={rangeError ?? undefined} />
         </div>
         <Button type="submit">Apply</Button>
         <Button
@@ -177,7 +173,7 @@ export function AnalyticsView() {
 
         <AdminSection title="Revenue">
           <div className="flex flex-wrap items-end gap-4">
-            <div className="min-w-[160px]">
+            <div className="min-w-[300px]">
               <SelectField label="Group by" value={groupBy} onChange={(e) => setGroupBy(e.target.value as RevenueGroupBy)}>
                 <option value="day">Day</option>
                 <option value="week">Week</option>
@@ -314,7 +310,7 @@ export function AnalyticsView() {
             <QueryState query={wishlist} />
             {wishlist.data && (
               <>
-                <p className="text-body-md text-on-surface">{wishlist.data.total_active} active wishlist entries</p>
+                <p className="text-body-md text-on-surface">{plural(wishlist.data.total_active, "active wishlist entry", "active wishlist entries")}</p>
                 {wishlist.data.most_wishlisted.length > 0 && (
                   <BarList
                     label="Wishlist count by product"
@@ -354,7 +350,7 @@ export function AnalyticsView() {
                         {p.name}
                       </Link>
                       <span className="flex items-center gap-2 text-on-surface">
-                        {p.average_rating} ★ · {p.review_count} reviews
+                        {p.average_rating} ★ · {plural(p.review_count, "review")}
                         {!p.is_visible && <StatusBadge label="Hidden" tone="neutral" />}
                       </span>
                     </li>

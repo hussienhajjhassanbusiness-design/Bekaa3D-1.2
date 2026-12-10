@@ -32,7 +32,7 @@ export default async function Home() {
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
       <HeroSection
-        supportingCopy="Ready-made physical prints in a choice of material and color, and digital design files, emailed after payment, for anyone running their own printer."
+        supportingCopy="Ready-made physical prints, made as shown on each product page, and digital design files, emailed after payment, for anyone running their own printer."
         primaryCta={{ label: "Shop Now", href: "/shop" }}
         secondaryCta={{ label: "Learn More", href: "/about" }}
       />

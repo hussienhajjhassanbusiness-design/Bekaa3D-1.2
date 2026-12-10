@@ -25,7 +25,7 @@ export default function AboutPage() {
       <div className="mx-auto max-w-3xl">
         <p className="mb-3 font-label text-label-caps uppercase tracking-widest text-primary">Our story</p>
         <h1 className="font-display text-display text-on-surface">About Bekaa3D</h1>
-        <p className="mt-4 text-body-lg text-on-surface-variant">Engineered Grade 3D Solutions.</p>
+        <p className="mt-4 text-body-lg text-on-surface-variant">Engineering-grade 3D Solutions.</p>
 
         <div className="mt-10 flex flex-col gap-6 rounded-card border border-outline-variant/30 bg-surface-container-lowest p-6 text-body-md text-on-surface-variant shadow-sm tablet:p-8">
           <p>
@@ -34,9 +34,9 @@ export default function AboutPage() {
             for makers who want to print it themselves.
           </p>
           <p>
-            Our catalogue covers two kinds of products: ready-made physical prints, available in a choice of material
-            and color where applicable, and digital design files, emailed after payment, for anyone running their own printer. Each product
-            page lists exactly what that item includes and how it can be purchased.
+            Our catalogue covers two kinds of products: ready-made physical prints, each made in the material and color
+            shown on its product page, and digital design files, emailed after payment, for anyone running their own
+            printer. Each product page lists exactly what that item includes and how it can be purchased.
           </p>
           <p>
             We treat precision and finish as the baseline, not the upsell — the same engineering discipline behind our

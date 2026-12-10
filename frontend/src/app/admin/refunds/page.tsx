@@ -3,7 +3,6 @@
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { TextField } from "@/components/forms/TextField";
 import { dayEndExclusive, dayStart } from "@/lib/admin/dateRange";
 import { isOrderId } from "@/lib/orders/orderModel";
 import { AdminTable, type AdminTableColumn } from "@/components/admin/AdminTable";
@@ -18,6 +17,7 @@ import type { AdminRefundsQueryParams, RefundDetailDTO } from "@/lib/admin/payme
 import { useAdminRefunds } from "@/lib/admin/payments/useAdminPayments";
 import { useCursorPagination } from "@/lib/admin/useCursorPagination";
 import { formatOrderDateTime } from "@/lib/orders/orderFormat";
+import { DateField } from "@/components/forms/DateField";
 
 // FVS-028 (phase 5I) — GET /api/v1/admin/refunds. Default: the obligations
 // queue (pending or still owed, oldest first); "History" is queue=false.
@@ -89,9 +89,9 @@ function AdminRefundsPageContent() {
           </Link>
         </p>
       )}
-      <div className="mt-6 grid gap-4 rounded-card border border-outline-variant/40 bg-surface-container-lowest p-4 shadow-sm tablet:p-6 tablet:grid-cols-2 desktop:grid-cols-5">
-        <TextField label="Recorded from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-        <TextField label="Recorded to" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+      <div className="mt-6 grid gap-4 rounded-card border border-outline-variant/40 bg-surface-container-lowest p-4 shadow-sm tablet:p-6 tablet:grid-cols-2 desktop:grid-cols-3">
+        <DateField label="Recorded from" value={from} onChange={setFrom} />
+        <DateField label="Recorded to" value={to} onChange={setTo} />
         <SelectField
           label="View"
           value={filters.queue ? "queue" : "history"}

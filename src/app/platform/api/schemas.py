@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.platform.domain.entities import AuditLogEntry, Setting
 from app.platform.domain.enums import SettingType
@@ -122,7 +122,7 @@ class AuditLogPage(BaseModel):
 
 
 class PublicSettingsRead(BaseModel):
-    """The six allowlisted settings, and nothing else.
+    """The seven allowlisted settings, and nothing else.
 
     This is a **fixed schema, not a dictionary**, and that is the whole security
     design. A new row in the `settings` table has no field here to land in, so a
@@ -143,3 +143,6 @@ class PublicSettingsRead(BaseModel):
     pickup_address: str | None
     pickup_hours: str | None
     whatsapp_number: str | None
+    manual_payment_hold_period: int = Field(
+        description="Seconds a transfer (manual) order is held unpaid before it is released."
+    )

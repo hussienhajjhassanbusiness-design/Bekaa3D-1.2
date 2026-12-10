@@ -65,19 +65,22 @@ describe("ProfileCard", () => {
     expect(screen.getByText(/verified/i)).toBeInTheDocument();
   });
 
-  it("shows a human-readable unverified status and a banner when email_verified is false", () => {
+  it("shows a human-readable unverified status, leaving the prompt to the site-wide banner", () => {
     mockedUseAuth.mockReturnValue(authState({ isAuthenticated: true, user: UNVERIFIED_USER }));
     render(<ProfileCard />);
 
     expect(screen.getByText(/not verified/i)).toBeInTheDocument();
-    expect(screen.getByText(/isn.t verified yet/i)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /resend/i })).not.toBeInTheDocument();
   });
 
-  it("the unverified banner links to the existing FVS-002 resend route, never a new one", () => {
-    mockedUseAuth.mockReturnValue(authState({ isAuthenticated: true, user: UNVERIFIED_USER }));
-    render(<ProfileCard />);
+  it("lets a long email wrap at the @, never mid-word", () => {
+    const email = "a.very.long.local.part.for.wrapping@example-domain.com";
+    mockedUseAuth.mockReturnValue(authState({ isAuthenticated: true, user: { ...VERIFIED_USER, email } }));
+    const { container } = render(<ProfileCard />);
 
-    expect(screen.getByRole("link", { name: /resend/i })).toHaveAttribute("href", "/verify-email/resend");
+    const shown = screen.getByText((_, node) => node?.tagName === "SPAN" && node.textContent === email);
+    expect(shown.querySelector("wbr")).not.toBeNull();
+    expect(container.querySelector(".break-all")).toBeNull();
   });
 
   it("the unverified banner is absent entirely when the email is verified", () => {

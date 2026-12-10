@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { AUTH_SESSION_QUERY_KEY } from "@/lib/auth/authSession";
 import { useAuth } from "@/lib/auth/AuthProvider";
-import { CART_MESSAGES, describeCartWriteError } from "@/lib/cart/cartErrors";
+import { describeCartWriteError } from "@/lib/cart/cartErrors";
 import { useCart, useRemoveCartItem, useSetCartItemQuantity } from "@/lib/cart/useCart";
 import { Container } from "@/components/ui/Container";
 import { CartPage } from "./CartPage";
@@ -101,7 +101,6 @@ export function CartView() {
         onRemove={(productId) => void handleRemove(productId)}
         pendingProductIds={pending}
         lineErrors={lineErrors}
-        notice={auth.user && !auth.user.emailVerified ? CART_MESSAGES.verifyEmail : undefined}
         canCheckout={Boolean(auth.user?.emailVerified)}
       />
     </Container>

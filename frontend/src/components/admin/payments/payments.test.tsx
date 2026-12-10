@@ -149,7 +149,7 @@ describe("AdminPaymentView", () => {
       />
     );
     expect(screen.getByRole("heading", { level: 1, name: "Payment for order B3D-R1" })).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "Payment" })).toHaveTextContent("Online (mock provider)");
+    expect(screen.getByRole("region", { name: "Payment" })).toHaveTextContent("Test payment");
     expect(screen.getByRole("region", { name: "Provider events" })).toHaveTextContent("Processing failed");
     expect(screen.getByRole("region", { name: "History" })).toHaveTextContent("Verified as paid");
     expect(document.body).not.toHaveTextContent(/RAW/);

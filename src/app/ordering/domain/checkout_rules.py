@@ -11,7 +11,7 @@ from app.catalog.application.ports import (
     PurchaseRefusal,
     purchase_refusal,
 )
-from app.ordering.domain.cart_rules import cap_for
+from app.ordering.domain.cart_rules import CartLineView, cap_for
 from app.ordering.domain.entities import CartLine
 from app.ordering.domain.enums import FulfillmentMethod, PaymentMethod
 from app.ordering.domain.exceptions import (
@@ -147,10 +147,27 @@ def price_lines(
     return tuple(priced)
 
 
-def totals(lines: Sequence[NewOrderLine]) -> Totals:
+def _totals_of(subtotal: int) -> Totals:
     """No tax and no shipping in V1 (BR-059, ADR-024 d1)."""
-    subtotal = sum(line.line_total_cents for line in lines)
     return Totals(subtotal_cents=subtotal, tax_cents=0, total_cents=subtotal, currency="USD")
+
+
+def totals(lines: Sequence[NewOrderLine]) -> Totals:
+    return _totals_of(sum(line.line_total_cents for line in lines))
+
+
+def cart_totals(lines: Sequence[CartLineView]) -> Totals | None:
+    """What checkout would charge now: live price times quantity. None when the cart is
+    empty or checkout would refuse a line (no live USD price, refused, over its cap)."""
+    subtotal = 0
+    for view in lines:
+        price = view.current_price_cents
+        if price is None or view.refusal is not None or view.over_cap:
+            return None
+        if view.line.currency != "USD":
+            return None
+        subtotal += price * view.line.quantity
+    return _totals_of(subtotal) if lines else None
 
 
 def require_consent(command: CheckoutCommand, *, has_stl: bool) -> None:

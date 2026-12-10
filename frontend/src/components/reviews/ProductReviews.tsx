@@ -88,16 +88,8 @@ function WriteReview({ productId, verified }: { productId: string; verified: boo
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (!verified) {
-    return (
-      <p className="text-body-md text-on-surface-variant">
-        Verify your email address to write a review.{" "}
-        <Link href="/verify-email/resend" className={TEXT_LINK}>
-          Resend the verification email
-        </Link>
-      </p>
-    );
-  }
+  // VerifyEmailBanner is the one prompt for an unverified customer.
+  if (!verified) return null;
   if (!open) {
     return (
       <div>

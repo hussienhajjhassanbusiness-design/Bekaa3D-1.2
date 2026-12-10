@@ -11,6 +11,7 @@ import { FULFILLMENT_COPY } from "@/lib/checkout/checkoutCopy";
 import type { PickupOption } from "@/lib/checkout/checkoutEligibility";
 import { MAX_CONTACT_PHONE } from "@/lib/checkout/checkoutPayload";
 import type { FulfillmentMethod } from "@/lib/checkout/checkoutTypes";
+import { CheckoutAddressDialog } from "./CheckoutAddressDialog";
 import { CheckoutStepHeading } from "./CheckoutStepHeading";
 import {
   CHOICE_CARD_CLASSES,
@@ -29,6 +30,8 @@ export interface FulfillmentSectionProps {
   onRetryAddresses: () => void;
   addressId: string | null;
   onAddressChange: (addressId: string) => void;
+  // A new address saved from checkout; the parent selects it.
+  onAddressCreated?: (addressId: string) => void;
   contactPhone: string;
   onContactPhoneChange: (value: string) => void;
   pickup: PickupOption;
@@ -122,10 +125,18 @@ function DeliveryAddressPicker({
   onRetryAddresses,
   addressId,
   onAddressChange,
+  onAddressCreated,
   errors,
   disabled,
 }: FulfillmentSectionProps) {
   const errorId = useId();
+  const adder = (
+    <CheckoutAddressDialog
+      onCreated={onAddressCreated ?? onAddressChange}
+      isFirstAddress={addresses.length === 0}
+      disabled={disabled}
+    />
+  );
 
   if (addressesLoading) {
     return (
@@ -156,15 +167,12 @@ function DeliveryAddressPicker({
     <fieldset className="min-w-0" disabled={disabled} aria-describedby={errors.addressId ? errorId : undefined}>
       <legend className={subLegendClass}>Delivery address</legend>
       {addresses.length === 0 ? (
-        <div className="flex items-start gap-3 rounded-card border border-dashed border-outline-variant bg-surface-container-low p-4 text-sm text-on-surface">
-          <Icon name="location-on" className="mt-px h-5 w-5 text-outline" />
-          <p>
-            You don&apos;t have a saved address yet.{" "}
-            <Link href="/account/addresses" className={textLinkClass}>
-              Add an address
-            </Link>{" "}
-            in your account, then come back to check out.
+        <div className="flex flex-col items-start gap-3 rounded-card border border-dashed border-outline-variant bg-surface-container-low p-4 text-sm text-on-surface">
+          <p className="flex items-start gap-3">
+            <Icon name="location-on" className="mt-px h-5 w-5 text-outline" />
+            <span>You don&apos;t have a saved address yet. Add one here; your order stays as it is.</span>
           </p>
+          {adder}
         </div>
       ) : (
         <div className="flex flex-col gap-3">
@@ -192,9 +200,12 @@ function DeliveryAddressPicker({
               </label>
             ))}
           </div>
-          <Link href="/account/addresses" className={`${textLinkClass} self-start py-2 text-xs`}>
-            Manage addresses
-          </Link>
+          <div className="flex flex-wrap items-center gap-4">
+            {adder}
+            <Link href="/account/addresses" className={`${textLinkClass} py-2 text-xs`}>
+              Manage addresses
+            </Link>
+          </div>
         </div>
       )}
       {errors.addressId && (

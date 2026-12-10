@@ -54,8 +54,8 @@ def test_the_registry_holds_exactly_the_required_settings() -> None:
     assert len(ALL_KEYS) == len(REQUIRED_KEYS)
 
 
-def test_the_public_allowlist_is_exactly_the_six_documented_keys() -> None:
-    """settings-registry.md lists these six under PublicSettingsRead (VS-028).
+def test_the_public_allowlist_is_exactly_the_seven_documented_keys() -> None:
+    """settings-registry.md lists these seven under PublicSettingsRead (VS-028, ADR-056).
 
     Hard-coded rather than filtered out of the registry, because the whole
     security property is that this set does not drift: a test that recomputed it
@@ -63,6 +63,7 @@ def test_the_public_allowlist_is_exactly_the_six_documented_keys() -> None:
     """
     assert PUBLIC_KEYS == (
         "accepting_orders",
+        "manual_payment_hold_period",
         "cash_payment_enabled",
         "cash_max_order_total",
         "pickup_address",
@@ -80,7 +81,6 @@ def test_no_internal_setting_is_marked_public() -> None:
         "offer_rejection_cooldown",
         "minimum_offer_percentage",
         "checkout_hold_period",
-        "manual_payment_hold_period",
         "unverified_account_purge_period",
         "cash_max_open_orders",
         "manual_max_open_orders",

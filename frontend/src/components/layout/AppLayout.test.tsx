@@ -16,6 +16,7 @@ vi.mock("./HeaderCartLink", () => ({ HeaderCartLink: () => <a href="/cart">Cart<
 // The header auth entry reads the auth session (HeaderAccountLink.test.tsx).
 vi.mock("./HeaderAccountLink", () => ({ HeaderAccountLink: () => <a href="/login">Sign in</a> }));
 vi.mock("./AdminPanelLink", () => ({ AdminPanelLink: () => null }));
+vi.mock("./VerifyEmailBanner", () => ({ VerifyEmailBanner: () => null }));
 // Storefront chrome (Batch 9): these tests cover the non-admin case;
 // SiteChrome.test.tsx covers the admin switch.
 vi.mock("./useAdminChrome", () => ({ useAdminChrome: () => false }));

@@ -10,9 +10,11 @@ import pytest
 from app.catalog.application.ports import CartProduct
 from app.catalog.domain.enums import PurchaseMode
 from app.catalog.domain.product_image import ProductImage
+from app.ordering.domain.cart_rules import view_line
 from app.ordering.domain.checkout_rules import (
     AcceptedPrice,
     CheckoutCommand,
+    cart_totals,
     collect_refusals,
     price_changes,
     price_lines,
@@ -144,6 +146,58 @@ def test_totals_have_no_tax_and_no_shipping() -> None:
     a, b = stl(price_cents=700), stl(price_cents=300)
     result = totals(price_lines([line(a, 1), line(b, 1)], by_id(a, b)))
     assert (result.subtotal_cents, result.tax_cents, result.total_cents) == (1000, 0, 1000)
+
+
+def test_cart_totals_use_the_live_price_times_quantity_not_the_snapshot() -> None:
+    lamp, file = physical(price_cents=1250), stl(price_cents=400)
+    views = [view_line(line(lamp, 3, snapshot=999), lamp), view_line(line(file, 1), file)]
+    result = cart_totals(views)
+    assert result is not None
+    assert (result.subtotal_cents, result.tax_cents, result.total_cents) == (4150, 0, 4150)
+    assert result.currency == "USD"
+
+
+def test_cart_totals_match_what_checkout_would_charge() -> None:
+    a, b = physical(price_cents=1999), stl(price_cents=501)
+    lines = [line(a, 2), line(b, 1)]
+    shown = cart_totals([view_line(item, by_id(a, b)[item.product_id]) for item in lines])
+    assert shown == totals(price_lines(lines, by_id(a, b)))
+
+
+def test_an_empty_cart_has_no_total() -> None:
+    assert cart_totals([]) is None
+
+
+def test_a_line_without_a_live_price_withholds_the_total() -> None:
+    listed, hidden = physical(), physical(listed=False)
+    views = [view_line(line(listed, 1), listed), view_line(line(hidden, 1), hidden)]
+    assert cart_totals(views) is None
+    assert cart_totals([view_line(line(listed, 1), None)]) is None
+
+
+@pytest.mark.parametrize(
+    "refused",
+    [physical(is_available=False), physical(purchase_mode=PurchaseMode.WHATSAPP_ONLY)],
+    ids=["unavailable", "whatsapp-only"],
+)
+def test_a_line_checkout_would_refuse_withholds_the_total(refused: CartProduct) -> None:
+    fine = physical()
+    views = [view_line(line(fine, 1), fine), view_line(line(refused, 1), refused)]
+    assert views[1].refusal is not None
+    assert cart_totals(views) is None
+
+
+def test_a_line_over_its_cap_withholds_the_total() -> None:
+    capped = physical(max_quantity_per_line=2)
+    view = view_line(line(capped, 5), capped)
+    assert view.over_cap
+    assert cart_totals([view]) is None
+
+
+def test_a_line_in_another_currency_withholds_the_total() -> None:
+    lamp = physical()
+    view = view_line(replace(line(lamp, 1), currency="EUR"), lamp)
+    assert cart_totals([view]) is None
 
 
 def test_stl_lines_need_the_final_sale_consent() -> None:

@@ -2,6 +2,8 @@ export interface ShopUrlState {
   category: readonly string[];
   material: readonly string[];
   colour: readonly string[];
+  // `?type=physical|stl`: the product type facet (backend `type` filter).
+  type: readonly string[];
   sort: string | null;
   q: string;
   // `?promotion=<id>`: the homepage campaign's "Shop promotion" link. The id is
@@ -10,7 +12,7 @@ export interface ShopUrlState {
   cursor: string | null;
 }
 
-const FACET_KEYS = ["category", "material", "colour"] as const;
+const FACET_KEYS = ["category", "material", "colour", "type"] as const;
 
 // #ARCHITECTURE-CATALOGUE-URL-STATE
 //
@@ -50,6 +52,7 @@ export function parseShopUrlState(params: URLSearchParams): ShopUrlState {
     category: readFacetValues("category"),
     material: readFacetValues("material"),
     colour: readFacetValues("colour"),
+    type: readFacetValues("type"),
     sort: readSingle("sort"),
     q: params.get("q") ?? "",
     promotion: readSingle("promotion"),

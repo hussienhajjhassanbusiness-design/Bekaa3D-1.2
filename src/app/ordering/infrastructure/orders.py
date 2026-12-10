@@ -396,6 +396,14 @@ class SqlOrderStore:
         )
         return int(getattr(result, "rowcount", 0))
 
+    async def count_stl_awaiting(self) -> int:
+        """The admin to-do count; the rows of the delivery queue (`ix_order_items_stl_awaiting`)."""
+        query = select(func.count()).where(
+            _I.product_type == ProductType.STL,
+            _I.fulfillment_status == OrderItemStatus.AWAITING_DELIVERY,
+        )
+        return int((await self._session.execute(query)).scalar_one())
+
     async def stl_delivery_page(
         self,
         *,

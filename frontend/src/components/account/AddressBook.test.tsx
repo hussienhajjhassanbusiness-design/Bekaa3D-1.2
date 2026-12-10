@@ -301,16 +301,31 @@ describe("AddressBook", () => {
     await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
   });
 
-  it("an unverified customer sees why writes will be refused, with a link to resend verification", async () => {
+  it("an unverified customer gets a disabled Add an address and no second verify banner", async () => {
     authAs(false);
     vi.spyOn(addressesApi, "listAddresses").mockResolvedValue({ items: [] });
     renderBook();
 
-    expect(await screen.findByText(/verify your email to add or change saved addresses/i)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /resend the verification email/i })).toHaveAttribute(
-      "href",
-      "/verify-email/resend"
-    );
+    expect(await screen.findByRole("button", { name: "Add an address" })).toBeDisabled();
+    expect(screen.getByText(/once your email is verified/i)).toBeInTheDocument();
+    // The site-wide VerifyEmailBanner is the one prompt (it lives in the chrome).
+    expect(screen.queryByRole("link", { name: /resend the verification email/i })).not.toBeInTheDocument();
+  });
+
+  it("an unverified customer with addresses cannot open the add form from the header", async () => {
+    authAs(false);
+    vi.spyOn(addressesApi, "listAddresses").mockResolvedValue({ items: [HOME] });
+    renderBook();
+
+    await screen.findByRole("heading", { name: "Home" });
+    expect(screen.getByRole("button", { name: "Add address" })).toBeDisabled();
+  });
+
+  it("a verified customer can add an address", async () => {
+    vi.spyOn(addressesApi, "listAddresses").mockResolvedValue({ items: [] });
+    renderBook();
+
+    expect(await screen.findByRole("button", { name: "Add an address" })).toBeEnabled();
   });
 
   it("never shows shipping-zone, fee or free-shipping wording (ADR-024)", async () => {

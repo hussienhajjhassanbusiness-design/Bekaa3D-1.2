@@ -41,7 +41,15 @@ const SORT_OPTIONS: readonly SortOption[] = [
   { value: "-average_rating", label: "Highest Rated" },
 ];
 
-type FacetKey = "category" | "material" | "colour";
+type FacetKey = "category" | "material" | "colour" | "type";
+
+// The backend's two product types, under their display names (ADR-055); "" is All (no ?type=).
+const ALL_TYPES = "";
+const TYPE_OPTIONS = [
+  { value: ALL_TYPES, label: "All" },
+  { value: "physical", label: "Physical" },
+  { value: "stl", label: "Digital file" },
+] as const;
 
 // The filter aside appears from the `desktop` breakpoint; below it, the drawer.
 const DESKTOP_QUERY = "(min-width: 1024px)";
@@ -89,13 +97,23 @@ export function ShopView() {
   function handleFacetChange(facet: FacetKey, value: string, checked: boolean) {
     const isCurrentlySelected = urlState[facet][0] === value;
     if (checked) {
-      updateUrl({ [facet]: [value] });
+      // Choosing All (an empty value) clears the facet.
+      updateUrl({ [facet]: value === ALL_TYPES ? [] : [value] });
     } else if (isCurrentlySelected) {
       updateUrl({ [facet]: [] });
     }
   }
 
+  // An unknown ?type= is ignored by the API adapter, so it shows as All.
+  const urlType = urlState.type[0];
+  const selectedType = urlType === "physical" || urlType === "stl" ? urlType : ALL_TYPES;
   const facetGroups: readonly FacetGroup[] = [
+    {
+      id: "type",
+      legend: "Product type",
+      kind: "radio",
+      options: TYPE_OPTIONS.map((option) => ({ ...option, checked: selectedType === option.value })),
+    },
     {
       id: "category",
       legend: "Category",
@@ -126,7 +144,7 @@ export function ShopView() {
   ];
 
   const appliedFilters: AppliedFilter[] = facetGroups.flatMap((group) =>
-    group.options.filter((option) => option.checked).map((option) => ({
+    group.options.filter((option) => option.checked && option.value !== ALL_TYPES).map((option) => ({
       groupId: group.id,
       value: option.value,
       label: option.label,
@@ -134,7 +152,7 @@ export function ShopView() {
   );
 
   function handleClearAll() {
-    updateUrl({ category: [], material: [], colour: [], promotion: null });
+    updateUrl({ category: [], material: [], colour: [], type: [], promotion: null });
   }
 
   // `?promotion=` lists what the server says an ACTIVE promotion covers; the

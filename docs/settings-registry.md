@@ -36,7 +36,7 @@ to apply now.
 | `offer_rejection_cooldown` | duration | seconds | `604800` (7 d) | 0 – 2 592 000 | ❌ |
 | `minimum_offer_percentage` | integer | percent | `70` | 0 – 100 | ❌ |
 | `checkout_hold_period` | duration | seconds | `1800` (30 min) | 300 – 7 200 | ❌ — also bounds payment retry (from `placed_at`); the release deadline runs from the later of placement and the latest attempt (VS-024) |
-| `manual_payment_hold_period` | duration | seconds | `604800` (7 d) | 3 600 – 2 592 000 | ❌ — `checkout_hold_period`'s role when the latest attempt is `manual`: the order is released automatically at its deadline (VS-050, ADR-049) |
+| `manual_payment_hold_period` | duration | seconds | `604800` (7 d) | 3 600 – 2 592 000 | ✅ (ADR-056) — `checkout_hold_period`'s role when the latest attempt is `manual`: the order is released automatically at its deadline (VS-050, ADR-049) |
 | `unverified_account_purge_period` | duration | seconds | `2592000` (30 d) | 604 800 – 7 776 000 | ❌ |
 | `cash_payment_enabled` | boolean | — | `true` | — | ✅ |
 | `cash_max_open_orders` | integer | unpaid, uncancelled cash orders, plus those the customer cancelled in the last 24 h (ADR-038 d23), / customer or contact phone | `1` | 1 – 10 | ❌ |
@@ -112,12 +112,12 @@ The model sets `JSONB(none_as_null=False)` so Python `None` is written as JSON
 
 ## Public settings
 
-`GET /api/v1/settings/public` is unauthenticated and returns exactly six keys (VS-028,
-2026-10-20; before it, `free_shipping_threshold` was the fifth key and the cash keys were
-absent):
+`GET /api/v1/settings/public` is unauthenticated and returns exactly seven keys (VS-028,
+2026-10-20, then ADR-056 added `manual_payment_hold_period` on 2026-12-09 so checkout can
+state how long a transfer order is held):
 
 ```
-accepting_orders, cash_payment_enabled, cash_max_order_total, pickup_address, pickup_hours, whatsapp_number
+accepting_orders, manual_payment_hold_period, cash_payment_enabled, cash_max_order_total, pickup_address, pickup_hours, whatsapp_number
 ```
 
 Two independent things stop an internal setting leaking, and **both** would have
@@ -136,7 +136,7 @@ VS-028 changed the allowlist this way (ADR-024): `free_shipping_threshold` left 
 `cash_payment_enabled` and `cash_max_order_total` joined it, through the registry and
 `PublicSettingsRead` together, as described above.
 
-Of today's nineteen seeded keys, the thirteen not in the six-key list are internal. `daily_download_cap` was deleted by VS-023b (ADR-019: no files are downloaded).
+Of today's nineteen seeded keys, the twelve not in the seven-key list are internal. `daily_download_cap` was deleted by VS-023b (ADR-019: no files are downloaded).
 Its migration, `7a1c3e9b5d24`, re-seeds it on downgrade.
 
 ## Validation
@@ -165,7 +165,7 @@ not just the first.
 | `GET /api/v1/admin/settings` | Admin + MFA | Cursor page, ordered by key; `limit` (default 20, max 100), `prefix`, `type` |
 | `GET /api/v1/admin/settings/{key}` | Admin + MFA | `404` for an unknown key |
 | `PATCH /api/v1/admin/settings/{key}` | Admin + MFA + CSRF | `422 SETTING_INVALID` on a bad value; audited |
-| `GET /api/v1/settings/public` | Public | The six allowlisted keys (VS-028); 3,600/hour per IP; `Cache-Control: public, max-age=60`, so an edit reaches storefronts within a minute |
+| `GET /api/v1/settings/public` | Public | The seven allowlisted keys (VS-028, ADR-056); 3,600/hour per IP; `Cache-Control: public, max-age=60`, so an edit reaches storefronts within a minute |
 
 Keys cannot be created through the API. A new setting arrives as a registry
 entry plus a migration that seeds its row.

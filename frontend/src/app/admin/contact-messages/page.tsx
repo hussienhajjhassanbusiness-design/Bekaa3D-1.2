@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { LoadingSpinner } from "@/components/feedback/LoadingSpinner";
 import { useQuery } from "@tanstack/react-query";
 import { AdminTable, type AdminTableColumn } from "@/components/admin/AdminTable";
 import { StatusBadge } from "@/components/admin/StatusBadge";
@@ -23,12 +25,14 @@ import { dayEndExclusive, dayStart } from "@/lib/admin/dateRange";
 import { useCursorPagination } from "@/lib/admin/useCursorPagination";
 import type { ApiError } from "@/lib/api/ApiError";
 import { formatOrderDateTime } from "@/lib/orders/orderFormat";
+import { DateField } from "@/components/forms/DateField";
 
 // FVS (phase 6B-1) — /admin/contact-messages, the contact queue
 // (GET /api/v1/admin/contact-messages). Server order: new first, then oldest
 // first. Filters are exactly the backend's: status, received date range,
 // exact sender email. Filters live in component state only — the sender
-// email (PII) is never written to the page URL.
+// email (PII) is never written to the page URL; ?status= (the "To do" page's
+// link, ADR-057) opens the list on that status.
 
 const COLUMNS: readonly AdminTableColumn<ContactMessageDTO>[] = [
   {
@@ -66,8 +70,15 @@ const COLUMNS: readonly AdminTableColumn<ContactMessageDTO>[] = [
   { header: "Received", render: (row) => formatOrderDateTime(row.created_at) },
 ];
 
-export default function AdminContactMessagesPage() {
-  const [status, setStatus] = useState<ContactStatusFilter>("all");
+function AdminContactMessagesContent() {
+  const params = useSearchParams();
+  const urlStatus = normalizeContactStatusFilter(params.get("status"));
+  const [status, setStatus] = useState<ContactStatusFilter>(urlStatus);
+  const [seenUrlStatus, setSeenUrlStatus] = useState(urlStatus);
+  if (urlStatus !== seenUrlStatus) {
+    setSeenUrlStatus(urlStatus);
+    setStatus(urlStatus);
+  }
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [emailDraft, setEmailDraft] = useState("");
@@ -93,7 +104,7 @@ export default function AdminContactMessagesPage() {
         Messages from the contact form and customers&apos; order problem reports. Reply by email, then move the message
         along. Opening a message doesn&apos;t mark it read.
       </p>
-      <div className="mt-6 grid gap-4 rounded-card border border-outline-variant/40 bg-surface-container-lowest p-4 shadow-sm tablet:p-6 tablet:grid-cols-3">
+      <div className="mt-6 grid gap-4 rounded-card border border-outline-variant/40 bg-surface-container-lowest p-4 shadow-sm tablet:p-6 tablet:grid-cols-2 desktop:grid-cols-3">
         <SelectField
           label="Status"
           value={status}
@@ -106,8 +117,8 @@ export default function AdminContactMessagesPage() {
             </option>
           ))}
         </SelectField>
-        <TextField label="Received from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-        <TextField label="Received to" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+        <DateField label="Received from" value={from} onChange={setFrom} />
+        <DateField label="Received to" value={to} onChange={setTo} />
       </div>
       <form
         className="mt-3 flex flex-wrap items-end gap-2"
@@ -162,5 +173,14 @@ export default function AdminContactMessagesPage() {
         />
       </div>
     </>
+  );
+}
+
+// useSearchParams() needs a Suspense boundary to keep the page prerenderable.
+export default function AdminContactMessagesPage() {
+  return (
+    <Suspense fallback={<LoadingSpinner />}>
+      <AdminContactMessagesContent />
+    </Suspense>
   );
 }

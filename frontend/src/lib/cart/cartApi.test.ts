@@ -16,7 +16,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const EMPTY: CartReadDTO = { id: null, items: [], contains_physical: false, contains_digital: false, updated_at: null };
+const EMPTY: CartReadDTO = { id: null, items: [], contains_physical: false, contains_digital: false, subtotal: null, total: null, updated_at: null };
 const AUTH_REQUIRED = { kind: "http" as const, status: 401, code: "AUTH_REQUIRED", message: "x", raw: {} };
 
 describe("cartApi", () => {

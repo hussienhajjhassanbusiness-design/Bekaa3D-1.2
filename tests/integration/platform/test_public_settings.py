@@ -1,4 +1,4 @@
-"""`GET /api/v1/settings/public`: the six allowlisted keys, and nothing else.
+"""`GET /api/v1/settings/public`: the seven allowlisted keys, and nothing else.
 
 This endpoint is unauthenticated and reads a table that also holds internal
 business parameters - the offer floor, the abuse cap, the purge period. The
@@ -27,12 +27,13 @@ EXPECTED_FIELDS = {
     "pickup_address",
     "pickup_hours",
     "whatsapp_number",
+    "manual_payment_hold_period",
 }
 
 
 @pytest.mark.integration
 @pytest.mark.usefixtures("configured_app")
-def test_the_response_has_exactly_the_six_allowlisted_fields() -> None:
+def test_the_response_has_exactly_the_seven_allowlisted_fields() -> None:
     from app.main import app
 
     with TestClient(app) as client:
@@ -156,6 +157,19 @@ def test_free_shipping_threshold_is_gone_and_the_cash_keys_are_served() -> None:
     assert "free_shipping_threshold" not in body
     assert body["cash_payment_enabled"] is True
     assert body["cash_max_order_total"] == {"amount_cents": 10_000, "currency": "USD"}
+
+
+@pytest.mark.integration
+@pytest.mark.usefixtures("configured_app")
+def test_the_manual_payment_hold_period_is_served_in_seconds() -> None:
+    """Checkout says how many days a transfer order is held, from this value."""
+    from app.main import app
+
+    with TestClient(app) as client:
+        body = client.get(PUBLIC_PATH).json()
+
+    assert body["manual_payment_hold_period"] == 604_800
+    assert REGISTRY["manual_payment_hold_period"].is_public is True
 
 
 @pytest.mark.integration

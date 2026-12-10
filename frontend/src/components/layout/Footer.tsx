@@ -105,7 +105,7 @@ export function Footer() {
               ))}
             </ul>
           </nav>
-          <p className="font-label text-label-caps uppercase text-on-surface-variant">Engineered Grade 3D Solutions</p>
+          <p className="font-label text-label-caps uppercase text-on-surface-variant">Engineering-grade 3D Solutions</p>
         </div>
       </div>
     </div>

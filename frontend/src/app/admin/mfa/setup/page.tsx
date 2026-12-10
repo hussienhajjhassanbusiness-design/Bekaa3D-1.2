@@ -10,6 +10,7 @@ import { RecoveryCodeList } from "@/components/auth/RecoveryCodeList";
 import { useMfaSetup, type MfaSetupResponse } from "@/lib/auth/useMfaSetup";
 import { useMfaSetupConfirm } from "@/lib/auth/useMfaSetupConfirm";
 import { AuthCard } from "@/components/auth/AuthShell";
+import { QrCode } from "@/components/auth/QrCode";
 
 // Phase 3 (FVS-005/P1-2) — MFA enrolment for an administrator whose
 // enrolment is incomplete. Reached either directly or via AdminGuard's
@@ -32,13 +33,9 @@ const ALREADY_ENABLED_MESSAGE = "Two-factor authentication is already set up for
 const MFA_INVALID_MESSAGE = "That code didn't match. Please try again.";
 const GENERIC_FAILURE_MESSAGE = "Something went wrong. Please try again.";
 
-// The otpauth URI embeds the raw secret as its `secret=` query value by
-// construction (it's the same credential, just URI-encoded for a QR/
-// authenticator-app deep link). Redacting it here keeps the manual-entry
-// secret above as the only place that value is shown as plain text —
-// avoids duplicating sensitive text across two elements for no UX benefit.
-function redactOtpauthSecret(otpauthUri: string, secret: string): string {
-  return otpauthUri.replace(secret, "••••••••");
+// Base32 in 4-character blocks; authenticator apps ignore the spaces.
+function groupSetupKey(secret: string): string {
+  return secret.match(/.{1,4}/g)?.join(" ") ?? secret;
 }
 
 function isHttpError(error: unknown, status: number, code: string): boolean {
@@ -93,9 +90,9 @@ export default function MfaSetupPage() {
 
   // Batch 4 (DERIVED: A4 admin auth card styling, rendered inside
   // AdminShell, so the card only, no canvas). Markup only: the secret is
-  // still shown once in step 2 and never again, the otpauth URI is still
-  // redacted, and recovery codes still need the acknowledgment. The
-  // shell itself is Batch 9.
+  // still shown once in step 2 and never again, the otpauth URI is shown
+  // only as a locally drawn QR code, and recovery codes still need the
+  // acknowledgment. The shell itself is Batch 9.
   if (step.kind === "password") {
     return (
       <div className="flex justify-center py-6">
@@ -135,15 +132,20 @@ export default function MfaSetupPage() {
           {failure && <Alert variant="error" message={failure} />}
           <div className="flex flex-col gap-3">
             <p className="text-body-md text-on-surface">
-              Scan this QR code with your authenticator app, or enter the secret manually:
+              Scan this QR code with your authenticator app, or enter the setup key manually:
             </p>
+            <div className="flex justify-center">
+              <QrCode value={step.setup.otpauth_uri} label="QR code for your authenticator app" />
+            </div>
             <div className="rounded-card border border-outline-variant/40 bg-surface-container-low p-4">
               <p className="font-label text-label-caps uppercase text-on-surface-variant">Setup key</p>
-              <p className="mt-2 break-all font-label text-body-md text-on-surface">{step.setup.secret}</p>
+              <p data-testid="mfa-setup-key" className="mt-2 break-words font-label text-body-md tracking-wider text-on-surface">
+                {groupSetupKey(step.setup.secret)}
+              </p>
+              <p className="mt-2 text-xs text-on-surface-variant">
+                Letters A–Z and digits 2–7 only: there is no 0 (zero) or 1 (one).
+              </p>
             </div>
-            <p className="break-all text-xs text-on-surface-variant">
-              {redactOtpauthSecret(step.setup.otpauth_uri, step.setup.secret)}
-            </p>
           </div>
           <form onSubmit={handleConfirm} className="flex flex-col gap-6">
             <TextField

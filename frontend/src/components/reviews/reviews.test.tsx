@@ -123,12 +123,13 @@ describe("ProductReviews", () => {
     expect(screen.getByRole("button", { name: "Post review" })).toBeInTheDocument();
   });
 
-  it("an unverified customer is told to verify instead of getting the form", async () => {
+  it("an unverified customer gets no form and no second verify prompt", async () => {
     viewer("unverified");
     vi.spyOn(reviewsApi, "listProductReviews").mockResolvedValue({ items: [], next_cursor: null });
     vi.spyOn(reviewsApi, "listAllMyReviews").mockResolvedValue([]);
     renderWithQuery(<ProductReviews productId="p-1" slug="dragon" />);
-    expect(await screen.findByText(/Verify your email address to write a review/)).toBeInTheDocument();
+    await waitFor(() => expect(reviewsApi.listProductReviews).toHaveBeenCalled());
+    expect(screen.queryByText(/verify your email/i)).toBeNull();
     expect(screen.queryByRole("button", { name: "Write a review" })).toBeNull();
   });
 

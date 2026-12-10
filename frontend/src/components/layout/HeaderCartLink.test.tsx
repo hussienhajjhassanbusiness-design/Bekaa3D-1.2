@@ -72,6 +72,8 @@ describe("HeaderCartLink", () => {
       items: [line, { ...line, product_id: "p-2", product_type: "stl", quantity: 1, max_quantity: null }],
       contains_physical: true,
       contains_digital: true,
+      subtotal: null,
+      total: null,
       updated_at: null,
     };
     vi.spyOn(cartApi, "getCart").mockResolvedValue(cart);
@@ -83,7 +85,7 @@ describe("HeaderCartLink", () => {
     viewer(true);
     const getSpy = vi
       .spyOn(cartApi, "getCart")
-      .mockResolvedValue({ id: null, items: [], contains_physical: false, contains_digital: false, updated_at: null });
+      .mockResolvedValue({ id: null, items: [], contains_physical: false, contains_digital: false, subtotal: null, total: null, updated_at: null });
     renderLink();
     await vi.waitFor(() => expect(getSpy).toHaveBeenCalled());
     expect(screen.getByRole("link", { name: "Cart" })).toBeInTheDocument();

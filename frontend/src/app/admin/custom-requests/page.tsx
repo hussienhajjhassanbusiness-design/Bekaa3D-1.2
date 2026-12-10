@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { LoadingSpinner } from "@/components/feedback/LoadingSpinner";
 import { useQuery } from "@tanstack/react-query";
 import { AdminTable, type AdminTableColumn } from "@/components/admin/AdminTable";
 import { StatusBadge } from "@/components/admin/StatusBadge";
@@ -29,12 +31,14 @@ import { dayEndExclusive, dayStart } from "@/lib/admin/dateRange";
 import { useCursorPagination } from "@/lib/admin/useCursorPagination";
 import type { ApiError } from "@/lib/api/ApiError";
 import { formatOrderDate } from "@/lib/orders/orderFormat";
+import { DateField } from "@/components/forms/DateField";
 
 // FVS (phase 6B-2) — /admin/custom-requests, the Bring Your Idea pipeline
 // (GET /api/v1/admin/custom-requests) plus the server's funnel. Server
 // order: pipeline order, new first then oldest first; closed and lost last.
 // Filters are exactly the backend's: status, submitted range, exact email
-// (component state only — never written to the page URL).
+// (component state only — never written to the page URL). ?status= (the
+// "To do" page's link, ADR-057) opens the list on that status.
 
 const COLUMNS: readonly AdminTableColumn<CustomRequestSummaryDTO>[] = [
   {
@@ -70,8 +74,16 @@ const COLUMNS: readonly AdminTableColumn<CustomRequestSummaryDTO>[] = [
   { header: "Submitted", render: (row) => formatOrderDate(row.created_at) },
 ];
 
-export default function AdminCustomRequestsPage() {
-  const [status, setStatus] = useState<CustomRequestStatus | "">("");
+function AdminCustomRequestsContent() {
+  const params = useSearchParams();
+  const raw = params.get("status");
+  const urlStatus: CustomRequestStatus | "" = isCustomRequestStatus(raw) ? raw : "";
+  const [status, setStatus] = useState<CustomRequestStatus | "">(urlStatus);
+  const [seenUrlStatus, setSeenUrlStatus] = useState(urlStatus);
+  if (urlStatus !== seenUrlStatus) {
+    setSeenUrlStatus(urlStatus);
+    setStatus(urlStatus);
+  }
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [emailDraft, setEmailDraft] = useState("");
@@ -99,7 +111,7 @@ export default function AdminCustomRequestsPage() {
       </p>
       <CustomRequestFunnel />
       <h2 className="mt-10 font-headline text-headline-md text-on-surface">Requests</h2>
-      <div className="mt-4 grid gap-4 rounded-card border border-outline-variant/40 bg-surface-container-lowest p-4 shadow-sm tablet:p-6 tablet:grid-cols-3">
+      <div className="mt-4 grid gap-4 rounded-card border border-outline-variant/40 bg-surface-container-lowest p-4 shadow-sm tablet:p-6 tablet:grid-cols-2 desktop:grid-cols-3">
         <SelectField
           label="Status"
           value={status}
@@ -112,8 +124,8 @@ export default function AdminCustomRequestsPage() {
             </option>
           ))}
         </SelectField>
-        <TextField label="Submitted after" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-        <TextField label="Submitted before" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+        <DateField label="Submitted after" value={from} onChange={setFrom} />
+        <DateField label="Submitted before" value={to} onChange={setTo} />
       </div>
       <form
         className="mt-3 flex flex-wrap items-end gap-2"
@@ -168,5 +180,14 @@ export default function AdminCustomRequestsPage() {
         />
       </div>
     </>
+  );
+}
+
+// useSearchParams() needs a Suspense boundary to keep the page prerenderable.
+export default function AdminCustomRequestsPage() {
+  return (
+    <Suspense fallback={<LoadingSpinner />}>
+      <AdminCustomRequestsContent />
+    </Suspense>
   );
 }
