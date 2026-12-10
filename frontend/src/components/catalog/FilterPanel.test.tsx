@@ -117,3 +117,32 @@ describe("FilterPanel", () => {
     expect(spy).not.toHaveBeenCalled();
   });
 });
+
+describe("FilterPanel radio groups", () => {
+  const RADIO: FacetGroup = {
+    id: "kind",
+    legend: "Kind",
+    kind: "radio",
+    options: [
+      { value: "", label: "Any", checked: true },
+      { value: "a", label: "A", checked: false },
+    ],
+  };
+
+  it("renders one radio group per panel, and choosing reports the value as chosen", async () => {
+    const onChange = vi.fn();
+    render(
+      <>
+        <FilterPanel groups={[RADIO]} onChange={onChange} />
+        <FilterPanel groups={[RADIO]} onChange={() => {}} />
+      </>
+    );
+    const [first, second] = screen.getAllByRole("radio", { name: "A" });
+    expect(first).toHaveAttribute("name", screen.getAllByRole("radio", { name: "Any" })[0]!.getAttribute("name"));
+    expect(first!.getAttribute("name")).not.toBe(second!.getAttribute("name"));
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+
+    await userEvent.click(first!);
+    expect(onChange).toHaveBeenCalledWith("kind", "a", true);
+  });
+});
