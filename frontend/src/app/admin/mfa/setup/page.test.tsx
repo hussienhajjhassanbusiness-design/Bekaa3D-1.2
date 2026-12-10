@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import MfaSetupPage from "./page";
 import { useMfaSetup } from "@/lib/auth/useMfaSetup";
 import { useMfaSetupConfirm } from "@/lib/auth/useMfaSetupConfirm";
+import { decodeQrSvg } from "@/test/decodeQrSvg";
 
 // Phase 3 (FVS-005/P1-2) — MFA enrolment for an admin whose enrolment is
 // incomplete (reached via AdminGuard's mfaRequiredSignal redirect, or
@@ -27,8 +28,8 @@ function httpError(status: number, code: string) {
 }
 
 const SETUP_RESPONSE = {
-  secret: "ABCD1234SECRET",
-  otpauth_uri: "otpauth://totp/Bekaa3D:admin@example.com?secret=ABCD1234SECRET&issuer=Bekaa3D",
+  secret: "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP",
+  otpauth_uri: "otpauth://totp/Bekaa3D:admin%40example.com?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=Bekaa3D",
   issuer: "Bekaa3D",
   account_name: "admin@example.com",
 };
@@ -63,14 +64,32 @@ describe("MfaSetupPage", () => {
     expect(screen.getByRole("button", { name: /begin setup/i })).toBeInTheDocument();
   });
 
-  it("step 1 -> step 2: submitting the password calls useMfaSetup and shows the secret, otpauth URI, and a code field", async () => {
+  it("step 1 -> step 2: submitting the password calls useMfaSetup and shows the QR code, setup key and a code field", async () => {
     const user = userEvent.setup();
     mockedUseMfaSetupConfirm.mockReturnValue({ mutateAsync: vi.fn() } as never);
     const setupMutateAsync = await beginSetup(user);
 
     expect(setupMutateAsync).toHaveBeenCalledWith({ current_password: "hunter2" });
-    expect(screen.getByText(/ABCD1234SECRET/)).toBeInTheDocument();
-    expect(screen.getByText(/otpauth:\/\/totp/)).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: /qr code/i })).toBeInTheDocument();
+    expect(screen.getByTestId("mfa-setup-key")).toHaveTextContent("JBSW Y3DP EHPK 3PXP JBSW Y3DP EHPK 3PXP");
+    expect(screen.getByText(/no 0 \(zero\) or 1 \(one\)/i)).toBeInTheDocument();
+  });
+
+  it("step 2: the QR code decodes back to exactly the otpauth URI", async () => {
+    const user = userEvent.setup();
+    mockedUseMfaSetupConfirm.mockReturnValue({ mutateAsync: vi.fn() } as never);
+    await beginSetup(user);
+
+    const svg = screen.getByRole("img", { name: /qr code/i }) as unknown as SVGSVGElement;
+    expect(decodeQrSvg(svg)).toBe(SETUP_RESPONSE.otpauth_uri);
+  });
+
+  it("step 2: does not display the otpauth URI as text", async () => {
+    const user = userEvent.setup();
+    mockedUseMfaSetupConfirm.mockReturnValue({ mutateAsync: vi.fn() } as never);
+    await beginSetup(user);
+
+    expect(document.body.textContent).not.toContain("otpauth");
   });
 
   it("step 1 error: INVALID_CREDENTIALS shows a safe message and stays on step 1", async () => {
@@ -156,6 +175,7 @@ describe("MfaSetupPage", () => {
     await user.click(screen.getByRole("button", { name: /confirm/i }));
     await screen.findByText("aaaa-bbbb");
 
-    expect(screen.queryByText(/ABCD1234SECRET/)).toBeNull();
+    expect(document.body.textContent).not.toContain("JBSW");
+    expect(screen.queryByRole("img", { name: /qr code/i })).toBeNull();
   });
 });
