@@ -184,7 +184,8 @@ async def test_reject_arms_the_cooldown_and_a_resubmission_waits_for_it(
     assert (body["status"], body["turn"]) == ("rejected", None)
     assert datetime.fromisoformat(body["cooldown_until"]) == at + timedelta(days=7)
     assert body["rounds"][-1]["message"] == "too low"
-    assert (await side_effects(db_engine, offer))["emails"] == ["offer_rejected"]
+    effects = await side_effects(db_engine, offer)
+    assert (effects["emails"], effects["notifications"]) == ([], ["offer.rejected"])  # ADR-058
     retry = as_customer(customer.email, lambda c: submit(c, product))
     assert_problem(retry, 422, "OFFER_COOLDOWN_ACTIVE")
 
@@ -283,7 +284,8 @@ async def test_a_whole_negotiation_is_kept_round_by_round(
     ]
     assert detail["initial_amount"]["amount_cents"] == 700
     effects = await side_effects(db_engine, offer)
-    assert effects["emails"] == ["offer_countered", "offer_countered", "offer_accepted"]
+    # The customer's own accept is in-app only (SRS 16.1, ADR-058).
+    assert effects["emails"] == ["offer_countered", "offer_countered"]
 
 
 async def test_accepting_from_a_stale_admin_page_is_409_and_writes_nothing(

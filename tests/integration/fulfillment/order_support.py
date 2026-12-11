@@ -293,6 +293,21 @@ async def emails(engine: AsyncEngine, order_id: uuid.UUID) -> list[tuple[str, di
         return [(row.template, row.payload) for row in rows]
 
 
+async def notification_payloads(
+    engine: AsyncEngine, order_id: uuid.UUID
+) -> list[tuple[str, dict[str, Any]]]:
+    """`(event, payload)` per in-app notification: the only channel for most steps (ADR-058)."""
+    async with engine.connect() as conn:
+        rows = await conn.execute(
+            text(
+                "SELECT payload->>'event' AS event, payload FROM notifications"
+                " WHERE payload->>'order_id' = CAST(:o AS text) ORDER BY created_at, id"
+            ),
+            {"o": str(order_id)},
+        )
+        return [(str(row.event), row.payload) for row in rows]
+
+
 async def notifications(engine: AsyncEngine, order_id: uuid.UUID) -> list[str]:
     async with engine.connect() as conn:
         rows = await conn.scalars(

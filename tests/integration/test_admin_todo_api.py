@@ -36,8 +36,8 @@ KEYS = (
 def _counts(client: TestClient) -> dict[str, int]:
     response = client.get(TODO)
     assert response.status_code == 200, response.text
-    assert set(response.json()) == set(KEYS)
-    return dict(response.json())
+    assert set(response.json()) == {*KEYS, "emails"}
+    return {key: response.json()[key] for key in KEYS}
 
 
 async def _seed_one_of_each(db: AsyncSession) -> None:
@@ -94,3 +94,42 @@ async def test_the_counts_are_admin_only(db_session: AsyncSession) -> None:
     with client_for(main_app) as client:
         login(client, customer.email)
         assert_problem(client.get(TODO), 404, "NOT_FOUND")
+
+
+async def test_the_email_tile_counts_sends_this_month_and_today_against_the_settings(
+    db_session: AsyncSession,
+) -> None:
+    """ADR-058 d5: the "Emails this month: X / limit · today: Y / limit" tile."""
+    limits = {"email_monthly_limit": 1234, "email_daily_limit": 56}
+    for key, value in limits.items():
+        await db_session.execute(
+            text("UPDATE settings SET value = to_jsonb(CAST(:v AS integer)) WHERE key = :k"),
+            {"k": key, "v": value},
+        )
+    await db_session.commit()
+    try:
+        with client_for(main_app) as client:
+            await mfa_admin(client, db_session)
+            before = client.get(TODO).json()["emails"]
+            await db_session.execute(
+                text(
+                    "INSERT INTO email_outbox (recipient_email, template, payload, status, sent_at)"
+                    " VALUES ('tile@example.com', 'order_cancelled', '{}', 'sent', now()),"
+                    " ('tile@example.com', 'order_cancelled', '{}', 'pending', NULL)"
+                )
+            )
+            await db_session.commit()
+            after = client.get(TODO).json()["emails"]
+    finally:
+        for key, value in {"email_monthly_limit": 1000, "email_daily_limit": 100}.items():
+            await db_session.execute(
+                text("UPDATE settings SET value = to_jsonb(CAST(:v AS integer)) WHERE key = :k"),
+                {"k": key, "v": value},
+            )
+        await db_session.execute(
+            text("DELETE FROM email_outbox WHERE recipient_email = 'tile@example.com'")
+        )
+        await db_session.commit()
+    assert (after["monthly_limit"], after["daily_limit"]) == (1234, 56)
+    assert after["sent_this_month"] == before["sent_this_month"] + 1  # the pending row is not
+    assert after["sent_today"] == before["sent_today"] + 1

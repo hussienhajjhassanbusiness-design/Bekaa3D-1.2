@@ -322,6 +322,34 @@ def _admin_payment_alert(payload: dict[str, Any], site: _Site) -> Content:
     )
 
 
+def _admin_email_digest(payload: dict[str, Any], site: _Site) -> Content:
+    """ADR-058 d4: the daily summary that replaced most alert emails; counts only."""
+    waiting, alerts = (
+        _count(payload.get("transfer_orders_waiting")),
+        _count(payload.get("open_alerts")),
+    )
+    usage = (
+        f"Emails this month: {_count(payload.get('emails_sent_this_month'))} / "
+        f"{_count(payload.get('email_monthly_limit'))} · today: "
+        f"{_count(payload.get('emails_sent_today'))} / {_count(payload.get('email_daily_limit'))}"
+    )
+    return Content(
+        subject=f"[{BRAND}] Daily summary",
+        heading="Daily summary",
+        paragraphs=["What is waiting for you in the admin area today."],
+        facts=_facts(
+            ("Transfer orders waiting", str(waiting)),
+            ("Open alerts", str(alerts)),
+            ("Emails", usage),
+        ),
+        action=Action("Open the admin area", site.url("/admin")),
+    )
+
+
+def _count(value: Any) -> int:
+    return value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else 0
+
+
 def _generic(template: str, payload: dict[str, Any], site: _Site) -> Content:
     """Every template without its own wording yet (the follow-up in the VS-021 plan)."""
     if template == "order_stl_delivered":
@@ -353,6 +381,7 @@ _TEMPLATES: dict[str, Callable[[dict[str, Any], _Site], Content]] = {
     "order_refund_issued": _order_refund_issued,
     "order_refund_cancelled": _order_refund_cancelled,
     "admin_payment_alert": _admin_payment_alert,
+    "admin_email_digest": _admin_email_digest,
 }
 
 DEDICATED_TEMPLATES = frozenset(_TEMPLATES)

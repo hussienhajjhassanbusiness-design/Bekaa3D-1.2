@@ -82,17 +82,17 @@ In one transaction, locking `orders` and then every line by id (ADR-024 d9):
 
 ## What the customer hears and sees
 
-- **One email and one notification per order per visible step**, on the transition that brings the last live physical line to that step. Cancelled and refunded lines are not waited for.
+- **One notification per order per visible step**, on the transition that brings the last live physical line to that step. Cancelled and refunded lines are not waited for. Only ready for pickup and the cash handover's receipt are also emailed (SRS §16.1, [ADR-058](adr/ADR-058-email-reduction-and-sending-quota.md)).
 
-  | Step | Template | `payload.event` |
+  | Step | Email | `payload.event` |
   |---|---|---|
-  | `ready_to_ship` ("finished") | `order_ready` | `order.ready_to_ship` |
-  | `shipped` | `order_shipped` | `order.shipped` |
+  | `ready_to_ship` ("finished") | none | `order.ready_to_ship` |
+  | `shipped` | none | `order.shipped` |
   | `ready_for_pickup` | `order_ready_for_pickup` (with `pickup_address`, `pickup_hours`) | `order.ready_for_pickup` |
-  | `delivered` | `order_delivered` | `order.delivered` |
-  | `picked_up` | `order_picked_up` | `order.picked_up` |
+  | `delivered` | `order_delivered`, from the cash handover only | `order.delivered` |
+  | `picked_up` | `order_picked_up`, from the cash handover only | `order.picked_up` |
 
-  Delivery emails carry `delivery_fee_note` ("delivery fee paid to the courier on delivery"). The `delivered` / `picked_up` emails set `receipt_actions`: their "I got it" and "Report a problem" buttons open the order page (VS-029b adds the actions). The handover's email adds `cash_receipt` (`payment_id`, `amount_cents`, `currency`, `recorded_at`). No payload carries the phone, its hash or the address.
+  Delivery payloads carry `delivery_fee_note` ("delivery fee paid to the courier on delivery"). The `delivered` / `picked_up` payloads set `receipt_actions`: their "I got it" and "Report a problem" buttons open the order page (VS-029b adds the actions). The handover's email adds `cash_receipt` (`payment_id`, `amount_cents`, `currency`, `recorded_at`). No payload carries the phone, its hash or the address.
 - **`in_production` ("start printing") is silent**: no email, no notification; the customer sees the line as `pending` and the step is left out of their history. `can_cancel` turns false once printing starts.
 - Emails are outbox rows sent after commit by `dispatch_outbox`; a provider outage never blocks a transition.
 

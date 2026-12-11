@@ -52,6 +52,7 @@ Rules enforced by `app.engagement.domain.payload`:
 | `order.placed` | `order` | the customer, for a cash order | `order_id`, `order_number` | VS-028 |
 | `order.awaiting_payment` | `order` | the customer, for an order on the `manual` provider: the administrator will make contact to arrange payment (ADR-049) | `order_id`, `order_number`, `total_cents`, `currency`; never the phone | VS-050 |
 | `payment.alert.manual_payment_due` | `payment` | every active, verified administrator, once per `manual` attempt, in the order's transaction ([`payment-recovery.md`](payment-recovery.md)) | `kind`, `payment_id`, `order_id`, `order_number`, `provider` | VS-050 |
+| `email.quota_warning` | `account` | every active, verified administrator, once a month at `email_warn_percent` and once at 95 % of `email_monthly_limit` (ADR-058); in-app only | `threshold_percent`, `sent`, `limit`, `period` (`YYYY-MM`) | ADR-058 |
 | `offer.submitted` | `offer` | every active administrator | `offer_id`, `product_id`, `product_name`, `amount_cents`, `currency` | VS-039 |
 | `offer.expired` | `offer` | the customer | `offer_id`, `product_id` | VS-039 |
 | `offer.countered` | `offer` | the customer (admin counter) or every active administrator (customer counter) | `offer_id`, `product_id`, `product_name`, `amount_cents`, `currency`, `responds_by` | VS-040 |
@@ -72,6 +73,9 @@ Emails with them (outbox templates; no phone, hash or address ever appears in a 
 - `order_refund_cancelled`: the `refund.cancelled` payload above without `event`. The void reason is the administrator's and never appears.
 - `order_cash_placed` (VS-028): `order_id`, `order_number`, `amount_due_cents`, `currency`, `fulfillment_method`, `estimated_dispatch_at`, `delivery_fee_note` (delivery only), `pickup`.
 - `order_awaiting_payment` (VS-050): `order_id`, `order_number`, `total_cents`, `currency`: the order is placed and the administrator will contact the customer to arrange payment.
+- `admin_email_digest` (ADR-058): to each active, verified administrator with something to report, once per UTC day at 06:00: `day`, `transfer_orders_waiting`, `open_alerts` (their unread `payment.alert.*`), `emails_sent_this_month`, `email_monthly_limit`, `emails_sent_today`, `email_daily_limit`.
+
+Since ADR-058 (SRS §16.1) these events are in-app only, with no email: `order.ready_to_ship`, `order.shipped`, `order.delivered` / `order.picked_up` except the cash handover's receipt, `offer.rejected`, `offer.expiring_soon`, `offer.accepted` when the customer accepted, and every `payment.alert.<kind>` but `chargeback`, `chargeback_excess` and `refund_integrity`.
 
 ### On `event`
 
@@ -239,7 +243,7 @@ provider (`EMAIL_PROVIDER`: `console` or `resend`) delivers it as
 - Written so far (subject, text and HTML): `verification_email`, `password_reset_email`,
   `order_payment_confirmed`, `order_checkout_expired`, `order_cash_placed`,
   `order_awaiting_payment`, `order_refund_issued`, `order_refund_cancelled`,
-  `admin_payment_alert`.
+  `admin_payment_alert`, `admin_email_digest`.
 - Every other template (`order_stl_delivered`, `order_cancelled`, `offer_*`) gets a generic
   "There is an update on your account" email with a link to the right account page, and a
   `email_template_fallback` warning in the worker log. Writing their own wording is the
@@ -249,6 +253,11 @@ provider (`EMAIL_PROVIDER`: `console` or `resend`) delivers it as
   `/account/offers/{id}`, `/account/stl-files`, `/admin/payments`); an id that is not a UUID
   never reaches a URL. Only the two token emails carry a token, and their link is rebuilt
   from the token, not copied from the payload.
+- Sending respects `email_daily_limit` and `email_monthly_limit` (ADR-058): at a limit, rows stay
+  `pending`, untouched, until the next UTC day or month; in the month's last 5 % only
+  `verification_email` and `password_reset_email` go out, and those two are always claimed first.
+  A provider `429` defers the row (next UTC day or month for a spent quota, else `Retry-After`)
+  without counting an attempt, and ends the tick.
 - A provider failure keeps the row `pending` and retries with backoff (up to 5 attempts);
   a rejection that cannot succeed (`PermanentEmailError`: a recipient or payload the provider
   refuses) fails the row at once. Either way the payload is redacted when the row is final,

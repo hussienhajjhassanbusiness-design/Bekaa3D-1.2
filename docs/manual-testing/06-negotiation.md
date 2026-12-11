@@ -112,9 +112,9 @@ Errors for every answer (customer and admin), checked in this order:
 | 422 | `OFFER_BELOW_MINIMUM` | a customer counter below the floor |
 | 422 | `VALIDATION_ERROR` | counter above the list price, a missing `expected_amount_cents` |
 
-Notifications: an admin counter emails the customer `offer_countered`; acceptance emails
-`offer_accepted`; rejection `offer_rejected`; a customer counter, acceptance or withdrawal
-notifies administrators in-app.
+Notifications: an admin counter emails the customer `offer_countered`; an admin acceptance emails
+`offer_accepted`; a rejection, and the customer's own acceptance, are in-app only (ADR-058); a
+customer counter, acceptance or withdrawal notifies administrators in-app.
 
 ---
 
@@ -124,8 +124,8 @@ notifies administrators in-app.
   in-app `offer.expired` for the customer (BR-084).
 - An `accepted` offer past `checkout_expires_at` becomes `checkout_expired` (unless its order has
   a live payment attempt).
-- After an admin counter, at 75 % of the customer's turn, the customer gets one
-  `offer_expiring_soon` email.
+- After an admin counter, at 75 % of the customer's turn, the customer gets one in-app
+  `offer.expiring_soon` notification (no email, ADR-058).
 - Paying the STL by any route closes every other live offer on it as `auto_closed` (BR-088), and
   the offer bought through becomes `paid`.
 
@@ -153,7 +153,7 @@ customer for the reject flow. Do these before buying `dragon-stl` in other tests
 | NEG-13 | Customer counters 650 | `200`, `awaiting_admin` |
 | NEG-14 | Admin accepts with `expected_amount_cents: 650` | `200`, `accepted`, `agreed_amount` 650, `checkout_expires_at` ≈ now + 24 h, `responds_by: null`; customer `offer_accepted` email |
 | NEG-15 | Customer withdraws the accepted offer | `409 INVALID_STATE_TRANSITION`, `offer_status: accepted` |
-| NEG-16 | Second customer offers 600 on `dragon-stl`; admin rejects with a reason | `200`, `rejected`, `cooldown_until` ≈ now + 7 days; `offer_rejected` email |
+| NEG-16 | Second customer offers 600 on `dragon-stl`; admin rejects with a reason | `200`, `rejected`, `cooldown_until` ≈ now + 7 days; in-app `offer.rejected`, no email |
 | NEG-17 | Second customer offers again | `422 OFFER_COOLDOWN_ACTIVE`, `cooldown_until` |
 | NEG-18 | Second customer offers on `phone-stand-stl`, then withdraws | `200`, `withdrawn`; admins get an in-app `offer.withdrawn` |
 | NEG-19 | Admin sets `accepting_orders` false; customer submits an offer; admin counters an existing one | submit `503 ORDERS_PAUSED`; the counter still works (BR-040). Set it back |

@@ -3,9 +3,10 @@ from datetime import datetime, timedelta
 from typing import Any, Final
 from uuid import UUID
 
-from sqlalchemy import delete, func, select, text, tuple_, update
+from sqlalchemy import case, delete, func, select, text, tuple_, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.platform.domain.email_quota import PRIORITY_TEMPLATES
 from app.platform.domain.entities import (
     REDACTED,
     AuditLogEntry,
@@ -70,22 +71,35 @@ class EmailOutboxRepository:
         await self._session.refresh(model)
         return _outbox_to_domain(model)
 
-    async def claim_due(self, *, limit: int, now: datetime) -> list[EmailOutboxMessage]:
-        """Locks up to `limit` due pending rows for this transaction only, so
-        concurrent workers never process the same message (SRS: outbox rows must
-        not be delivered twice by concurrent workers)."""
+    async def claim_due(
+        self, *, limit: int, now: datetime, priority_only: bool = False
+    ) -> list[EmailOutboxMessage]:
+        """Locks up to `limit` due pending rows for this transaction only, so concurrent
+        workers never process the same message. Verification and reset first (ADR-058)."""
+        priority = EmailOutboxModel.template.in_(PRIORITY_TEMPLATES)
         stmt = (
             select(EmailOutboxModel)
             .where(
                 EmailOutboxModel.status == OutboxStatus.PENDING,
                 EmailOutboxModel.send_after <= now,
             )
-            .order_by(EmailOutboxModel.send_after)
+            .order_by(case((priority, 0), else_=1), EmailOutboxModel.send_after)
             .limit(limit)
             .with_for_update(skip_locked=True)
         )
+        if priority_only:
+            stmt = stmt.where(priority)
         models = (await self._session.scalars(stmt)).all()
         return [_outbox_to_domain(model) for model in models]
+
+    async def count_sent_since(self, since: datetime) -> int:
+        """Rows sent at or after `since` (`ix_email_outbox_sent_at`): ADR-058's usage."""
+        query = (
+            select(func.count())
+            .select_from(EmailOutboxModel)
+            .where(EmailOutboxModel.status == OutboxStatus.SENT, EmailOutboxModel.sent_at >= since)
+        )
+        return int((await self._session.execute(query)).scalar_one())
 
     async def save(self, message: EmailOutboxMessage) -> None:
         model = await self._session.get(EmailOutboxModel, message.id)

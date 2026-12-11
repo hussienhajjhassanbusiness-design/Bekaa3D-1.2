@@ -63,6 +63,7 @@ Only expensive-to-reverse decisions belong here. Folder names and small refactor
 - [ADR-055: "Digital file" is the display name of the `stl` product type - any 3D design file format, same manual email delivery, internal names unchanged - Accepted](ADR-055-digital-file-display-name.md)
 - [ADR-056: The cart shows its live-price subtotal and total, and the manual payment hold period is public - Accepted](ADR-056-cart-totals-and-public-manual-hold.md)
 - [ADR-057: The admin order list shows awaiting-payment orders, the admin home is a "To do" page, payments list newest first, and history names the admin who acted - Accepted](ADR-057-admin-to-do-and-awaiting-payment-queue.md)
+- [ADR-058: Fewer emails, a daily admin digest, and a sending quota the outbox respects - Accepted](ADR-058-email-reduction-and-sending-quota.md)
 
 ## Governance
 

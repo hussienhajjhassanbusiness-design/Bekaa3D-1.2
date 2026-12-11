@@ -2,6 +2,7 @@ from arq import cron
 from arq.cron import CronJob
 from arq.typing import WorkerCoroutine
 
+from app.jobs.email_quota import send_admin_digest
 from app.jobs.expire_offers import expire_offers
 from app.jobs.outbox import dispatch_outbox
 from app.jobs.partitions import ensure_partitions
@@ -34,6 +35,7 @@ FUNCTIONS: list[WorkerCoroutine] = [
     reconcile_payments,
     release_stale_checkouts,
     expire_offers,
+    send_admin_digest,
 ]
 
 CRON_JOBS: list[CronJob] = [
@@ -74,4 +76,6 @@ CRON_JOBS: list[CronJob] = [
     ),
     # VS-039 / SRS 23: every 5 min; a deadline is honoured to within one tick.
     cron(expire_offers, minute=set(range(0, 60, 5)), second=30, run_at_startup=True),
+    # ADR-058: the administrators' daily digest, 08:00 or 09:00 in Lebanon; once per UTC day.
+    cron(send_admin_digest, hour=6, minute=0, second=0),
 ]

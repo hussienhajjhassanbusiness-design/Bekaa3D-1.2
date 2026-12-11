@@ -41,6 +41,9 @@ REQUIRED_KEYS = (
     "session_retention_period",
     "custom_request_attachment_retention",
     "homepage_hero_image",
+    "email_monthly_limit",
+    "email_daily_limit",
+    "email_warn_percent",
 )
 
 
@@ -89,6 +92,9 @@ def test_no_internal_setting_is_marked_public() -> None:
         "custom_request_attachment_retention",
         # Its URL is public through GET /api/v1/home/hero-image; the setting is not.
         "homepage_hero_image",
+        "email_monthly_limit",
+        "email_daily_limit",
+        "email_warn_percent",
     }
     for key in internal:
         assert REGISTRY[key].is_public is False, f"{key} must not be public"
@@ -354,6 +360,9 @@ def test_each_setting_declares_the_type_its_consumers_expect() -> None:
         "session_retention_period": SettingType.DURATION,
         "custom_request_attachment_retention": SettingType.DURATION,
         "homepage_hero_image": SettingType.STRING,
+        "email_monthly_limit": SettingType.INTEGER,
+        "email_daily_limit": SettingType.INTEGER,
+        "email_warn_percent": SettingType.INTEGER,
     }
     assert {key: definition.type for key, definition in REGISTRY.items()} == expected
 
@@ -473,3 +482,22 @@ def test_the_hero_image_accepts_a_generated_storage_key(extension: str) -> None:
 def test_the_hero_image_refuses_anything_but_a_storage_key(value: str) -> None:
     with pytest.raises(InvalidSettingValueError):
         validate_value("homepage_hero_image", value)
+
+
+@pytest.mark.parametrize(
+    ("key", "default", "low", "high"),
+    [
+        ("email_monthly_limit", 1_000, 1, 1_000_000),
+        ("email_daily_limit", 100, 1, 100_000),
+        ("email_warn_percent", 80, 1, 94),  # below the fixed 95 % notice
+    ],
+)
+def test_the_email_limits_default_and_bound_as_adr_058_says(
+    key: str, default: int, low: int, high: int
+) -> None:
+    assert (REGISTRY[key].default, REGISTRY[key].is_public) == (default, False)
+    assert validate_value(key, low) == low
+    assert validate_value(key, high) == high
+    for refused in (low - 1, high + 1):
+        with pytest.raises(InvalidSettingValueError):
+            validate_value(key, refused)

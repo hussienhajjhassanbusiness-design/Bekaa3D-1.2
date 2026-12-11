@@ -115,7 +115,7 @@ async def test_the_reminder_is_sent_from_remind_at(
     await expire_offers(_ctx(db_engine), now=remind_at + offset)
     effects = await side_effects(db_engine, offer)
     state = await offer_state(db_engine, offer)
-    assert effects["emails"] == (["offer_expiring_soon"] if sent else [])
+    assert effects["emails"] == []  # in-app only (ADR-058)
     assert effects["notifications"] == (["offer.expiring_soon"] if sent else [])
     assert state["remind_at"] == (None if sent else remind_at)
     assert state["status"] == "awaiting_customer" and len(state["rounds"]) == 1
@@ -126,7 +126,8 @@ async def test_the_reminder_is_sent_once(db_session: AsyncSession, db_engine: As
     offer = await _reminded(db_session, now - SECOND, now + timedelta(hours=1))
     for _ in range(3):
         await expire_offers(_ctx(db_engine), now=now)
-    assert (await side_effects(db_engine, offer))["emails"] == ["offer_expiring_soon"]
+    effects = await side_effects(db_engine, offer)
+    assert (effects["emails"], effects["notifications"]) == ([], ["offer.expiring_soon"])
 
 
 async def test_an_offer_already_past_its_deadline_expires_without_a_reminder(

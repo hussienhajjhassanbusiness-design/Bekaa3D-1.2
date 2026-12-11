@@ -38,6 +38,21 @@ export const SETTING_COPY: Readonly<Record<string, SettingCopy>> = {
     label: "Time to pay online",
     description: "How long an unpaid online checkout is kept before it's cancelled automatically.",
   },
+  email_monthly_limit: {
+    label: "Emails per month",
+    description:
+      "The most emails the shop sends in a calendar month. The last 5% is kept for sign-up and password emails; the rest wait for the next month.",
+  },
+  email_daily_limit: {
+    label: "Emails per day",
+    description: "The most emails the shop sends in a day. Once it's reached, emails wait until the next day.",
+  },
+  email_warn_percent: {
+    label: "Warn me at",
+    description:
+      "You get a notice when this share of the monthly email limit is used, and again at 95%.",
+    unit: "%",
+  },
   pickup_address: {
     label: "Pickup address",
     description: "Where customers collect pickup orders. Shown at checkout and in the “ready for pickup” message.",

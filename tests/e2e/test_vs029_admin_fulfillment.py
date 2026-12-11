@@ -18,7 +18,12 @@ from app.payments.infrastructure.providers.mock import MockPaymentProvider
 from tests.catalog_seed import retire_seeded_catalog_values  # noqa: F401
 from tests.e2e.test_vs028_physical_checkout import _new_customer
 from tests.integration.deep_support import PASSWORD, client_for, csrf, login, mfa_admin
-from tests.integration.fulfillment.order_support import emails, handover_path, transition_path
+from tests.integration.fulfillment.order_support import (
+    emails,
+    handover_path,
+    notification_payloads,
+    transition_path,
+)
 from tests.integration.ordering.checkout_support import (
     add_to_cart,
     checkout_body,
@@ -175,7 +180,10 @@ async def test_a_delivery_order_paid_online_is_moved_to_delivered_and_completed(
         for step in ("in_production", "ready_to_ship", "shipped", "delivered"):
             final = _move(admin, order["id"], line_id, step)
     assert (final["status"], final["payment_reached_paid"]) == ("completed", True)
+    # An online order's steps are in-app only (SRS 16.1, ADR-058).
     mails = await emails(db_engine, uuid.UUID(order["id"]))
-    steps = [t for t, _ in mails if t in {"order_ready", "order_shipped", "order_delivered"}]
-    assert steps == ["order_ready", "order_shipped", "order_delivered"]
-    assert all(payload["delivery_fee_note"] for t, payload in mails if t in steps)
+    assert not {"order_ready", "order_shipped", "order_delivered"} & {t for t, _ in mails}
+    told = await notification_payloads(db_engine, uuid.UUID(order["id"]))
+    steps = [e for e, _ in told if e in {"order.ready_to_ship", "order.shipped", "order.delivered"}]
+    assert steps == ["order.ready_to_ship", "order.shipped", "order.delivered"]
+    assert all(payload["delivery_fee_note"] for e, payload in told if e in steps)

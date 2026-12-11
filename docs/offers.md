@@ -120,8 +120,9 @@ A refused action writes nothing. The kill switch never blocks an answer.
 |---|---|---|
 | Administrator counters | email `offer_countered` + in-app `offer.countered` | none |
 | Customer counters | none | in-app `offer.countered` |
-| Accepted (either side) | email `offer_accepted` + in-app `offer.accepted` | in-app `offer.accepted` if the customer accepted |
-| Rejected | email `offer_rejected` + in-app `offer.rejected` | none |
+| Administrator accepts | email `offer_accepted` + in-app `offer.accepted` | none |
+| Customer accepts | in-app `offer.accepted` (no email, ADR-058) | in-app `offer.accepted` |
+| Rejected | in-app `offer.rejected` (no email, ADR-058) | none |
 | Withdrawn | none | in-app `offer.withdrawn` |
 
 A deactivated customer gets no offer email, the reminder included. The in-app notifications are still written, the administrator can still answer, and the offer expires normally. Nothing is resent if the account is reactivated ([ADR-035](adr/ADR-035-offer-negotiation.md) d10).
@@ -192,7 +193,7 @@ An accepted offer never expires from inactivity. Rerunning the job, or running i
 
 Since VS-040, each run makes two more passes, each one locking, re-checking and writing per offer:
 - **Checkout window.** An `accepted` offer becomes `checkout_expired` once `now >= checkout_expires_at`. It gets a `system` round, an audit row and an in-app `offer.checkout_expired`. The agreed amount and the deadline stay. An offer whose order has a `pending` or `processing` attempt is left alone, so that payment completes (VS-041). The first run after the attempt ends unpaid expires it.
-- **Expiring soon.** An administrator's counter sets `remind_at` to 75 % of the customer's turn. Once `now >= remind_at`, the customer gets the `offer_expiring_soon` email and an in-app `offer.expiring_soon`, once, and `remind_at` is cleared. A reminder found past the deadline is dropped unsent.
+- **Expiring soon.** An administrator's counter sets `remind_at` to 75 % of the customer's turn. Once `now >= remind_at`, the customer gets an in-app `offer.expiring_soon` (no email since ADR-058), once, and `remind_at` is cleared. A reminder found past the deadline is dropped unsent.
 
 ## Rounds
 

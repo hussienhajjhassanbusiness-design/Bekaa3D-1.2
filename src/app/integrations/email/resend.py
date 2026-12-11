@@ -4,7 +4,11 @@ from typing import Any
 import httpx
 import structlog
 
-from app.integrations.email.errors import EmailSendError, PermanentEmailError
+from app.integrations.email.errors import (
+    EmailRateLimitedError,
+    EmailSendError,
+    PermanentEmailError,
+)
 from app.integrations.email.ports import EmailProviderPort
 from app.integrations.email.rendering import render_email
 
@@ -12,6 +16,10 @@ logger = structlog.get_logger()
 
 API_URL = "https://api.resend.com/emails"
 _ERROR_NAME = re.compile(r"^[a-z_]{1,64}$")
+# Resend's 429 names for a spent allowance, against a per-second rate limit.
+_QUOTA_ERRORS = {"daily_quota_exceeded": "daily", "monthly_quota_exceeded": "monthly"}
+DEFAULT_RETRY_AFTER_SECONDS = 60
+MAX_RETRY_AFTER_SECONDS = 3_600
 
 
 class ResendEmailProvider(EmailProviderPort):
@@ -83,11 +91,16 @@ class ResendEmailProvider(EmailProviderPort):
             return
 
         status = response.status_code
-        message = f"resend http {status} ({_error_name(response)})"
+        name = _error_name(response)
+        message = f"resend http {status} ({name})"
+        if status == 429:
+            raise EmailRateLimitedError(
+                message, quota=_QUOTA_ERRORS.get(name), retry_after_seconds=_retry_after(response)
+            )
         # 4xx other than these will fail identically on every retry (bad recipient, bad
         # payload). 401/403 (a wrong key, a domain not yet verified) and 409 (a concurrent
-        # request with the same idempotency key) can heal, and 429/5xx are transient.
-        if 400 <= status < 500 and status not in (401, 403, 409, 429):
+        # request with the same idempotency key) can heal, and 5xx are transient.
+        if 400 <= status < 500 and status not in (401, 403, 409):
             raise PermanentEmailError(message)
         raise EmailSendError(message)
 
@@ -98,6 +111,15 @@ def _error_name(response: httpx.Response) -> str:
     except (ValueError, AttributeError):
         return "unknown"
     return name if isinstance(name, str) and _ERROR_NAME.match(name) else "unknown"
+
+
+def _retry_after(response: httpx.Response) -> int:
+    """`Retry-After` in seconds, bounded; an HTTP date or garbage gets the default."""
+    try:
+        seconds = int(response.headers.get("retry-after", ""))
+    except ValueError:
+        return DEFAULT_RETRY_AFTER_SECONDS
+    return min(max(seconds, 1), MAX_RETRY_AFTER_SECONDS)
 
 
 def _message_id(response: httpx.Response) -> str | None:

@@ -52,6 +52,8 @@ STEP_TEMPLATES = {
     OrderItemStatus.PICKED_UP: "order_picked_up",
 }
 RECEIPT_STEPS = frozenset({OrderItemStatus.DELIVERED, OrderItemStatus.PICKED_UP})
+# SRS 16.1 (ADR-058): every other step is in-app only, bar the cash handover's receipt.
+EMAILED_STEPS = frozenset({OrderItemStatus.READY_FOR_PICKUP})
 
 
 class SqlDeliveryOrders:
@@ -224,16 +226,18 @@ class SqlDeliveryNotices:
         self._session = session
 
     async def _send(
-        self, locked: LockedOrder, template: str, event: str, payload: dict[str, Any]
+        self, locked: LockedOrder, template: str | None, event: str, payload: dict[str, Any]
     ) -> None:
+        """The in-app notification always; the email only when `template` is given."""
         order = locked.order
         payload = {"order_id": str(order.id), "order_number": order.order_number} | payload
-        await SqlOutboxWriter(self._session).add(
-            user_id=order.user_id,
-            recipient_email=order.customer_email_snapshot,
-            template=template,
-            payload=payload,
-        )
+        if template is not None:
+            await SqlOutboxWriter(self._session).add(
+                user_id=order.user_id,
+                recipient_email=order.customer_email_snapshot,
+                template=template,
+                payload=payload,
+            )
         await create_notification(
             self._session,
             user_id=order.user_id,
@@ -278,7 +282,9 @@ class SqlDeliveryNotices:
 
     async def step_reached(self, locked: LockedOrder, step: OrderItemStatus) -> None:
         payload = await self._step_payload(locked, step)
-        await self._send(locked, STEP_TEMPLATES[step], f"order.{step.value}", payload)
+        # A cash order is delivered only by the handover, whose receipt is emailed below.
+        template = STEP_TEMPLATES[step] if step in EMAILED_STEPS else None
+        await self._send(locked, template, f"order.{step.value}", payload)
 
     async def cash_handed_over(
         self, locked: LockedOrder, *, payment_id: UUID, amount_cents: int, recorded_at: datetime

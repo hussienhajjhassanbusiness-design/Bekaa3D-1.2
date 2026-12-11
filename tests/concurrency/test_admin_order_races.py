@@ -119,8 +119,8 @@ async def test_two_administrators_making_one_transition_get_one_200_and_one_409(
         "not_a_legal_edge",
     )
     assert await states(db_engine, order.order_id) == ("in_progress", ["shipped"])
-    # one line history row, one audit, one notification, one email, no cash
-    assert await effects(db_engine, order.order_id) == (1, 1, 1, 1, 0)
+    # one line history row, one audit, one notification, no email (in-app only, ADR-058), no cash
+    assert await effects(db_engine, order.order_id) == (1, 1, 1, 0, 0)
 
 
 async def test_two_administrators_recording_one_handover_record_one_payment(

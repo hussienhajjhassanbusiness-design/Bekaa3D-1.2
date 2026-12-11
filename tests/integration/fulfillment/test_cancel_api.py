@@ -405,7 +405,8 @@ async def test_a_cancel_that_leaves_the_rest_at_a_step_announces_it_once(
         assert _cancel_line(client, order, 1).status_code == 200
         assert _cancel_line(client, order, 2, "other").status_code == 200
     templates = [m[0] for m in await emails(db_engine, order.order_id)]
-    assert templates.count("order_ready") == 1
+    assert (await notifications(db_engine, order.order_id)).count("order.ready_to_ship") == 1
+    assert "order_ready" not in templates  # in-app only (ADR-058)
     assert templates.count("order_cancelled") == 2
 
 

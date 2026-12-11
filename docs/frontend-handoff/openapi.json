@@ -3363,6 +3363,10 @@
             "title": "Digital Files To Email",
             "type": "integer"
           },
+          "emails": {
+            "$ref": "#/components/schemas/EmailUsageRead",
+            "description": "Emails sent, for the usage tile (ADR-058)."
+          },
           "new_contact_messages": {
             "description": "`GET /admin/contact-messages?status=new`.",
             "title": "New Contact Messages",
@@ -3389,7 +3393,8 @@
           "digital_files_to_email",
           "orders_to_start",
           "new_contact_messages",
-          "new_custom_requests"
+          "new_custom_requests",
+          "emails"
         ],
         "title": "AdminToDo",
         "type": "object"
@@ -6288,6 +6293,39 @@
           "reason"
         ],
         "title": "DroppedLineRead",
+        "type": "object"
+      },
+      "EmailUsageRead": {
+        "description": "ADR-058: sent counts per UTC month and day, against the two settings.",
+        "properties": {
+          "daily_limit": {
+            "description": "Setting `email_daily_limit`.",
+            "title": "Daily Limit",
+            "type": "integer"
+          },
+          "monthly_limit": {
+            "description": "Setting `email_monthly_limit`.",
+            "title": "Monthly Limit",
+            "type": "integer"
+          },
+          "sent_this_month": {
+            "minimum": 0.0,
+            "title": "Sent This Month",
+            "type": "integer"
+          },
+          "sent_today": {
+            "minimum": 0.0,
+            "title": "Sent Today",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sent_this_month",
+          "monthly_limit",
+          "sent_today",
+          "daily_limit"
+        ],
+        "title": "EmailUsageRead",
         "type": "object"
       },
       "ExportAddress": {

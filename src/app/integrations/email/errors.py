@@ -12,6 +12,16 @@ class PermanentEmailError(EmailSendError):
     row failed at once."""
 
 
+class EmailRateLimitedError(EmailSendError):
+    """The provider refused for rate or quota (`429`): not the message's fault, so the outbox
+    defers it without counting an attempt (ADR-058 d8). `quota` is `daily`, `monthly` or None."""
+
+    def __init__(self, message: str, *, quota: str | None, retry_after_seconds: int) -> None:
+        super().__init__(message)
+        self.quota = quota
+        self.retry_after_seconds = retry_after_seconds
+
+
 class EmailConfigurationError(RuntimeError):
     """The email settings cannot work. Raised by the factory, so the worker refuses to
     start; the API logs it and reports it on /health/ready instead of refusing."""

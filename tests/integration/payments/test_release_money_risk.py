@@ -66,7 +66,8 @@ async def _alerted_once(
     assert admins
     for admin_id, _ in admins:
         row = await one(engine, PER_ADMIN, u=admin_id, p=str(payment_id))
-        assert (row.notices, row.emails) == (1, 1), (admin_id, tuple(row))
+        # In-app only since ADR-058: a late capture is in the daily digest, not an email.
+        assert (row.notices, row.emails) == (1, 0), (admin_id, tuple(row))
 
 
 async def _due(

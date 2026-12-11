@@ -39,7 +39,11 @@ from app.engagement.infrastructure.contact_messages import (
     contact_messages_for_export,
 )
 from app.engagement.infrastructure.custom_requests import SqlCustomRequestRepository
-from app.engagement.infrastructure.models import ContactMessageModel, CustomRequestModel
+from app.engagement.infrastructure.models import (
+    ContactMessageModel,
+    CustomRequestModel,
+    NotificationModel,
+)
 from app.engagement.infrastructure.repositories import NotificationRepository
 from app.engagement.infrastructure.reviews import CatalogReviewableProducts, SqlReviewStore
 from app.engagement.infrastructure.wishlist import SqlWishlistCounter, SqlWishlistRepository
@@ -56,6 +60,7 @@ __all__ = [
     "contact_messages_for_export",
     "count_new_contact_messages",
     "count_new_custom_requests",
+    "count_unread_payment_alerts",
     "create_notification",
     "erase_wishlist_items",
     "lock_review_for_moderation",
@@ -200,6 +205,27 @@ async def count_new_contact_messages(session: AsyncSession) -> int:
     """The admin to-do count: messages nobody has read (status `new`, ADR-057)."""
     query = select(func.count()).where(ContactMessageModel.status == ContactMessageStatus.NEW)
     return int((await session.execute(query)).scalar_one())
+
+
+async def count_unread_payment_alerts(
+    session: AsyncSession, user_ids: Sequence[UUID]
+) -> dict[UUID, int]:
+    """Each administrator's unread `payment.alert.*` notifications: their open alerts in the
+    daily digest (ADR-058 d4). Unread rows are the partial index's working set."""
+    if not user_ids:
+        return {}
+    N = NotificationModel  # noqa: N806
+    query = (
+        select(N.user_id, func.count())
+        .where(
+            N.user_id.in_(user_ids),
+            N.read_at.is_(None),
+            N.type == NotificationType.PAYMENT,
+            N.payload["event"].astext.startswith("payment.alert.", autoescape=True),
+        )
+        .group_by(N.user_id)
+    )
+    return {user_id: int(count) for user_id, count in (await session.execute(query)).all()}
 
 
 async def count_new_custom_requests(session: AsyncSession) -> int:
