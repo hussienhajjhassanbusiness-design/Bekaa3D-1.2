@@ -65,6 +65,8 @@ class CaptureRefusal(StrEnum):
     CASH_PAYMENT = "cash_payment"  # 409 INVALID_STATE_TRANSITION
     STATUS_QUERY_AVAILABLE = "status_query_available"  # 409 MANUAL_CONFIRMATION_NOT_ALLOWED
     REFERENCE_REQUIRED = "reference_required"  # 422 PAYMENT_REFERENCE_REQUIRED
+    RECEIVED_VIA_REQUIRED = "received_via_required"  # 422 RECEIVED_VIA_REQUIRED
+    RECEIVED_VIA_NOT_ALLOWED = "received_via_not_allowed"  # 422 RECEIVED_VIA_NOT_ALLOWED
     ALREADY_PAID = "already_paid"  # 409 INVALID_STATE_TRANSITION
     ALREADY_LATE_CAPTURED = "already_late_captured"  # 409 INVALID_STATE_TRANSITION
     USE_CONFIRM = "use_confirm"  # 409 INVALID_STATE_TRANSITION: a matching amount pays
@@ -80,14 +82,20 @@ def capture_refusal(
     typed_amount_cents: int,
     typed_currency: str,
     reference_given: bool,
+    received_via_given: bool,
 ) -> CaptureRefusal | None:
-    """First match wins; None means record the mismatch as a late capture."""
+    """First match wins; None means record the mismatch as a late capture. As at confirm,
+    only `manual` says how the money arrived, and must (ADR-049 d15)."""
     if provider is PaymentProvider.CASH:
         return CaptureRefusal.CASH_PAYMENT
     if capability is Capability.STATUS_QUERY:
         return CaptureRefusal.STATUS_QUERY_AVAILABLE
     if not reference_given and provider is not PaymentProvider.MANUAL:
         return CaptureRefusal.REFERENCE_REQUIRED
+    if received_via_given != (provider is PaymentProvider.MANUAL):
+        if received_via_given:
+            return CaptureRefusal.RECEIVED_VIA_NOT_ALLOWED
+        return CaptureRefusal.RECEIVED_VIA_REQUIRED
     if reached_paid:
         return CaptureRefusal.ALREADY_PAID
     if late_captured:

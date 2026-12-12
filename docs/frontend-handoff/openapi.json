@@ -6987,6 +6987,17 @@
       },
       "ExportOrderLine": {
         "properties": {
+          "cancel_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Message"
+          },
           "cancelled_at": {
             "anyOf": [
               {
@@ -10762,6 +10773,31 @@
             "minLength": 10,
             "title": "Reason",
             "type": "string"
+          },
+          "received_via": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReceivedVia"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Required for `manual`, refused for any other provider (ADR-049 d15)."
+          },
+          "received_via_other": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Required exactly when `received_via` is `other`.",
+            "title": "Received Via Other"
           }
         },
         "required": [
@@ -20393,7 +20429,7 @@
                 }
               }
             },
-            "description": "PAYMENT_REFERENCE_REQUIRED (no reference, not `manual`), or VALIDATION_ERROR."
+            "description": "PAYMENT_REFERENCE_REQUIRED (no reference, not `manual`), RECEIVED_VIA_REQUIRED (`manual` without `received_via`), RECEIVED_VIA_NOT_ALLOWED (`received_via` on another provider), or VALIDATION_ERROR."
           },
           "429": {
             "content": {

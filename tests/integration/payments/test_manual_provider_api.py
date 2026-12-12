@@ -96,7 +96,12 @@ def _post(client: TestClient, path: str, body: dict[str, Any], **headers: str) -
 
 
 def _capture(client: TestClient, payment_id: Any, cents: int, **over: Any) -> httpx.Response:
-    body = {"captured_amount_cents": cents, "captured_currency": "USD", "reason": REASON}
+    body = {
+        "captured_amount_cents": cents,
+        "captured_currency": "USD",
+        "reason": REASON,
+        "received_via": "whish",
+    }
     path = f"/api/v1/admin/payments/{payment_id}/record-capture"
     return _post(client, path, body | over, **{"Idempotency-Key": new_key()})
 

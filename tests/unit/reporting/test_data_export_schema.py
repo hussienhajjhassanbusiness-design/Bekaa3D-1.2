@@ -23,7 +23,7 @@ ALLOWED: dict[type, set[str]] = {
     d.ExportOrderLine: {
         "id", "product_id", "product_type", "name", "offer_id", "unit_price", "quantity",
         "line_total", "fulfillment_status", "fulfilled_at", "cancelled_at",
-        "receipt_confirmed_at", "problem_reported_at",
+        "receipt_confirmed_at", "problem_reported_at", "cancel_message",
     },
     d.ExportStatusChange: {"order_item_id", "from_status", "to_status", "at"},
     d.ExportDeliveryAddress: {

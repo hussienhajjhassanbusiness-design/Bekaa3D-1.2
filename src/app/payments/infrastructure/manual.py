@@ -140,6 +140,8 @@ async def record_capture_manually(
     currency: str,
     dashboard_reference: str | None,
     reason: str,
+    received_via: ReceivedVia | None = None,
+    received_via_other: str | None = None,
     request_id: str | None = None,
     ip_hash: str | None = None,
 ) -> Outcome:
@@ -160,6 +162,7 @@ async def record_capture_manually(
         typed_amount_cents=amount_cents,
         typed_currency=currency,
         reference_given=dashboard_reference is not None,
+        received_via_given=received_via is not None,
     )
     if refusal is not None:
         raise CaptureRecordRefusedError(refusal)
@@ -182,6 +185,9 @@ async def record_capture_manually(
     )
     if outcome not in (Outcome.LATE_CAPTURE, Outcome.LATE_CAPTURE_AND_FAIL):
         raise CaptureRecordRefusedError(CaptureRefusal.ALREADY_LATE_CAPTURED)  # moved meanwhile
+    if received_via is not None:  # apply_result still holds the order and payment locks
+        other = received_via_other if received_via is ReceivedVia.OTHER else None
+        await store.set_received_via(payment_id, received_via, other, at=datetime.now(UTC))
     marked = await SqlWebhookEventStore(session).mark_processed_for_payment(
         payment_id, at=datetime.now(UTC)
     )
@@ -195,6 +201,8 @@ async def record_capture_manually(
             "typed_amount_cents": amount_cents,
             "typed_currency": currency,
             "dashboard_reference": dashboard_reference,
+            "received_via": received_via.value if received_via else None,
+            "received_via_other": received_via_other,
             "reason": reason,
             "outcome": outcome.value,
             "attempt_status_before": seen.status.value,

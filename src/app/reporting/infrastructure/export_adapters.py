@@ -154,6 +154,7 @@ def _order(
                 cancelled_at=line.cancelled_at,
                 receipt_confirmed_at=line.receipt_confirmed_at,
                 problem_reported_at=line.problem_reported_at,
+                cancel_message=line.cancel_message,
             )
             for line in row.lines
         ],

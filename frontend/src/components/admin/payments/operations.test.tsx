@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { AdminPaymentView } from "./AdminPaymentView";
 import { CreateChargeback } from "./CreateChargeback";
 import { adminPaymentsApi } from "@/lib/admin/payments/adminPaymentsApi";
+import { adminOrdersApi } from "@/lib/admin/orders/adminOrdersApi";
 import { ADMIN_PAYMENT_MESSAGES } from "@/lib/admin/payments/adminPaymentPresentation";
 import { paymentDetailDTO, paymentDTO } from "@/lib/admin/payments/adminPaymentFixtures";
 import { adminDetailDTO, adminLineDTO, ADMIN_LINE_ID, ADMIN_ORDER_ID } from "@/lib/admin/orders/adminOrderFixtures";
@@ -79,6 +80,46 @@ describe("record late capture", () => {
     expect(body).toEqual({ captured_amount_cents: 3000, captured_currency: "USD", dashboard_reference: "DASH-9", reason: "Dashboard shows a capture" });
     expect(IDEMPOTENCY_KEY_PATTERN.test(key)).toBe(true);
     expect(await screen.findByRole("link", { name: "Open its refund obligation" })).toHaveAttribute("href", "/admin/refunds/r-late");
+  });
+
+  it("on a manual payment: requires the method, names an 'other' one, the reference is optional", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(adminOrdersApi, "getOrder").mockResolvedValue(adminDetailDTO());
+    const spy = vi.spyOn(adminPaymentsApi, "recordCapture").mockResolvedValue({ outcome: "late_capture", payment: { id: "p", status: "expired" }, refund_id: "r-late" });
+    wrap(
+      <AdminPaymentView
+        detail={paymentDetailDTO({ payment: paymentDTO({ provider: "manual", status: "expired", provider_payment_id: null }), available_actions: ["confirm"] })}
+      />
+    );
+    await user.click(screen.getByRole("button", { name: "Record late capture" }));
+    const dialog = screen.getByRole("dialog", { name: "Record a late capture?" });
+    await user.type(within(dialog).getByLabelText(/Captured amount/), "30");
+    await user.type(within(dialog).getByLabelText("Reason"), "Customer sent 30 instead of 36");
+    await user.click(within(dialog).getByRole("button", { name: "Record late capture" }));
+    expect(within(dialog).getByText("Choose how the money arrived.")).toBeInTheDocument();
+    expect(within(dialog).queryByText("Enter the dashboard reference.")).not.toBeInTheDocument();
+    expect(spy).not.toHaveBeenCalled();
+    await user.selectOptions(within(dialog).getByLabelText("Method"), "other");
+    await user.click(within(dialog).getByRole("button", { name: "Record late capture" }));
+    expect(within(dialog).getByText("Name the payment method.")).toBeInTheDocument();
+    await user.type(within(dialog).getByLabelText("Which method?"), "Western Union");
+    expect(within(dialog).getByLabelText("Transaction code or link (optional)")).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: "Record late capture" }));
+    await waitFor(() => expect(spy).toHaveBeenCalledTimes(1));
+    expect(spy.mock.calls[0]![1]).toEqual({
+      captured_amount_cents: 3000,
+      captured_currency: "USD",
+      received_via: "other",
+      received_via_other: "Western Union",
+      reason: "Customer sent 30 instead of 36",
+    });
+  });
+
+  it("another provider's dialog has no method field", async () => {
+    const user = userEvent.setup();
+    wrap(<AdminPaymentView detail={paymentDetailDTO({ payment: paymentDTO({ status: "expired" }), available_actions: ["confirm"] })} />);
+    await user.click(screen.getByRole("button", { name: "Record late capture" }));
+    expect(within(screen.getByRole("dialog")).queryByLabelText("Method")).not.toBeInTheDocument();
   });
 
   it("not offered once paid; use_confirm refusal is mapped", async () => {

@@ -377,3 +377,35 @@ async def test_a_message_sent_while_signed_in_is_exported(
         "Can you print in blue?",
     )
     assert "Typed Name" not in raw and "+961 3 777 111" not in raw
+
+
+async def test_a_cancelled_line_exports_the_reason_the_customer_was_shown(
+    db_session: AsyncSession,
+) -> None:
+    """ADR-043 R1: the message is the customer's; the admin's internal history note is not."""
+    user = await create_user(db_session)
+    order = await seed_physical_order(
+        db_session, user_id=user.id, email=user.email, line_states=("cancelled", "pending")
+    )
+    told, kept = order.line_ids
+    await db_session.execute(
+        text("UPDATE order_items SET cancel_message = 'Colour discontinued' WHERE id = :i"),
+        {"i": told},
+    )
+    await db_session.execute(
+        text(
+            "INSERT INTO order_status_history (order_id, order_item_id, from_status, to_status,"
+            " reason) VALUES (:o, :i, 'pending', 'cancelled', 'internal: rude customer')"
+        ),
+        {"o": order.order_id, "i": told},
+    )
+    await db_session.commit()
+    doc, raw = _export_as(user.email)
+    (exported,) = doc["orders"]
+    messages = {line["id"]: line["cancel_message"] for line in exported["lines"]}
+    assert messages == {str(told): "Colour discontinued", str(kept): None}
+    assert "rude customer" not in raw
+    with client_for(main_app) as client:
+        login(client, user.email)
+        page = client.get(f"/api/v1/me/orders/{order.order_id}").json()
+    assert {line["id"]: line["cancel_message"] for line in page["lines"]} == messages

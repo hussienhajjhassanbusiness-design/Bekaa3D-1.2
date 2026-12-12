@@ -126,7 +126,9 @@ def capture(
     amount: int = 1200,
     currency: str = "USD",
     reference_given: bool = True,
+    received_via_given: bool | None = None,
 ) -> CaptureRefusal | None:
+    via = provider is PaymentProvider.MANUAL if received_via_given is None else received_via_given
     return capture_refusal(
         provider=provider,
         capability=capability,
@@ -136,7 +138,22 @@ def capture(
         typed_amount_cents=amount,
         typed_currency=currency,
         reference_given=reference_given,
+        received_via_given=via,
     )
+
+
+def test_record_capture_on_manual_must_say_how_the_money_arrived() -> None:
+    """ADR-049 d15: the same rule as confirm, checked before the payment's state."""
+    manual = capture(
+        provider=PaymentProvider.MANUAL,
+        capability=Capability.MANUAL,
+        reached_paid=True,
+        received_via_given=False,
+    )
+    assert manual is R.RECEIVED_VIA_REQUIRED
+    assert capture(reached_paid=True, received_via_given=True) is R.RECEIVED_VIA_NOT_ALLOWED
+    cash = capture(provider=PaymentProvider.CASH, received_via_given=True)
+    assert cash is R.CASH_PAYMENT
 
 
 def test_record_capture_refusals_in_order() -> None:

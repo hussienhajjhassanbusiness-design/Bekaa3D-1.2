@@ -70,3 +70,4 @@ VS-030 built refunds and chargebacks but left cancellation to VS-031. Two items 
 3. **The audit row records neither text**, only `has_note` and `has_message`, as before.
 4. **The customer's own cancel is unchanged:** their optional reason goes to the history; no `cancel_message` is written.
 5. **Account deletion (ADR-047) keeps `cancel_message`,** as it keeps an administrator's history note (d4): it is the administrator's text, not the customer's.
+6. **The customer's data export (ADR-046) carries `cancel_message` on each line**, equal to the order page's (owner, 2026-12-12); the internal note stays out, as every history `reason` does.

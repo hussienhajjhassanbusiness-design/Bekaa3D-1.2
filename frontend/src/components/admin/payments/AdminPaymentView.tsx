@@ -11,7 +11,6 @@ import { PriceDisplay } from "@/components/catalog/PriceDisplay";
 import { Alert } from "@/components/feedback/Alert";
 import { Button } from "@/components/forms/Button";
 import { MoneyInput } from "@/components/forms/MoneyInput";
-import { SelectField } from "@/components/forms/SelectField";
 import { TextAreaField } from "@/components/forms/TextAreaField";
 import { TextField } from "@/components/forms/TextField";
 import { describeHistoryActor, describePaymentProvider } from "@/lib/admin/orders/adminOrderPresentation";
@@ -22,8 +21,6 @@ import {
   describePaymentHistoryAction,
   describeReceivedVia,
   PROVIDER_REFERENCE_MAX,
-  RECEIVED_VIA_OPTIONS,
-  RECEIVED_VIA_OTHER_MAX,
   REFUND_TEXT_MAX,
 } from "@/lib/admin/payments/adminPaymentPresentation";
 import type {
@@ -38,6 +35,7 @@ import {
   RecordCaptureAction,
   ReleaseOrderAction,
 } from "./PaymentRecoveryActions";
+import { ReceivedViaFields, receivedViaBody, receivedViaErrors } from "./ReceivedViaFields";
 import { formatOrderDateTime } from "@/lib/orders/orderFormat";
 import { describeOrderStatus, describePaymentStatus } from "@/lib/orders/orderStatus";
 
@@ -242,8 +240,7 @@ function PaymentActions({ detail }: { detail: AdminPaymentDetailDTO }) {
     const next: typeof errors = {};
     if (!manual && !reference.trim()) next.reference = copy.referenceError;
     if (cents === null || cents < 0) next.amount = copy.amountError;
-    if (manual && via === "") next.via = "Choose how the money arrived.";
-    if (manual && via === "other" && !viaOther.trim()) next.viaOther = "Name the payment method.";
+    if (manual) Object.assign(next, receivedViaErrors(via, viaOther));
     if (!manual && reason.trim().length < 10) next.reason = "Explain in at least 10 characters.";
     setErrors(next);
     if (Object.keys(next).length > 0) return;
@@ -251,8 +248,7 @@ function PaymentActions({ detail }: { detail: AdminPaymentDetailDTO }) {
       verified_amount_cents: cents ?? 0,
       verified_currency: detail.payment.currency,
       ...(reference.trim() ? { provider_reference: reference.trim() } : {}),
-      ...(manual && via ? { received_via: via } : {}),
-      ...(manual && via === "other" ? { received_via_other: viaOther.trim() } : {}),
+      ...(manual ? receivedViaBody(via, viaOther) : {}),
       ...(reason.trim() ? { reason: reason.trim() } : {}),
     };
     if (await write.run(() => adminPaymentsApi.confirmPayment(detail.payment.id, body))) setOpen(null);
@@ -327,28 +323,7 @@ function PaymentActions({ detail }: { detail: AdminPaymentDetailDTO }) {
         onClose={() => setOpen(null)}
       >
         {manual && (
-          <SelectField
-            label="Method"
-            value={via}
-            onChange={(e) => setVia(e.target.value as ReceivedVia | "")}
-            error={errors.via}
-          >
-            <option value="">Choose how it was paid</option>
-            {RECEIVED_VIA_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </SelectField>
-        )}
-        {manual && via === "other" && (
-          <TextField
-            label="Which method?"
-            value={viaOther}
-            maxLength={RECEIVED_VIA_OTHER_MAX}
-            onChange={(e) => setViaOther(e.target.value)}
-            error={errors.viaOther}
-          />
+          <ReceivedViaFields via={via} viaOther={viaOther} onVia={setVia} onViaOther={setViaOther} errors={errors} />
         )}
         <TextField
           label={copy.reference}

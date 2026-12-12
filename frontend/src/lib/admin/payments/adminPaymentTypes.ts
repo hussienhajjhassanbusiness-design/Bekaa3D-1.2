@@ -235,10 +235,15 @@ export interface OrderReleaseReadDTO {
 // capture the provider's dashboard shows but the attempt's amount does not
 // match. Only for a provider without a status API (the same gate as manual
 // confirm); it creates a late-capture refund obligation to pay back.
+// manual: the reference is optional and received_via required (as at
+// confirm, ADR-049 d15); any other provider needs the reference and refuses
+// received_via.
 export interface RecordCaptureRequestDTO {
   captured_amount_cents: number; // > 0
   captured_currency: string; // ^[A-Z]{3}$
-  dashboard_reference: string; // 1-255
+  dashboard_reference?: string; // 1-255
+  received_via?: ReceivedVia;
+  received_via_other?: string; // 1-100
   reason: string; // 10-1000
 }
 

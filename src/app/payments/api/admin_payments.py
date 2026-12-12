@@ -118,6 +118,17 @@ class ReconcileQueued(BaseModel):
     reconcile: Literal["queued"] = "queued"
 
 
+def named_other(via: ReceivedVia | None, other: str | None) -> str | None:
+    """The trimmed `received_via_other`, given exactly for `other` (ADR-049 d15)."""
+    name = (other or "").strip() or None
+    if (via is ReceivedVia.OTHER) != (name is not None):
+        raise ValueError("received_via_other is required exactly when received_via is other")
+    return name
+
+
+RECEIVED_VIA_DESCRIPTION = "Required for `manual`, refused for any other provider (ADR-049 d15)."
+
+
 class ManualPaymentConfirmRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -130,10 +141,7 @@ class ManualPaymentConfirmRequest(BaseModel):
     )
     verified_amount_cents: Annotated[int, Field(ge=0)]
     verified_currency: Annotated[PlainStr, Field(min_length=3, max_length=3)] = "USD"
-    received_via: ReceivedVia | None = Field(
-        default=None,
-        description="Required for `manual`, refused for any other provider (ADR-049 d15).",
-    )
+    received_via: ReceivedVia | None = Field(default=None, description=RECEIVED_VIA_DESCRIPTION)
     received_via_other: (
         Annotated[PlainStr, Field(min_length=1, max_length=limits.RECEIVED_VIA_OTHER_MAX)] | None
     ) = Field(default=None, description="Required exactly when `received_via` is `other`.")
@@ -145,10 +153,7 @@ class ManualPaymentConfirmRequest(BaseModel):
 
     @model_validator(mode="after")
     def _other_named(self) -> Self:
-        other = (self.received_via_other or "").strip() or None
-        if (self.received_via is ReceivedVia.OTHER) != (other is not None):
-            raise ValueError("received_via_other is required exactly when received_via is other")
-        self.received_via_other = other
+        self.received_via_other = named_other(self.received_via, self.received_via_other)
         return self
 
     def note(self) -> str | None:
@@ -327,9 +332,18 @@ class RecordCaptureRequest(BaseModel):
     dashboard_reference: Annotated[PlainStr, Field(min_length=1, max_length=255)] | None = Field(
         default=None, description="Optional for `manual` only (ADR-049)."
     )
+    received_via: ReceivedVia | None = Field(default=None, description=RECEIVED_VIA_DESCRIPTION)
+    received_via_other: (
+        Annotated[PlainStr, Field(min_length=1, max_length=limits.RECEIVED_VIA_OTHER_MAX)] | None
+    ) = Field(default=None, description="Required exactly when `received_via` is `other`.")
     reason: Annotated[
         MultilineStr, Field(min_length=limits.REASON_MIN, max_length=limits.REASON_MAX)
     ]
+
+    @model_validator(mode="after")
+    def _other_named(self) -> Self:
+        self.received_via_other = named_other(self.received_via, self.received_via_other)
+        return self
 
 
 class RecordCaptureRead(BaseModel):
@@ -364,8 +378,9 @@ _LIVE_LATE_REFUND = text(
             "IDEMPOTENCY_KEY_CONFLICT or IDEMPOTENCY_REQUEST_IN_PROGRESS."
         },
         422: {
-            "description": "PAYMENT_REFERENCE_REQUIRED (no reference, not `manual`), or "
-            "VALIDATION_ERROR."
+            "description": "PAYMENT_REFERENCE_REQUIRED (no reference, not `manual`), "
+            "RECEIVED_VIA_REQUIRED (`manual` without `received_via`), RECEIVED_VIA_NOT_ALLOWED "
+            "(`received_via` on another provider), or VALIDATION_ERROR."
         },
     },
 )
@@ -392,6 +407,8 @@ async def record_capture(
                 currency=body.captured_currency,
                 dashboard_reference=body.dashboard_reference,
                 reason=body.reason,
+                received_via=body.received_via,
+                received_via_other=body.received_via_other,
                 request_id=request_id,
                 ip_hash=ip_hash,
             )
@@ -445,9 +462,31 @@ def _reference_required() -> ApiError:
     )
 
 
+def _received_via_required() -> ApiError:
+    return ApiError(
+        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        code="RECEIVED_VIA_REQUIRED",
+        title="Payment method required",
+        detail="Say how the money arrived: Whish, OMT, bank transfer, or other.",
+    )
+
+
+def _received_via_not_allowed() -> ApiError:
+    return ApiError(
+        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        code="RECEIVED_VIA_NOT_ALLOWED",
+        title="Payment method not allowed",
+        detail="Only a manual payment records how the money arrived.",
+    )
+
+
 def _capture_refused(exc: CaptureRecordRefusedError) -> ApiError:
     if exc.refusal is CaptureRefusal.REFERENCE_REQUIRED:
         return _reference_required()
+    if exc.refusal is CaptureRefusal.RECEIVED_VIA_REQUIRED:
+        return _received_via_required()
+    if exc.refusal is CaptureRefusal.RECEIVED_VIA_NOT_ALLOWED:
+        return _received_via_not_allowed()
     if exc.refusal is CaptureRefusal.STATUS_QUERY_AVAILABLE:
         return ApiError(
             status_code=status.HTTP_409_CONFLICT,
@@ -471,19 +510,9 @@ def _refused(exc: ManualConfirmRefusedError) -> ApiError:
             detail=f"Explain the confirmation in at least {limits.REASON_MIN} characters.",
         )
     if exc.refusal is ConfirmRefusal.RECEIVED_VIA_REQUIRED:
-        return ApiError(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            code="RECEIVED_VIA_REQUIRED",
-            title="Payment method required",
-            detail="Say how the money arrived: Whish, OMT, bank transfer, or other.",
-        )
+        return _received_via_required()
     if exc.refusal is ConfirmRefusal.RECEIVED_VIA_NOT_ALLOWED:
-        return ApiError(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            code="RECEIVED_VIA_NOT_ALLOWED",
-            title="Payment method not allowed",
-            detail="Only a manual payment records how the money arrived.",
-        )
+        return _received_via_not_allowed()
     if exc.refusal is ConfirmRefusal.STATUS_QUERY_AVAILABLE:
         return ApiError(
             status_code=status.HTTP_409_CONFLICT,
