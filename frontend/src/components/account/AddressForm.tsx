@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useId } from "react";
-import { useForm, type Resolver } from "react-hook-form";
+import { Controller, useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { TextField } from "@/components/forms/TextField";
+import { PhoneField } from "@/components/forms/PhoneField";
 import { SelectField } from "@/components/forms/SelectField";
 import { TextAreaField } from "@/components/forms/TextAreaField";
 import { Button } from "@/components/forms/Button";
@@ -17,8 +18,8 @@ import type { FieldValidationError } from "@/lib/api/validationErrors";
 // Client-side validation mirrors the backend's documented rules for fast
 // feedback only (trimmed non-empty required text, max lengths, a
 // governorate chosen, phone characters). The server stays authoritative:
-// the Lebanese-number rule itself is checked there and its 422 maps back
-// onto the phone field.
+// it validates the number for its country (ADR-038 d24) and its 422 maps
+// back onto the phone field.
 const PHONE_CHARACTERS = /^\+?[0-9 ().-]+$/;
 
 function requiredText(message: string, max: number) {
@@ -88,6 +89,7 @@ export function AddressForm({
     handleSubmit,
     setError,
     setFocus,
+    control,
     formState: { errors, isSubmitting },
   } = useForm<AddressFormValues>({
     resolver: zodResolver(addressFormSchema) as unknown as Resolver<AddressFormValues>,
@@ -136,17 +138,24 @@ export function AddressForm({
             error={errors.recipient_name?.message}
             {...register("recipient_name")}
           />
-          <TextField
-            label="Phone"
-            hint="Lebanese number, e.g. 03 123 456 or +961 71 123 456."
-            required
-            type="tel"
-            inputMode="tel"
-            autoComplete="tel"
-            maxLength={ADDRESS_FIELD_LIMITS.phone}
-            error={errors.phone?.message}
-            {...register("phone")}
-          />
+<Controller
+              name="phone"
+              control={control}
+              render={({ field }) => (
+                <PhoneField
+                  label="Phone"
+                  hint="The courier calls this number. Pick the country, then type the number."
+                  required
+                  error={errors.phone?.message}
+                  name={field.name}
+                  value={field.value ?? ""}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  ref={field.ref}
+                  disabled={field.disabled}
+                />
+              )}
+            />
           <SelectField label="Governorate" required error={errors.governorate?.message} {...register("governorate")}>
             <option value="">Select a governorate</option>
             {GOVERNORATES.map((option) => (

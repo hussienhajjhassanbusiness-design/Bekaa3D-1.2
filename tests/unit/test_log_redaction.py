@@ -142,6 +142,21 @@ def test_a_lebanese_number_inside_text_is_redacted(raw: str) -> None:
 
 
 @pytest.mark.parametrize(
+    "raw",
+    [
+        "DETAIL: Failing row contains (+33612345678, cash).",
+        "phone=+14155552671;",
+        "contact_phone_snapshot=+447911123456",
+    ],
+    ids=["france", "nanp", "uk"],
+)
+def test_a_foreign_e164_number_inside_text_is_redacted(raw: str) -> None:
+    out = redact_text(raw)
+    assert "[redacted-phone]" in out
+    assert "612345678" not in out and "5552671" not in out and "7911123456" not in out
+
+
+@pytest.mark.parametrize(
     "text",
     [
         "order 961123ab-4e1f-4a2b-9c3d-961123456789 failed",

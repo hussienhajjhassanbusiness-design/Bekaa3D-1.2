@@ -21,7 +21,7 @@ export interface AddressReadDTO {
   id: string;
   label: string;
   recipient_name: string;
-  // Returned as E.164 (+961…), normalised by the backend.
+  // Returned as E.164 (+961…, or another country since ADR-038 d24), normalised by the backend.
   phone: string;
   governorate: GovernorateValue;
   city: string;
@@ -39,7 +39,7 @@ export interface AddressListDTO {
 }
 
 // additionalProperties: false. Server limits: label 50, recipient_name
-// 100, phone 32 (Lebanese, any common format), city 100, area 100,
+// 100, phone 32 (any country, any common format), city 100, area 100,
 // street 200, landmark_notes 500. The first live address becomes the
 // default regardless of is_default.
 export interface AddressCreateDTO {

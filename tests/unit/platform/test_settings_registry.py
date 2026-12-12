@@ -306,26 +306,39 @@ def test_public_strings_may_be_null_while_the_client_values_are_awaited() -> Non
 # --------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("number", ["+96170123456", "+15551234567", "+9"])
+@pytest.mark.parametrize("number", ["+96170123456", "+12025550143", "+33612345678"])
 def test_the_whatsapp_number_accepts_canonical_e164(number: str) -> None:
     assert validate_value("whatsapp_number", number) == number
 
 
 @pytest.mark.parametrize(
+    ("number", "e164"),
+    [
+        pytest.param("96170123456", "+96170123456", id="no-plus"),
+        pytest.param("70 123 456", "+96170123456", id="lebanese-national"),
+        pytest.param("+961 70 123 456", "+96170123456", id="spaces"),
+        pytest.param("+961-70-123456", "+96170123456", id="dashes"),
+        pytest.param("+33 6 12 34 56 78", "+33612345678", id="foreign"),
+    ],
+)
+def test_the_whatsapp_number_is_stored_canonical(number: str, e164: str) -> None:
+    """ADR-038 d24: separators are presentation, so they are dropped, never stored: two
+    spellings of one number would give a `wa.me` link that works for only one."""
+    assert validate_value("whatsapp_number", number) == e164
+
+
+@pytest.mark.parametrize(
     "number",
     [
-        pytest.param("96170123456", id="no-plus"),
         pytest.param("+0170123456", id="leading-zero-country-code"),
-        pytest.param("+961 70 123 456", id="spaces"),
-        pytest.param("+961-70-123456", id="dashes"),
         pytest.param("+9617012345678901", id="too-many-digits"),
+        pytest.param("+9", id="too-short"),
+        pytest.param("+15551234567", id="unassigned-range"),
         pytest.param("+", id="plus-only"),
         pytest.param("+96170abc456", id="letters"),
     ],
 )
-def test_the_whatsapp_number_rejects_non_canonical_forms(number: str) -> None:
-    """Separators are presentation. Storing them would mean two spellings of one
-    number and a `wa.me` link that works for one of them and not the other."""
+def test_the_whatsapp_number_rejects_what_is_not_a_phone(number: str) -> None:
     with pytest.raises(InvalidSettingValueError):
         validate_value("whatsapp_number", number)
 

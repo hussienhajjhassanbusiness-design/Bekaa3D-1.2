@@ -1,8 +1,8 @@
-import re
 from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
 
+from app.core.phone import InvalidPhoneNumberError, normalise_phone
 from app.engagement.domain.enums import ContactMessageStatus
 from app.engagement.domain.exceptions import (
     InvalidContactDetailsError,
@@ -19,9 +19,6 @@ ANONYMISED_NAME = "Deleted customer"
 ANONYMISED_MESSAGE = "[deleted]"
 
 _ORDER = list(ContactMessageStatus)
-# Free-form but phone-shaped: an optional +, digits and common separators, 6+ digits.
-PHONE_PATTERN = re.compile(r"\+?[0-9 ().\-]{6,31}")
-PHONE_MIN_DIGITS = 6
 
 
 @dataclass(frozen=True)
@@ -41,7 +38,7 @@ class ContactDetails:
         details = cls(
             name=name.strip(),
             email=email.strip(),
-            phone=(phone or "").strip() or None,
+            phone=e164_or_raw((phone or "").strip()) or None,
             subject=(subject or "").strip() or None,
             message=message.strip(),
         )
@@ -54,7 +51,7 @@ class ContactDetails:
             problems.append("name")
         if not 3 <= len(self.email) <= EMAIL_MAX or "@" not in self.email[1:]:
             problems.append("email")
-        if self.phone is not None and not phone_shaped(self.phone):
+        if self.phone is not None and not is_e164(self.phone):
             problems.append("phone")
         if self.subject is not None and len(self.subject) > SUBJECT_MAX:
             problems.append("subject")
@@ -136,6 +133,16 @@ def check_transition(current: ContactMessageStatus, target: ContactMessageStatus
         raise InvalidContactMessageTransitionError(current, target)
 
 
-def phone_shaped(phone: str) -> bool:
-    digits = sum(char in "0123456789" for char in phone)
-    return PHONE_PATTERN.fullmatch(phone) is not None and digits >= PHONE_MIN_DIGITS
+def e164_or_raw(phone: str) -> str:
+    """Stored as E.164 since ADR-038 d24; a bad spelling is kept for `_check` to refuse."""
+    try:
+        return normalise_phone(phone)
+    except InvalidPhoneNumberError:
+        return phone
+
+
+def is_e164(phone: str) -> bool:
+    try:
+        return normalise_phone(phone) == phone
+    except InvalidPhoneNumberError:
+        return False

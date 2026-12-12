@@ -31,6 +31,8 @@ dependencies = [
     "pillow>=12.3,<13",
     # VS-043: the Asia/Beirut zone wherever the OS ships no tz database (Windows, slim images).
     "tzdata>=2026.4",
+    # ADR-038 d10: phone numbers from any country, validated and normalised to E.164.
+    "phonenumbers>=9.0,<10",
 ]
 
 [project.optional-dependencies]

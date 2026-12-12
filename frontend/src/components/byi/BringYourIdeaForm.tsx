@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { z } from "zod";
-import { useFormContext } from "react-hook-form";
+import { Controller, useFormContext } from "react-hook-form";
 import { Form } from "@/components/forms/Form";
 import { TextField } from "@/components/forms/TextField";
+import { PhoneField } from "@/components/forms/PhoneField";
 import { TextAreaField } from "@/components/forms/TextAreaField";
 import { Button } from "@/components/forms/Button";
 import { FileUploader } from "@/components/forms/FileUploader";
@@ -90,6 +91,7 @@ const SUCCESS_MESSAGE = "Thanks — we've received your idea. We'll contact you 
 function ByiFields({ uploader, captcha }: { uploader: ReactNode; captcha: ReactNode }) {
   const {
     register,
+    control,
     formState: { errors, isSubmitting },
   } = useFormContext<CustomRequestFormValues>();
   return (
@@ -123,13 +125,21 @@ function ByiFields({ uploader, captcha }: { uploader: ReactNode; captcha: ReactN
             />
           </div>
           <div className="min-w-0">
-            <TextField
-              label="Phone"
-              type="tel"
-              autoComplete="tel"
-              maxLength={BYI_LIMITS.phone}
-              error={errors.phone?.message}
-              {...register("phone")}
+<Controller
+              name="phone"
+              control={control}
+              render={({ field }) => (
+                <PhoneField
+                  label="Phone"
+                  error={errors.phone?.message}
+                  name={field.name}
+                  value={field.value ?? ""}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  ref={field.ref}
+                  disabled={field.disabled}
+                />
+              )}
             />
           </div>
         </div>

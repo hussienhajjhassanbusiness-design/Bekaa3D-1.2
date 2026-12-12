@@ -22,6 +22,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.catalog.application.ports import AcceptedPaymentMethods, ProductType
 from app.core.database import Base
+from app.core.phone import E164_PATTERN
 from app.ordering.domain.enums import (
     CancelReason,
     FulfillmentMethod,
@@ -226,9 +227,11 @@ class OrderModel(Base):
             "(digital_terms_accepted_at IS NULL) = (digital_terms_version IS NULL)",
             name="ck_orders_digital_terms_version",
         ),
-        # VS-028 (fcd589e89e59): the canonical spellings cash matching depends on.
+        # VS-028 (fcd589e89e59): the canonical spellings cash matching depends on; any
+        # country since ADR-038 d24 (48cd79f0ba48).
         CheckConstraint(
-            "contact_phone_snapshot IS NULL OR contact_phone_snapshot ~ '^\\+961[0-9]{7,8}$'",
+            "contact_phone_snapshot IS NULL OR "
+            f"contact_phone_snapshot ~ '^{E164_PATTERN.pattern}$'",
             name="ck_orders_contact_phone_e164",
         ),
         CheckConstraint(

@@ -12,7 +12,7 @@ import { adminRequest } from "@/lib/admin/adminRequest";
 //   GET  /admin/cash-blocks?customer_id&active&limit&cursor  newest first
 //   POST /admin/cash-blocks/search {phone, active?, limit?, cursor?}  CSRF;
 //        the phone travels in the body only (never a URL or log) and is
-//        hashed server-side; 422 for a non-Lebanese number
+//        hashed server-side; 422 for an invalid number (any country, ADR-038 d24)
 //   POST /admin/cash-blocks/{id}/clear  CSRF; clearing a cleared block
 //        changes nothing (returns it unchanged)
 // Responses never include the phone or its hash. 60/h per admin on writes.

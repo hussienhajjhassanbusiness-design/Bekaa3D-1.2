@@ -507,7 +507,7 @@ Response `201`:
 | Status | Code | When |
 | --- | --- | --- |
 | 403 | `CSRF_INVALID` / `EMAIL_VERIFICATION_REQUIRED` | no CSRF; unverified |
-| 422 | `VALIDATION_ERROR` | a field too long, blank, unknown governorate, non-Lebanese phone, missing `landmark_notes` |
+| 422 | `VALIDATION_ERROR` | a field too long, blank, unknown governorate, invalid phone, missing `landmark_notes` |
 | 422 | `ADDRESS_LIMIT_REACHED` | already 20 live addresses |
 
 ### `GET /api/v1/me/addresses/{address_id}`

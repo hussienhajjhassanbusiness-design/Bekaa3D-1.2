@@ -171,7 +171,7 @@ async def test_search_matches_any_spelling_of_the_phone(db_session: AsyncSession
     "body",
     [
         {"phone": "12"},
-        {"phone": "+33612345678"},
+        {"phone": "+33 6 12"},
         {"phone": "+96171123456", "user_id": str(uuid.uuid4())},
         {},
     ],

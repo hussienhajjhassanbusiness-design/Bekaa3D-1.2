@@ -22,7 +22,7 @@ The customer's saved Lebanese delivery addresses. Decisions and rationale: [ADR-
 |---|---|---|
 | `label` | required | 1-50 characters, single line |
 | `recipient_name` | required | 1-100, single line |
-| `phone` | required | A Lebanese number in any common spelling (`+961 3 123 456`, `03 123 456`, `71 123 456`, `00961…`). Stored and returned as E.164, e.g. `+9613123456`. |
+| `phone` | required | Any country's number in any common spelling (`+961 3 123 456`, `03 123 456`, `00961…`, `+33 6 12 34 56 78`); no `+` or `00` means Lebanese. Stored and returned as E.164, e.g. `+9613123456` ([ADR-038](adr/ADR-038-physical-checkout-and-cash-eligibility.md) d24). The address itself stays Lebanese. |
 | `governorate` | required | `akkar`, `baalbek_hermel`, `beirut`, `beqaa`, `keserwan_jbeil`, `mount_lebanon`, `nabatieh`, `north`, `south` |
 | `city` | required | 1-100, single line |
 | `area` | optional | up to 100, single line; blank or `null` stores `null` |

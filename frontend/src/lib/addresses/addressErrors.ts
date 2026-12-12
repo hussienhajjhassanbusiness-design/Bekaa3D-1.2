@@ -29,7 +29,7 @@ export const ADDRESS_FORM_FIELDS = [
 const VALUE_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   label: "Enter a valid label.",
   recipient_name: "Enter a valid recipient name.",
-  phone: "Enter a Lebanese phone number, e.g. 03 123 456 or +961 71 123 456.",
+  phone: "Enter a valid phone number for the country you picked.",
   governorate: "Choose a governorate.",
   city: "Enter a valid city.",
   area: "Enter a valid area, or leave it empty.",

@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import client_ip, get_session
 from app.api.text import PlainStr
-from app.core.phone import InvalidPhoneNumberError, normalise_lebanese_phone
+from app.core.phone import InvalidPhoneNumberError, normalise_phone
 from app.core.rate_limit import enforce_rate_limit
 from app.core.security import hash_ip, hash_phone
 from app.identity.public import (
@@ -85,9 +85,9 @@ class CashBlockSearchRequest(BaseModel):
     def _normalise(cls, value: str) -> str:
         """Any spelling of one number matches the same blocks (VS-028 plan D10)."""
         try:
-            return normalise_lebanese_phone(value)
+            return normalise_phone(value)
         except InvalidPhoneNumberError:
-            raise ValueError("Enter a valid Lebanese phone number.") from None
+            raise ValueError("Enter a valid phone number with its country code.") from None
 
 
 async def _rate_limit(
@@ -153,7 +153,7 @@ async def list_blocks(
     responses={
         **_COMMON,
         403: {"description": "CSRF_INVALID."},
-        422: {"description": "VALIDATION_ERROR: not a Lebanese phone, or a bad cursor."},
+        422: {"description": "VALIDATION_ERROR: not a valid phone number, or a bad cursor."},
         429: {"description": "RATE_LIMITED."},
     },
 )

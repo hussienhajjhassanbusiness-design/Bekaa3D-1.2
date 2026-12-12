@@ -170,7 +170,7 @@ async def test_a_valid_request_is_stored_with_private_reencoded_attachments(
         "Rima",
         None,
         "new",
-        "+961 3 123 456",
+        "+9613123456",  # stored E.164 since ADR-038 d24
     )
     assert row.quoted_amount_cents is None and row.outcome is None
     rows = await _attachments(db_session, response.json()["id"])

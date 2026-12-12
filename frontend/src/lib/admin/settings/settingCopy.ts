@@ -64,7 +64,7 @@ export const SETTING_COPY: Readonly<Record<string, SettingCopy>> = {
   whatsapp_number: {
     label: "WhatsApp number",
     description:
-      "The business number for the WhatsApp button and product chats. Start with + and the country code, with no spaces, for example +96170123456.",
+      "The business number for the WhatsApp button and product chats. Pick the country, then type the number; it is saved in international form, for example +96170123456.",
   },
   minimum_offer_percentage: {
     label: "Lowest offer allowed",

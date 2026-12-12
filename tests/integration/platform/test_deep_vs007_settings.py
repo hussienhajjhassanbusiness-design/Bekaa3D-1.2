@@ -165,12 +165,13 @@ async def test_an_invisible_only_string_is_refused(
     ("number", "status"),
     [
         pytest.param("+9613123456", 200, id="valid"),
-        pytest.param("+123456789012345", 200, id="15-digits"),
+        pytest.param("+33612345678", 200, id="foreign"),
         pytest.param("+1234567890123456", 422, id="16-digits"),
-        pytest.param("9613123456", 422, id="no-plus"),
+        pytest.param("+123456789012345", 422, id="not-a-real-number"),
+        pytest.param("9613123456", 200, id="no-plus-is-lebanese"),
         pytest.param("+0961312345", 422, id="leading-zero"),
-        pytest.param("+961 3 123456", 422, id="spaces"),
-        pytest.param("+961-3-123456", 422, id="dashes"),
+        pytest.param("+961 3 123456", 200, id="spaces-dropped"),
+        pytest.param("+961-3-123456", 200, id="dashes-dropped"),
         pytest.param("+", 422, id="plus-only"),
         pytest.param(" +9613123456 ", 200, id="padded-is-trimmed"),
     ],
@@ -316,7 +317,7 @@ async def test_a_change_is_public_immediately_and_only_for_allowlisted_keys(
 ) -> None:
     with client_for(main_app) as client:
         await mfa_admin(client, db_session)
-        assert _patch(client, "whatsapp_number", "+9613123456").status_code == 200
+        assert _patch(client, "whatsapp_number", "+961 3 123 456").status_code == 200
         assert _patch(client, "minimum_offer_percentage", 42).status_code == 200
         public = client.get(PUBLIC).json()
         _patch(client, "whatsapp_number", None)

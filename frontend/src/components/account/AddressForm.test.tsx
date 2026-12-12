@@ -38,7 +38,9 @@ describe("AddressForm", () => {
     }
     expect(screen.getByLabelText(/area \(optional\)/i)).not.toBeRequired();
     expect(screen.getByLabelText(/street \(optional\)/i)).not.toBeRequired();
-    expect(screen.queryByLabelText(/postal|zip|country|zone/i)).not.toBeInTheDocument();
+    // The only country control is the phone's calling code; the address stays Lebanese.
+    expect(screen.queryByLabelText(/postal|zip|zone|^country$/i)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Country code: Lebanon +961" })).toBeInTheDocument();
   });
 
   it("offers exactly the nine governorates plus an unselected prompt", () => {
@@ -80,7 +82,7 @@ describe("AddressForm", () => {
     expect(screen.getByLabelText(/^label/i)).toHaveValue("x".repeat(50));
     const limits: [RegExp, number][] = [
       [/recipient name/i, 100],
-      [/^phone/i, 32],
+      [/^phone/i, 20],
       [/^city/i, 100],
       [/area \(optional\)/i, 100],
       [/street \(optional\)/i, 200],
@@ -98,7 +100,7 @@ describe("AddressForm", () => {
     await user.click(screen.getByRole("button", { name: "Save address" }));
 
     expect(props.onSubmit).toHaveBeenCalledWith(
-      expect.objectContaining({ label: "Home", governorate: "beirut", phone: "03 123 456", is_default: false })
+      expect.objectContaining({ label: "Home", governorate: "beirut", phone: "+961 03 123 456", is_default: false })
     );
   });
 
@@ -106,14 +108,14 @@ describe("AddressForm", () => {
     const user = userEvent.setup();
     renderForm({
       onSubmit: vi.fn().mockResolvedValue([
-        { field: "phone", message: "Enter a Lebanese phone number, e.g. 03 123 456 or +961 71 123 456." },
+        { field: "phone", message: "Enter a valid phone number for the country you picked." },
       ]),
     });
     await fillValid(user);
     await user.click(screen.getByRole("button", { name: "Save address" }));
 
     const phone = screen.getByLabelText(/^phone/i);
-    expect(await screen.findByText(/enter a lebanese phone number/i)).toBeInTheDocument();
+    expect(await screen.findByText(/enter a valid phone number/i)).toBeInTheDocument();
     expect(phone).toHaveAttribute("aria-invalid", "true");
     expect(phone).toHaveFocus();
   });

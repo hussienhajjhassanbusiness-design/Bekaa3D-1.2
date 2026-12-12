@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictInt, field_validator
 from app.api.text import MultilineStr, PlainStr
 from app.catalog.application.ports import ProductType
 from app.catalog.public import PriceRead
-from app.core.phone import InvalidPhoneNumberError, normalise_lebanese_phone
+from app.core.phone import InvalidPhoneNumberError, normalise_phone
 from app.ordering.application.services.checkout import PlacedOrder
 from app.ordering.domain.cash import amount_due_cents
 from app.ordering.domain.checkout_rules import AcceptedPrice, CheckoutCommand
@@ -28,14 +28,14 @@ MAX_ACCEPTED_PRICES = 50
 IDEMPOTENCY_KEY_PATTERN = r"^[A-Za-z0-9._:-]{8,255}$"
 
 
-def lebanese_phone(value: str | None) -> str | None:
+def e164_phone(value: str | None) -> str | None:
     """Two spellings of one number are one request body (VS-028 plan D10)."""
     if value is None:
         return None
     try:
-        return normalise_lebanese_phone(value)
+        return normalise_phone(value)
     except InvalidPhoneNumberError:
-        raise ValueError("Enter a valid Lebanese phone number.") from None
+        raise ValueError("Enter a valid phone number with its country code.") from None
 
 
 class AcceptedPriceIn(BaseModel):
@@ -67,7 +67,7 @@ class CheckoutRequest(BaseModel):
     @field_validator("contact_phone")
     @classmethod
     def _normalise_phone(cls, value: str | None) -> str | None:
-        return lebanese_phone(value)
+        return e164_phone(value)
 
     def command(self) -> CheckoutCommand:
         return CheckoutCommand(

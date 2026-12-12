@@ -621,7 +621,7 @@ describe("OfferCheckoutPanel: manual provider (VS-050)", () => {
     expect(checkout.mock.calls[1]?.[2]).toEqual({
       accept_terms: true,
       accept_digital_final_sale: true,
-      contact_phone: "03 123 456",
+      contact_phone: "+961 03 123 456",
     });
     expect(checkout.mock.calls[1]?.[1]).not.toBe(checkout.mock.calls[0]?.[1]);
 
