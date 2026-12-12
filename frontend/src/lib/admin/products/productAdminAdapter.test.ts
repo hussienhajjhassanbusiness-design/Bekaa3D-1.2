@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   toFormValues,
   toCreateBody,
+  videoUrlFieldErrors,
   toUpdateBody,
   toGalleryImages,
   isValidSlugFormat,
@@ -22,6 +23,7 @@ function rawProduct(overrides: Partial<RawAdminProductDetail>): RawAdminProductD
     seo_title: null,
     seo_description: null,
     og_image_url: null,
+    video_url: null,
     is_visible: true,
     is_featured: false,
     is_available: true,
@@ -145,6 +147,34 @@ describe("toCreateBody / toUpdateBody", () => {
     const body = toCreateBody({ ...physicalForm, priceCents: 1099 });
     expect((body.price as { amount_cents: number }).amount_cents).toBe(1099);
     expect(Number.isInteger((body.price as { amount_cents: number }).amount_cents)).toBe(true);
+  });
+
+  it("sends a trimmed video link, or null to clear it, on both types (ADR-059)", () => {
+    expect(toCreateBody({ ...physicalForm, videoUrl: " https://vimeo.com/1 " }).video_url).toBe("https://vimeo.com/1");
+    expect(toCreateBody({ ...physicalForm, type: "stl", videoUrl: "https://youtu.be/dQw4w9WgXcQ" }).video_url).toBe(
+      "https://youtu.be/dQw4w9WgXcQ"
+    );
+    expect(toUpdateBody({ ...physicalForm, videoUrl: "  " }, 2).video_url).toBeNull();
+  });
+
+  it("flags a video link off the allowlist, and accepts blank or an allowed host", () => {
+    expect(videoUrlFieldErrors({ ...physicalForm, videoUrl: "https://evil.example/v" })).toEqual({
+      videoUrl: "Enter a YouTube or Vimeo video link.",
+    });
+    expect(videoUrlFieldErrors({ ...physicalForm, videoUrl: "" })).toEqual({});
+    expect(videoUrlFieldErrors({ ...physicalForm, videoUrl: "https://www.youtube.com/watch?v=x" })).toEqual({});
+  });
+
+  it("maps the server's video_url field error onto the video field", () => {
+    const result = describeProductError({
+      kind: "http",
+      status: 422,
+      code: "VALIDATION_ERROR",
+      message: "x",
+      raw: undefined,
+      errors: [{ loc: ["body", "video_url"], msg: "Value error", type: "value_error" }],
+    });
+    expect(result.fieldErrors).toEqual({ videoUrl: "Enter a YouTube or Vimeo video link." });
   });
 
   it("converts empty optional text fields to null rather than empty strings", () => {

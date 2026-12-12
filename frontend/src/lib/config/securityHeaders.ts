@@ -24,6 +24,10 @@
 // proxy, which must send Strict-Transport-Security (see the deployment doc).
 
 export const TURNSTILE_ORIGIN = "https://challenges.cloudflare.com";
+// ADR-059: the only video players a product page may frame (frame-src only).
+export const YOUTUBE_EMBED_ORIGIN = "https://www.youtube-nocookie.com";
+export const VIMEO_EMBED_ORIGIN = "https://player.vimeo.com";
+export const VIDEO_EMBED_ORIGINS = [YOUTUBE_EMBED_ORIGIN, VIMEO_EMBED_ORIGIN] as const;
 
 export interface SecurityHeader {
   key: string;
@@ -38,7 +42,7 @@ export function buildContentSecurityPolicy(): string {
     "img-src 'self' data: blob: https:",
     "font-src 'self' data:",
     "connect-src 'self'",
-    `frame-src ${TURNSTILE_ORIGIN}`,
+    `frame-src ${TURNSTILE_ORIGIN} ${VIDEO_EMBED_ORIGINS.join(" ")}`,
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self'",

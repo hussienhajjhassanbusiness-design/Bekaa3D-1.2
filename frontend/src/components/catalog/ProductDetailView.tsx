@@ -18,6 +18,7 @@ import { DigitalFileFacts } from "./DigitalFileFacts";
 import { ProductPrice } from "./ProductPrice";
 import { discountHeadline, formatPromotionDate } from "@/lib/promotions/promotionFormat";
 import { ProductImageGallery } from "./ProductImageGallery";
+import { ProductVideo } from "./ProductVideo";
 import { ProductTypeBadge } from "./ProductTypeBadge";
 import { RatingSummary } from "./RatingSummary";
 import { UnavailableNotice } from "./UnavailableNotice";
@@ -122,6 +123,7 @@ export function ProductDetailView({ slug }: ProductDetailViewProps) {
       <div className="grid grid-cols-1 gap-10 desktop:grid-cols-12 desktop:gap-12">
         <div className="desktop:col-span-7">
           <ProductImageGallery images={product.images} />
+          <ProductVideo embedUrl={product.videoEmbedUrl} productName={product.name} />
         </div>
 
         <div className="flex min-w-0 flex-col gap-6 desktop:col-span-5">

@@ -2283,6 +2283,18 @@
           "type": {
             "$ref": "#/components/schemas/ProductType"
           },
+          "video_url": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video Url"
+          },
           "weight_grams": {
             "anyOf": [
               {
@@ -2517,6 +2529,17 @@
             "title": "Version",
             "type": "integer"
           },
+          "video_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video Url"
+          },
           "weight_grams": {
             "anyOf": [
               {
@@ -2543,6 +2566,7 @@
           "seo_title",
           "seo_description",
           "og_image_url",
+          "video_url",
           "price",
           "is_visible",
           "is_featured",
@@ -2828,6 +2852,18 @@
             "minimum": 1.0,
             "title": "Version",
             "type": "integer"
+          },
+          "video_url": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video Url"
           },
           "weight_grams": {
             "anyOf": [
@@ -9918,6 +9954,16 @@
           },
           "type": {
             "$ref": "#/components/schemas/ProductType"
+          },
+          "video": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProductVideoRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -9943,6 +9989,7 @@
           "seo_title",
           "seo_description",
           "og_image_url",
+          "video",
           "dimensions",
           "production_lead_time_days",
           "batch_size",
@@ -10281,6 +10328,24 @@
         ],
         "title": "ProductType",
         "type": "string"
+      },
+      "ProductVideoRead": {
+        "description": "ADR-059: the page embeds `embed_url` only; it is always on one of the two player hosts.",
+        "properties": {
+          "embed_url": {
+            "title": "Embed Url",
+            "type": "string"
+          },
+          "provider": {
+            "$ref": "#/components/schemas/VideoProvider"
+          }
+        },
+        "required": [
+          "provider",
+          "embed_url"
+        ],
+        "title": "ProductVideoRead",
+        "type": "object"
       },
       "PromotionScope": {
         "enum": [
@@ -12344,6 +12409,14 @@
         ],
         "title": "VerifyEmailRequest",
         "type": "object"
+      },
+      "VideoProvider": {
+        "enum": [
+          "youtube",
+          "vimeo"
+        ],
+        "title": "VideoProvider",
+        "type": "string"
       },
       "WebhookAck": {
         "properties": {

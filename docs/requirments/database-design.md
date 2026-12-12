@@ -799,6 +799,7 @@ Products referencing a material prevent destructive removal.
 | `seo_title` | TEXT | Yes |  |
 | `seo_description` | TEXT | Yes |  |
 | `og_image_url` | TEXT | Yes |  |
+| `video_url` | TEXT | Yes | CHECK canonical YouTube/Vimeo link (ADR-059) |
 | `search_vector` | TSVECTOR | No | generated/stored |
 | `price_cents` | BIGINT | No | CHECK ≥ 0 |
 | `currency` | CHAR(3) | No | CHECK = `USD` in V1 |

@@ -122,6 +122,9 @@ async def test_a_physical_row_needs_every_production_field(
         ({"batch_size": "0"}, True, "ck_products_batch_size_positive"),
         ({"max_quantity_per_line": "0"}, True, "ck_products_max_quantity_positive"),
         ({"weight_grams": "0"}, True, "ck_products_weight_positive"),
+        ({"video_url": "'https://youtu.be/dQw4w9WgXcQ'"}, False, "ck_products_video_url_format"),
+        ({"video_url": "'https://evil.example/x'"}, True, "ck_products_video_url_format"),
+        ({"video_url": "'http://vimeo.com/1'"}, False, "ck_products_video_url_format"),
     ],
 )
 async def test_value_checks_refuse_bad_rows(
@@ -221,3 +224,15 @@ async def test_the_search_vector_weights_name_above_description(db_engine: Async
             await transaction.rollback()
     assert "'dragon':1A" in vector
     assert "'lamp':3B" in vector
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize(
+    "url",
+    ["https://www.youtube.com/watch?v=dQw4w9WgXcQ", "https://vimeo.com/1/a1b2c3d4e5"],
+)
+async def test_canonical_video_links_are_stored_on_either_type(
+    db_engine: AsyncEngine, url: str
+) -> None:
+    assert await _refusal(db_engine, _stl() | {"video_url": f"'{url}'"}) is None
+    assert await _refusal(db_engine, _physical() | {"video_url": f"'{url}'"}) is None

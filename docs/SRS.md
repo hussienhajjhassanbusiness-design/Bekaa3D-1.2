@@ -618,6 +618,8 @@ F-080 to F-082 and F-084 to F-088 (STL upload, bundles, versions, downloads, dow
 
 Availability is common to both types (owner decision, 2026-10-07): with manual STL delivery (ADR-019) the administrator must be able to pause STL sales.
 
+**Optional video (both types):** one YouTube or Vimeo link, never an uploaded file, embedded on the product page through the privacy players (owner decision, 2026-12-12; ADR-059).
+
 **STL only:** no file attributes — the files stay on the administrator's drive (ADR-019). The description should say what the customer will receive.
 
 **Derived:** average rating, review count.

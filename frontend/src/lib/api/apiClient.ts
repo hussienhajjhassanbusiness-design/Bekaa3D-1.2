@@ -143,9 +143,17 @@ async function request<T>(path: string, init: RequestInit, timeoutMs: number): P
     clearTimeout(timer);
   }
 
-  const text = await response.text();
+  return settle<T>(response.ok, response.status, await response.text(), response.headers);
+}
 
-  if (response.ok) {
+// The success and failure contract shared by fetch requests and the XHR upload.
+function settle<T>(
+  ok: boolean,
+  status: number,
+  text: string,
+  headers: { get(name: string): string | null } | undefined
+): T {
+  if (ok) {
     // §13 point 6: a 2xx response is never turned into an error solely
     // because its body is empty or unparseable — that's still success,
     // resolving to `undefined`.
@@ -159,19 +167,15 @@ async function request<T>(path: string, init: RequestInit, timeoutMs: number): P
     }
   }
 
-  // §13 point 7: delegate all non-2xx body normalization to T08's single
-  // Problem parser — never duplicate RFC 9457 parsing logic here. Per the
-  // approved ApiError.kind clarification, a malformed non-2xx body stays
-  // kind: "parse" (T08's own behavior is not overridden). The real HTTP
-  // `status` is attached only for kind "http", matching ApiError's own
-  // "status?: number; // present for kind: 'http'" contract — a kind:
-  // "parse" result never got a status from T08 either.
+  // §13 point 7: all non-2xx body normalization goes through the single
+  // Problem parser. A malformed non-2xx body stays kind "parse"; the real
+  // HTTP status is attached only for kind "http".
   const parsed = parseProblemBody(text);
-  const apiError: ApiError = { ...parsed, message: fallbackHttpMessage(response.status) };
+  const apiError: ApiError = { ...parsed, message: fallbackHttpMessage(status) };
   if (apiError.kind === "http") {
-    apiError.status = response.status;
+    apiError.status = status;
   }
-  const retryAfterSeconds = parseRetryAfterSeconds(response.headers);
+  const retryAfterSeconds = parseRetryAfterSeconds(headers);
   if (retryAfterSeconds !== undefined) {
     apiError.retryAfterSeconds = retryAfterSeconds;
   }
@@ -345,6 +349,62 @@ async function putForm<T = unknown>(
   return sendForm<T>("PUT", path, formData, options);
 }
 
+// A multipart POST that reports upload progress, which fetch cannot do, so
+// it uses XMLHttpRequest. Same path, CSRF and response rules as postForm;
+// the timeout is longer because a 10 MB image takes a while on slow links.
+const DEFAULT_UPLOAD_TIMEOUT_MS = 120_000;
+
+export interface ApiClientUploadOptions extends ApiClientRequestOptions {
+  onProgress?: (percent: number) => void;
+  signal?: AbortSignal;
+}
+
+async function postFormWithProgress<T = unknown>(
+  path: string,
+  formData: FormData,
+  options: ApiClientUploadOptions = {}
+): Promise<T> {
+  assertApiPath(path);
+  const headers: Record<string, string> = {};
+  if (options.csrf) {
+    const csrfToken = readCsrfToken();
+    if (csrfToken === undefined) {
+      throw missingCsrfError();
+    }
+    headers[CSRF_HEADER_NAME] = csrfToken;
+  }
+  if (options.signal?.aborted) {
+    throw networkError();
+  }
+
+  return new Promise<T>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", path);
+    for (const [name, value] of Object.entries(headers)) {
+      xhr.setRequestHeader(name, value);
+    }
+    xhr.timeout = options.timeoutMs ?? DEFAULT_UPLOAD_TIMEOUT_MS;
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && event.total > 0) {
+        options.onProgress?.(Math.min(100, Math.round((event.loaded / event.total) * 100)));
+      }
+    };
+    xhr.onload = () => {
+      try {
+        const ok = xhr.status >= 200 && xhr.status < 300;
+        resolve(settle<T>(ok, xhr.status, xhr.responseText, { get: (name) => xhr.getResponseHeader(name) }));
+      } catch (error) {
+        reject(error);
+      }
+    };
+    xhr.onerror = () => reject(networkError());
+    xhr.onabort = () => reject(networkError());
+    xhr.ontimeout = () => reject(timeoutError());
+    options.signal?.addEventListener("abort", () => xhr.abort(), { once: true });
+    xhr.send(formData);
+  });
+}
+
 // Phase 6B — a binary GET (an admin's private Bring Your Idea image). Same
 // path assertion, timeout and Problem parsing as request(); on success it
 // returns the bytes plus the server's download filename from
@@ -413,4 +473,4 @@ async function getBlob(path: string, options: ApiClientRequestOptions = {}): Pro
   }
 }
 
-export const apiClient = { get, post, patch, put, del, postForm, putForm, getBlob };
+export const apiClient = { get, post, patch, put, del, postForm, putForm, postFormWithProgress, getBlob };

@@ -1,6 +1,7 @@
 import type { ApiError } from "@/lib/api/ApiError";
 import type { GalleryImageModel } from "@/components/admin/ImageGallery";
 import { describeAdminError } from "@/lib/admin/adminErrorMessages";
+import { isAllowedVideoLink } from "@/lib/catalog/productVideo";
 import type { ProductFormValues, RawAdminProductDetail, RawProductImage } from "./productAdminTypes";
 
 // `url` is opaque and ready-to-use (B4/P1-7) — never parsed or rebuilt,
@@ -31,6 +32,7 @@ export function toFormValues(raw: RawAdminProductDetail): ProductFormValues {
     seoTitle: raw.seo_title ?? "",
     seoDescription: raw.seo_description ?? "",
     ogImageUrl: raw.og_image_url ?? "",
+    videoUrl: raw.video_url ?? "",
     isVisible: raw.is_visible,
     isFeatured: raw.is_featured,
     isAvailable: raw.is_available,
@@ -63,6 +65,7 @@ function buildCommonBody(form: ProductFormValues): Record<string, unknown> {
     seo_title: form.seoTitle === "" ? null : form.seoTitle,
     seo_description: form.seoDescription === "" ? null : form.seoDescription,
     og_image_url: form.ogImageUrl === "" ? null : form.ogImageUrl,
+    video_url: form.videoUrl.trim() === "" ? null : form.videoUrl.trim(),
     is_visible: form.isVisible,
     is_featured: form.isFeatured,
     is_available: form.isAvailable,
@@ -111,6 +114,13 @@ export function isPhysicalRequiredFieldsComplete(form: ProductFormValues): boole
 }
 
 const PHYSICAL_REQUIRED_MESSAGE = "Required for a physical product.";
+export const VIDEO_URL_MESSAGE = "Enter a YouTube or Vimeo video link.";
+
+// Fast feedback before the server's own allowlist check (ADR-059).
+export function videoUrlFieldErrors(form: ProductFormValues): ProductFieldErrors {
+  const raw = form.videoUrl.trim();
+  return raw === "" || isAllowedVideoLink(raw) ? {} : { videoUrl: VIDEO_URL_MESSAGE };
+}
 
 // One error per empty field, on that field: a single message pinned to the
 // lead time told admins to fix a field they had already filled.
@@ -151,6 +161,7 @@ const LOC_TO_FORM_FIELD: Record<string, string> = {
   weight_grams: "weightGrams",
   dimensions: "lengthMm",
   og_image_url: "ogImageUrl",
+  video_url: "videoUrl",
 };
 
 export function describeProductError(error: unknown): ProductErrorResult {
@@ -173,7 +184,9 @@ export function describeProductError(error: unknown): ProductErrorResult {
           // The backend's `msg` only picks the branch; it is never shown.
           fieldErrors[formField] = item.msg.startsWith("is required")
             ? PHYSICAL_REQUIRED_MESSAGE
-            : "Enter a valid value for this field.";
+            : formField === "videoUrl"
+              ? VIDEO_URL_MESSAGE
+              : "Enter a valid value for this field.";
         }
       }
       if (Object.keys(fieldErrors).length > 0) {

@@ -24,6 +24,7 @@ from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.catalog.domain.enums import AcceptedPaymentMethods, ProductType, PurchaseMode
+from app.catalog.domain.product_video import CANONICAL_PATTERN as VIDEO_URL_PATTERN
 from app.catalog.domain.promotions import DiscountType, PromotionScope
 from app.core.database import Base
 
@@ -168,6 +169,7 @@ TYPE_INTEGRITY = (
     + ")"
 )
 SLUG_FORMAT = "slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'"
+VIDEO_URL_FORMAT = f"video_url IS NULL OR video_url ~ '{VIDEO_URL_PATTERN}'"
 # Exactly the three keys, each a positive integer; CASE keeps casts behind type checks.
 DIMENSIONS_SHAPE = (
     "dimensions IS NULL OR CASE WHEN jsonb_typeof(dimensions) = 'object' THEN "
@@ -212,6 +214,7 @@ class ProductModel(Base):
     seo_title: Mapped[str | None] = mapped_column(Text)
     seo_description: Mapped[str | None] = mapped_column(Text)
     og_image_url: Mapped[str | None] = mapped_column(Text)
+    video_url: Mapped[str | None] = mapped_column(Text)
     search_vector: Mapped[Any] = mapped_column(
         TSVECTOR, Computed(SEARCH_VECTOR, persisted=True), nullable=False
     )
@@ -255,6 +258,7 @@ class ProductModel(Base):
         # VS-022: the target of cart_items' (product_id, product_type) foreign key.
         UniqueConstraint("id", "type", name="uq_products_id_type"),
         CheckConstraint("price_cents >= 0", name="ck_products_price_non_negative"),
+        CheckConstraint(VIDEO_URL_FORMAT, name="ck_products_video_url_format"),
         CheckConstraint("currency = 'USD'", name="ck_products_currency_usd"),
         CheckConstraint("btrim(name) <> ''", name="ck_products_name_not_blank"),
         CheckConstraint(SLUG_FORMAT, name="ck_products_slug_format"),

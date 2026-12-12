@@ -48,6 +48,7 @@ const physicalDetail = {
   seo_title: null,
   seo_description: null,
   og_image_url: null,
+  video: null,
   dimensions: { length_mm: 120, width_mm: 80, height_mm: 60 },
   production_lead_time_days: 2,
   batch_size: 2,
@@ -118,6 +119,21 @@ describe("ProductDetailView", () => {
     expect(screen.getByText(/120.*80.*60 mm/)).toBeInTheDocument();
     expect(screen.queryByText(/currently unavailable/i)).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "About this digital file" })).not.toBeInTheDocument();
+  });
+
+  it("embeds the product video from the server's player URL, and none without one", async () => {
+    const embed = "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ";
+    vi.spyOn(apiClient, "get").mockImplementation(async (path: unknown) =>
+      (path as string).startsWith("/api/v1/settings/public")
+        ? { accepting_orders: true, whatsapp_number: null }
+        : { ...physicalDetail, video: { provider: "youtube", embed_url: embed } }
+    );
+    mockedUseAuth.mockReturnValue(authState());
+
+    renderDetail("dragon");
+
+    expect(await screen.findByTitle("Articulated Dragon video")).toHaveAttribute("src", embed);
+    expect(screen.getByRole("heading", { name: "Video" })).toBeInTheDocument();
   });
 
   it("shows the server's promotional price, the original, the campaign and its real end date", async () => {
