@@ -9,8 +9,7 @@
 //
 // Content-Security-Policy is sent only by a PRODUCTION build: the dev server
 // needs `eval` and a websocket for Fast Refresh. Its only third-party origin
-// is Cloudflare Turnstile (the widget script and its iframe), plus the two
-// privacy video players a product page may frame (ADR-059). Everything
+// is Cloudflare Turnstile (the widget script and its iframe). Everything
 // else is same-origin by design: the browser calls /api and /media on this
 // origin and never learns the backend's address. `connect-src 'self'`.
 // Payment redirects are top-level navigations, which CSP does not govern.
@@ -25,6 +24,7 @@
 // proxy, which must send Strict-Transport-Security (see the deployment doc).
 
 export const TURNSTILE_ORIGIN = "https://challenges.cloudflare.com";
+// ADR-059: the only video players a product page may frame (frame-src only).
 export const YOUTUBE_EMBED_ORIGIN = "https://www.youtube-nocookie.com";
 export const VIMEO_EMBED_ORIGIN = "https://player.vimeo.com";
 export const VIDEO_EMBED_ORIGINS = [YOUTUBE_EMBED_ORIGIN, VIMEO_EMBED_ORIGIN] as const;

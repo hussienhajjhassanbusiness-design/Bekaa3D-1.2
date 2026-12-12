@@ -42,8 +42,10 @@ export default function AdminNewProductPage() {
   const [images, setImages] = useState(EMPTY_PENDING_SELECTION);
   // Once set, the product exists: the form is gone and only uploads remain.
   const [created, setCreated] = useState<{ id: string; name: string } | null>(null);
+  // The selection as it was when Create was clicked: what gets uploaded and shown.
+  const [submitted, setSubmitted] = useState(EMPTY_PENDING_SELECTION);
   const editHref = created ? `/admin/products/${created.id}/edit` : "";
-  const uploads = usePendingImageUploads(images, (productId) => router.push(`/admin/products/${productId}/edit`));
+  const uploads = usePendingImageUploads((productId) => router.push(`/admin/products/${productId}/edit`));
 
   // Preview URLs are created on add and revoked on remove; this frees the rest.
   const previewsRef = useRef<readonly PendingImage[]>([]);
@@ -79,14 +81,16 @@ export default function AdminNewProductPage() {
     }
     setFieldErrors(undefined);
 
+    const chosen = images;
     try {
       const product = await createMutation.mutateAsync(toCreateBody(form));
-      if (images.items.length === 0) {
+      if (chosen.items.length === 0) {
         router.push(`/admin/products/${product.id}/edit`);
         return;
       }
+      setSubmitted(chosen);
       setCreated({ id: product.id, name: product.name });
-      uploads.start(product.id);
+      uploads.start(product.id, chosen);
     } catch (error) {
       const result = describeProductError(error);
       if (result.fieldErrors) {
@@ -106,7 +110,7 @@ export default function AdminNewProductPage() {
         </div>
         <div className="mt-6 max-w-form">
           <PendingImageUploadList
-            selection={images}
+            selection={submitted}
             uploads={uploads.uploads}
             isUploading={uploads.isUploading}
             isFinishing={uploads.isFinishing}

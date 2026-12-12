@@ -6,6 +6,7 @@ import AdminNewProductPage from "./page";
 import { useAdminProductCreate } from "@/lib/admin/products/useAdminProductMutations";
 import { useProductFormReferenceData } from "@/lib/admin/products/useProductFormReferenceData";
 import { productImagesAdminApi } from "@/lib/admin/products/productImagesAdminApi";
+import { productsAdminApi } from "@/lib/admin/products/productsAdminApi";
 
 const mockPush = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mockPush }) }));
@@ -14,7 +15,17 @@ vi.mock("@/lib/admin/products/useProductFormReferenceData", () => ({ useProductF
 vi.mock("@/lib/admin/products/productImagesAdminApi", () => ({
   productImagesAdminApi: { uploadImageWithProgress: vi.fn(), reorder: vi.fn(), setCover: vi.fn() },
 }));
+vi.mock("@/lib/admin/products/productsAdminApi", () => ({
+  productsAdminApi: { getProduct: vi.fn() },
+  productsAdminKeys: { root: ["admin", "products"] },
+}));
 const images = vi.mocked(productImagesAdminApi);
+const products = vi.mocked(productsAdminApi);
+
+// The server's live gallery, as the hook reads it before reordering.
+function liveImages(...ids: string[]) {
+  products.getProduct.mockResolvedValue({ images: ids.map((id, i) => ({ id, sort_order: i })) } as never);
+}
 
 function renderPage() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -42,6 +53,7 @@ beforeEach(() => {
   images.uploadImageWithProgress.mockReset();
   images.reorder.mockReset().mockResolvedValue([]);
   images.setCover.mockReset().mockResolvedValue({} as never);
+  products.getProduct.mockReset();
   mockPush.mockReset();
   mockedUseAdminProductCreate.mockReset();
   mockedUseProductFormReferenceData.mockReset();
@@ -176,6 +188,7 @@ describe("AdminNewProductPage", () => {
       options?.onProgress?.(50);
       return file.name === "a.png" ? uploaded("img-a", true) : uploaded(`img-${file.name[0]}`, false);
     });
+    liveImages("img-a", "img-c", "img-b");
     const user = userEvent.setup();
     renderPage();
 
@@ -204,6 +217,7 @@ describe("AdminNewProductPage", () => {
       .mockResolvedValueOnce(uploaded("img-a", true))
       .mockRejectedValueOnce({ kind: "network", message: "x", raw: undefined })
       .mockResolvedValueOnce(uploaded("img-b", false));
+    liveImages("img-a", "img-b");
     const user = userEvent.setup();
     renderPage();
 
@@ -241,5 +255,25 @@ describe("AdminNewProductPage", () => {
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/admin/products/p7/edit"));
     expect(images.reorder).not.toHaveBeenCalled();
     expect(images.setCover).not.toHaveBeenCalled();
+  });
+
+  it("keeps an image the server stored after the client gave up on it, so the reorder still names every image", async () => {
+    const mutateAsync = vi.fn().mockResolvedValue({ id: "p8", name: "Moon Lamp" });
+    mockedUseAdminProductCreate.mockReturnValue({ mutateAsync, isPending: false } as never);
+    images.uploadImageWithProgress
+      .mockResolvedValueOnce(uploaded("img-a", true))
+      .mockRejectedValueOnce({ kind: "timeout", message: "x", raw: undefined })
+      .mockResolvedValueOnce(uploaded("img-c", false));
+    liveImages("img-a", "img-b-stored", "img-c");
+    const user = userEvent.setup();
+    renderPage();
+
+    await fillRequiredFields(user);
+    await user.upload(screen.getByLabelText("Choose images"), [png("a.png"), png("b.png"), png("c.png")]);
+    await user.click(screen.getByRole("button", { name: /create product/i }));
+    await user.click(await screen.findByRole("button", { name: "Continue without failed images" }));
+
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/admin/products/p8/edit"));
+    expect(images.reorder).toHaveBeenCalledWith("p8", ["img-a", "img-c", "img-b-stored"]);
   });
 });

@@ -23,7 +23,7 @@ export function ProductVideo({ embedUrl, productName }: ProductVideoProps) {
           referrerPolicy="strict-origin-when-cross-origin"
           allow="encrypted-media; fullscreen; picture-in-picture"
           allowFullScreen
-          sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"
+          sandbox="allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox"
           className="absolute inset-0 h-full w-full border-0"
         />
       </div>
