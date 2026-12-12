@@ -63,7 +63,7 @@ Rules enforced by `app.engagement.domain.payload`:
 | `offer.checkout_expired` | `offer` | the customer | `offer_id`, `product_id` | VS-040 |
 | `refund.cancelled` | `refund` | the customer, when an administrator voids a refund ([ADR-042](adr/ADR-042-refunds-voids-and-chargebacks.md) amendment) | `order_id`, `order_number`, `refund_id`, `amount_cents`, `currency` | VS-030 |
 | `stl.delivered` | `download` | the customer | `order_id`, `order_number`, `item_id`, `product_name` | VS-023b |
-| `order.cancelled` | `order` | the customer, once per cancel request ([`cancellation.md`](cancellation.md)) | `order_id`, `order_number`, `items` (`item_id`, `product_name`), `order_cancelled`, `amount_due_cents`, `refund_cents`, `currency` | VS-031 |
+| `order.cancelled` | `order` | the customer, once per cancel request ([`cancellation.md`](cancellation.md)) | `order_id`, `order_number`, `items` (`item_id`, `product_name`), `order_cancelled`, `amount_due_cents`, `refund_cents`, `currency`, `message` (the administrator's reason for the customer, or null; ADR-043 R1) | VS-031 |
 | `order.ready_to_ship`, `order.shipped`, `order.ready_for_pickup`, `order.delivered`, `order.picked_up` | `order` | the customer, once per order per step ([`fulfillment.md`](fulfillment.md)) | `order_id`, `order_number`, `step`, `fulfillment_method`, `payment_method`, `delivery_fee_note`, `receipt_actions`; `pickup_address`, `pickup_hours` for pickup; `cash_receipt` after a cash handover | VS-029 |
 
 Emails with them (outbox templates; no phone, hash or address ever appears in a payload):
@@ -243,8 +243,9 @@ provider (`EMAIL_PROVIDER`: `console` or `resend`) delivers it as
 - Written so far (subject, text and HTML): `verification_email`, `password_reset_email`,
   `order_payment_confirmed`, `order_checkout_expired`, `order_cash_placed`,
   `order_awaiting_payment`, `order_refund_issued`, `order_refund_cancelled`,
-  `admin_payment_alert`, `admin_email_digest`.
-- Every other template (`order_stl_delivered`, `order_cancelled`, `offer_*`) gets a generic
+  `order_cancelled` (with the administrator's reason, ADR-043 R1), `admin_payment_alert`,
+  `admin_email_digest`.
+- Every other template (`order_stl_delivered`, `offer_*`) gets a generic
   "There is an update on your account" email with a link to the right account page, and a
   `email_template_fallback` warning in the worker log. Writing their own wording is the
   follow-up; `tests/unit/integrations/test_email_rendering.py` lists every template in the

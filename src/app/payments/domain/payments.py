@@ -20,6 +20,8 @@ class Payment:
     initiated_at: datetime | None = None
     captured_amount_cents: int | None = None
     captured_currency: str | None = None
+    received_via: str | None = None
+    received_via_other: str | None = None
     # Never in a repr, log or audit row (VS-024 2.1).
     redirect_url: str | None = field(default=None, repr=False)
 

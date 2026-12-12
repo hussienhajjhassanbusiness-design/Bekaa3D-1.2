@@ -123,6 +123,7 @@ class SqlDeliveryOrders:
         at: datetime,
         note: str | None,
         by_customer: bool,
+        message: str | None,
     ) -> None:
         await cancel_lines(
             self._session,
@@ -132,6 +133,7 @@ class SqlDeliveryOrders:
             at=at,
             note=note,
             by_customer=by_customer,
+            message=message,
         )
 
     async def insert_cash_block(
@@ -263,6 +265,7 @@ class SqlDeliveryNotices:
         order_cancelled: bool,
         amount_due_cents: int | None,
         refund_cents: int | None,
+        message: str | None,
     ) -> None:
         await self._send(
             locked,
@@ -277,6 +280,7 @@ class SqlDeliveryNotices:
                 "amount_due_cents": amount_due_cents,
                 "refund_cents": refund_cents,
                 "currency": locked.order.currency,
+                "message": message,
             },
         )
 

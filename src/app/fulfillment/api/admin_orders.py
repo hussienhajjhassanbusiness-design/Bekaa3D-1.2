@@ -397,7 +397,9 @@ async def cancel_order(
     session: AsyncSession = Depends(get_session),
 ) -> AdminOrderDetail:
     request_id, ip_hash = audit_context(request)
-    ctx = CancelContext(claims.user_id, datetime.now(UTC), body.reason.strip(), request_id, ip_hash)
+    ctx = CancelContext(
+        claims.user_id, datetime.now(UTC), body.note(), request_id, ip_hash, body.message()
+    )
     try:
         await cancel_by_admin(
             cancel_deps(session), order_id=order_id, cancel_reason=body.cancel_reason, ctx=ctx

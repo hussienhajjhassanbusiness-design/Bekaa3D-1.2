@@ -102,7 +102,7 @@ def _capture(client: TestClient, payment_id: Any, cents: int, **over: Any) -> ht
 
 
 def _confirm(client: TestClient, payment_id: Any, cents: int, **over: Any) -> httpx.Response:
-    body = {"verified_amount_cents": cents, "reason": REASON} | over
+    body = {"verified_amount_cents": cents, "reason": REASON, "received_via": "whish"} | over
     return _post(client, f"/api/v1/admin/payments/{payment_id}/confirm", body)
 
 

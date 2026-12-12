@@ -22,7 +22,10 @@ def refuse(
     amount: int = 1000,
     currency: str = "USD",
     reference_given: bool = True,
+    received_via_given: bool | None = None,
+    reason_length: int = 10,
 ) -> ConfirmRefusal | None:
+    via = provider is PaymentProvider.MANUAL if received_via_given is None else received_via_given
     return confirm_refusal(
         provider=provider,
         capability=capability,
@@ -30,6 +33,8 @@ def refuse(
         typed_amount_cents=amount,
         typed_currency=currency,
         reference_given=reference_given,
+        received_via_given=via,
+        reason_length=reason_length,
     )
 
 
@@ -79,6 +84,32 @@ def test_a_missing_reference_is_refused_before_the_amount() -> None:
         reference_given=False,
     )
     assert manual is ConfirmRefusal.AMOUNT_MISMATCH
+
+
+def test_manual_must_say_how_the_money_arrived_before_the_amount_is_checked() -> None:
+    """ADR-049 d15: a `manual` confirm names Whish, OMT, a bank transfer or other."""
+    manual = refuse(
+        provider=PaymentProvider.MANUAL,
+        capability=Capability.MANUAL,
+        amount=1,
+        received_via_given=False,
+    )
+    assert manual is ConfirmRefusal.RECEIVED_VIA_REQUIRED
+
+
+@pytest.mark.parametrize("length", [0, 9])
+def test_only_manual_may_leave_out_the_reason(length: int) -> None:
+    """ADR-049 d15: another provider's confirm stays documented by a 10+ character reason."""
+    assert refuse(reason_length=length) is ConfirmRefusal.REASON_REQUIRED
+    assert refuse(reason_length=10) is None
+    manual = refuse(provider=PaymentProvider.MANUAL, capability=Capability.MANUAL, reason_length=0)
+    assert manual is None
+
+
+def test_only_manual_records_how_the_money_arrived() -> None:
+    assert refuse(amount=1, received_via_given=True) is ConfirmRefusal.RECEIVED_VIA_NOT_ALLOWED
+    cash = refuse(provider=PaymentProvider.CASH, received_via_given=True)
+    assert cash is ConfirmRefusal.CASH_PAYMENT
 
 
 # --- Record-capture (VS-030 plan 3.6, Q5): a mismatch only, on an attempt never paid -------

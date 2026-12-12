@@ -4,19 +4,33 @@ import { ActionWithHint, AdminBackLink, AdminRow, AdminSection as Section } from
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { ContactPhoneLinks } from "@/components/admin/ContactPhoneLinks";
 import { AdminActionDialog } from "@/components/admin/orders/AdminActionDialog";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { PriceDisplay } from "@/components/catalog/PriceDisplay";
 import { Alert } from "@/components/feedback/Alert";
 import { Button } from "@/components/forms/Button";
 import { MoneyInput } from "@/components/forms/MoneyInput";
+import { SelectField } from "@/components/forms/SelectField";
 import { TextAreaField } from "@/components/forms/TextAreaField";
 import { TextField } from "@/components/forms/TextField";
 import { describeHistoryActor, describePaymentProvider } from "@/lib/admin/orders/adminOrderPresentation";
 import { adminOrderKeys, adminOrdersApi } from "@/lib/admin/orders/adminOrdersApi";
 import { adminPaymentsApi } from "@/lib/admin/payments/adminPaymentsApi";
-import { describePaymentHistoryAction, REFUND_TEXT_MAX } from "@/lib/admin/payments/adminPaymentPresentation";
-import type { AdminPaymentDetailDTO } from "@/lib/admin/payments/adminPaymentTypes";
+import { referenceHref } from "@/lib/admin/contactLinks";
+import {
+  describePaymentHistoryAction,
+  describeReceivedVia,
+  PROVIDER_REFERENCE_MAX,
+  RECEIVED_VIA_OPTIONS,
+  RECEIVED_VIA_OTHER_MAX,
+  REFUND_TEXT_MAX,
+} from "@/lib/admin/payments/adminPaymentPresentation";
+import type {
+  AdminPaymentDetailDTO,
+  ManualPaymentConfirmRequestDTO,
+  ReceivedVia,
+} from "@/lib/admin/payments/adminPaymentTypes";
 import { useAdminFinancialWrite } from "@/lib/admin/payments/useAdminPayments";
 import {
   canRecordCapture,
@@ -80,7 +94,14 @@ export function AdminPaymentView({ detail }: { detail: AdminPaymentDetailDTO }) 
                 <PriceDisplay amountCents={payment.captured_amount_cents} currency={payment.captured_currency} />
               </Row>
             )}
-            {payment.provider_payment_id && <Row label="Provider reference">{payment.provider_payment_id}</Row>}
+            {payment.received_via && (
+              <Row label="Received via">{describeReceivedVia(payment.received_via, payment.received_via_other ?? null)}</Row>
+            )}
+            {payment.provider_payment_id && (
+              <Row label={manual ? "Transaction code or link" : "Provider reference"}>
+                {manual ? <PaymentReference reference={payment.provider_payment_id} /> : payment.provider_payment_id}
+              </Row>
+            )}
             <Row label="Started">{formatOrderDateTime(payment.initiated_at)}</Row>
             {payment.verified_at && <Row label="Verified">{formatOrderDateTime(payment.verified_at)}</Row>}
             {payment.failed_at && <Row label="Failed">{formatOrderDateTime(payment.failed_at)}</Row>}
@@ -113,9 +134,7 @@ export function AdminPaymentView({ detail }: { detail: AdminPaymentDetailDTO }) 
             {order.hold_expires_at && <Row label="Hold ends">{formatOrderDateTime(order.hold_expires_at)}</Row>}
             {manual && contactPhone && (
               <Row label="Contact phone">
-                <a href={`tel:${contactPhone}`} className="inline-block py-2.5 font-semibold text-primary underline underline-offset-2 tablet:py-0">
-                  {contactPhone}
-                </a>
+                <ContactPhoneLinks phone={contactPhone} />
               </Row>
             )}
           </dl>
@@ -171,10 +190,10 @@ const SETTLED_PAYMENT_STATUSES: readonly string[] = ["paid", "partially_refunded
 const CONFIRM_COPY = {
   manual: {
     title: "Confirm this transfer by hand?",
-    description: "Only after you've checked the transfer arrived (Whish or OMT). The amount must match the payment exactly.",
-    reference: "Transfer reference (Whish or OMT)",
+    description: "Only after you've checked the money arrived. The amount must match the payment exactly.",
+    reference: "Transaction code or link (optional)",
     amount: "Amount received",
-    referenceError: "Enter the transfer reference.",
+    referenceError: "Enter the transaction code or link.",
     amountError: "Enter the amount received.",
     hint: "Once the transfer has arrived: marks this payment paid so the order can be prepared.",
   },
@@ -196,9 +215,18 @@ function PaymentActions({ detail }: { detail: AdminPaymentDetailDTO }) {
   const [reference, setReference] = useState("");
   const [cents, setCents] = useState<number | null>(null);
   const [reason, setReason] = useState("");
-  const [errors, setErrors] = useState<{ reference?: string; amount?: string; reason?: string }>({});
+  const [via, setVia] = useState<ReceivedVia | "">("");
+  const [viaOther, setViaOther] = useState("");
+  const [errors, setErrors] = useState<{
+    reference?: string;
+    amount?: string;
+    via?: string;
+    viaOther?: string;
+    reason?: string;
+  }>({});
   const settled = SETTLED_PAYMENT_STATUSES.includes(detail.payment.status);
-  const copy = detail.payment.provider === "manual" ? CONFIRM_COPY.manual : CONFIRM_COPY.provider;
+  const manual = detail.payment.provider === "manual";
+  const copy = manual ? CONFIRM_COPY.manual : CONFIRM_COPY.provider;
   const actions = detail.available_actions.filter((a) => a === "reconcile" || (a === "confirm" && !settled));
   const recovery = canReleaseOrder(detail) || canRecordCapture(detail);
   if (actions.length === 0 && open === null && !recovery) return null;
@@ -212,16 +240,20 @@ function PaymentActions({ detail }: { detail: AdminPaymentDetailDTO }) {
 
   async function confirm() {
     const next: typeof errors = {};
-    if (!reference.trim()) next.reference = copy.referenceError;
+    if (!manual && !reference.trim()) next.reference = copy.referenceError;
     if (cents === null || cents < 0) next.amount = copy.amountError;
-    if (reason.trim().length < 10) next.reason = "Explain in at least 10 characters.";
+    if (manual && via === "") next.via = "Choose how the money arrived.";
+    if (manual && via === "other" && !viaOther.trim()) next.viaOther = "Name the payment method.";
+    if (!manual && reason.trim().length < 10) next.reason = "Explain in at least 10 characters.";
     setErrors(next);
     if (Object.keys(next).length > 0) return;
-    const body = {
-      provider_reference: reference.trim(),
+    const body: ManualPaymentConfirmRequestDTO = {
       verified_amount_cents: cents ?? 0,
       verified_currency: detail.payment.currency,
-      reason: reason.trim(),
+      ...(reference.trim() ? { provider_reference: reference.trim() } : {}),
+      ...(manual && via ? { received_via: via } : {}),
+      ...(manual && via === "other" ? { received_via_other: viaOther.trim() } : {}),
+      ...(reason.trim() ? { reason: reason.trim() } : {}),
     };
     if (await write.run(() => adminPaymentsApi.confirmPayment(detail.payment.id, body))) setOpen(null);
   }
@@ -294,10 +326,34 @@ function PaymentActions({ detail }: { detail: AdminPaymentDetailDTO }) {
         onConfirm={() => void confirm()}
         onClose={() => setOpen(null)}
       >
+        {manual && (
+          <SelectField
+            label="Method"
+            value={via}
+            onChange={(e) => setVia(e.target.value as ReceivedVia | "")}
+            error={errors.via}
+          >
+            <option value="">Choose how it was paid</option>
+            {RECEIVED_VIA_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </SelectField>
+        )}
+        {manual && via === "other" && (
+          <TextField
+            label="Which method?"
+            value={viaOther}
+            maxLength={RECEIVED_VIA_OTHER_MAX}
+            onChange={(e) => setViaOther(e.target.value)}
+            error={errors.viaOther}
+          />
+        )}
         <TextField
           label={copy.reference}
           value={reference}
-          maxLength={255}
+          maxLength={PROVIDER_REFERENCE_MAX}
           onChange={(e) => setReference(e.target.value)}
           error={errors.reference}
         />
@@ -309,7 +365,7 @@ function PaymentActions({ detail }: { detail: AdminPaymentDetailDTO }) {
           error={errors.amount}
         />
         <TextAreaField
-          label="Reason"
+          label={manual ? "Note (optional)" : "Reason"}
           rows={3}
           maxLength={REFUND_TEXT_MAX}
           value={reason}
@@ -318,6 +374,23 @@ function PaymentActions({ detail }: { detail: AdminPaymentDetailDTO }) {
         />
       </AdminActionDialog>
     </section>
+  );
+}
+
+// A manual payment's transaction link (typed by an administrator) opens in a
+// new tab only when it is https://; anything else stays plain text.
+export function PaymentReference({ reference }: { reference: string }) {
+  const href = referenceHref(reference);
+  if (!href) return <>{reference}</>;
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer nofollow"
+      className="inline-block py-2.5 font-semibold text-primary underline underline-offset-2 hover:text-primary-container tablet:py-0"
+    >
+      {reference}
+    </a>
   );
 }
 

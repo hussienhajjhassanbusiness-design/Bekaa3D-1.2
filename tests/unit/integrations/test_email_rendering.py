@@ -76,7 +76,16 @@ PAYLOADS: dict[str, dict[str, Any]] = {
         "email_daily_limit": 100,
     },
     "order_stl_delivered": {"order_id": ORDER_ID, "order_number": "BK-1001", "item_id": "i"},
-    "order_cancelled": {"order_id": ORDER_ID, "order_number": "BK-1001"},
+    "order_cancelled": {
+        "order_id": ORDER_ID,
+        "order_number": "BK-1001",
+        "items": [{"item_id": str(uuid.uuid4()), "product_name": "Vase"}],
+        "order_cancelled": True,
+        "amount_due_cents": None,
+        "refund_cents": 2500,
+        "currency": "USD",
+        "message": "The filament colour you chose is discontinued.",
+    },
     "offer_countered": {"offer_id": OFFER_ID, "product_name": "Vase"},
     "offer_accepted": {"offer_id": OFFER_ID},
     "offer_rejected": {"offer_id": OFFER_ID},
@@ -122,6 +131,7 @@ def test_the_dedicated_templates_are_the_two_token_emails_and_the_order_and_paym
         "order_awaiting_payment",
         "order_refund_issued",
         "order_refund_cancelled",
+        "order_cancelled",
         "admin_payment_alert",
         "admin_email_digest",
     } == DEDICATED_TEMPLATES
@@ -198,6 +208,24 @@ def test_order_emails_link_to_the_order_page_and_show_formatted_amounts() -> Non
     assert "Fulfilment: Delivery" in rendered.text
     assert "Estimated dispatch: 12 Dec 2026" in rendered.text
     assert rendered.subject == "Payment received for order BK-1001"
+
+
+def test_the_cancel_email_shows_the_administrators_message_on_one_line() -> None:
+    """ADR-043 R1: the reason the administrator typed reaches the customer as typed."""
+    payload = PAYLOADS["order_cancelled"] | {"message": "Out of <stock>\r\nBcc: x@example.com"}
+    rendered = render_email("order_cancelled", payload, frontend_base_url=BASE)
+    assert rendered.subject == "Order BK-1001 was cancelled"
+    assert "Reason: Out of <stock> Bcc: x@example.com" in rendered.text
+    assert "Out of &lt;stock&gt;" in rendered.html
+    assert "Cancelled: Vase" in rendered.text
+    assert "Refund: 25.00 USD" in rendered.text
+    partial = render_email(
+        "order_cancelled",
+        PAYLOADS["order_cancelled"] | {"order_cancelled": False, "message": None},
+        frontend_base_url=BASE,
+    )
+    assert partial.subject == "Part of order BK-1001 was cancelled"
+    assert "Reason" not in partial.text
 
 
 def test_missing_payload_fields_degrade_gracefully() -> None:

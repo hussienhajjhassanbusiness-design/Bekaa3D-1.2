@@ -172,7 +172,7 @@ describe("AdminOrderView — line transition", () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: adminOrderKeys.root });
   });
 
-  it("a cancel that takes reasons requires one of the server's reasons and sends the note", async () => {
+  it("a cancel that takes reasons requires one of the server's reasons and sends the customer reason and internal note", async () => {
     const user = userEvent.setup();
     const spy = vi.spyOn(adminOrdersApi, "transitionLine").mockResolvedValue(adminDetailDTO());
     renderView(
@@ -199,13 +199,37 @@ describe("AdminOrderView — line transition", () => {
       "Other",
     ]);
     await user.selectOptions(within(dialog).getByLabelText("Cancel reason"), "refused");
-    await user.type(within(dialog).getByLabelText(/Note for the order history/), "Refused at door");
+    expect(within(dialog).queryByLabelText(/Note for the order history/)).not.toBeInTheDocument();
+    await user.type(within(dialog).getByLabelText("Reason (the customer will see this)"), "You refused the parcel");
+    await user.type(within(dialog).getByLabelText("Internal note (admins only)"), "Refused at door, rude");
     await user.click(within(dialog).getByRole("button", { name: "Cancel line" }));
     expect(spy).toHaveBeenCalledWith(ADMIN_ORDER_ID, ADMIN_LINE_ID, {
       target_status: "cancelled",
-      reason: "Refused at door",
+      reason: "You refused the parcel",
+      internal_note: "Refused at door, rude",
       cancel_reason: "refused",
     });
+  });
+
+  it("a non-cancel transition keeps its history note and has no customer reason", async () => {
+    const user = userEvent.setup();
+    const spy = vi.spyOn(adminOrdersApi, "transitionLine").mockResolvedValue(adminDetailDTO());
+    renderView(adminDetailDTO());
+    await user.click(screen.getByRole("button", { name: "Start production" }));
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).queryByLabelText("Reason (the customer will see this)")).not.toBeInTheDocument();
+    await user.type(within(dialog).getByLabelText(/Note for the order history/), "Printer 2");
+    await user.click(within(dialog).getByRole("button", { name: "Start production" }));
+    expect(spy).toHaveBeenCalledWith(ADMIN_ORDER_ID, ADMIN_LINE_ID, { target_status: "in_production", reason: "Printer 2" });
+  });
+
+  it("shows what the customer was told on a cancelled line", () => {
+    renderView(
+      adminDetailDTO({
+        lines: [adminLineDTO({ fulfillment_status: "cancelled", available_actions: [], cancel_message: "Colour discontinued" })],
+      })
+    );
+    expect(screen.getByText("Customer was told: “Colour discontinued”")).toBeInTheDocument();
   });
 
   it("an illegal transition keeps the dialog with safe copy and re-reads the order", async () => {
@@ -306,7 +330,7 @@ describe("AdminOrderView — order-level actions", () => {
     expect(screen.queryByRole("button", { name: "Record cash handover" })).not.toBeInTheDocument();
   });
 
-  it("cancel order: requires a reason, sends {reason}", async () => {
+  it("cancel order: requires the customer reason, sends it with the optional internal note", async () => {
     const user = userEvent.setup();
     const spy = vi.spyOn(adminOrdersApi, "cancelOrder").mockResolvedValue(adminDetailDTO({ status: "cancelled" }));
     renderView(adminDetailDTO());
@@ -315,9 +339,26 @@ describe("AdminOrderView — order-level actions", () => {
     const dialog = screen.getByRole("dialog", { name: "Cancel this order?" });
     await user.click(within(dialog).getByRole("button", { name: "Cancel order" }));
     expect(within(dialog).getByText("Enter a reason for cancelling.")).toBeInTheDocument();
-    await user.type(within(dialog).getByLabelText(/Why is this order being cancelled/), "Out of filament");
+    await user.type(within(dialog).getByLabelText("Reason (the customer will see this)"), "Out of filament");
     await user.click(within(dialog).getByRole("button", { name: "Cancel order" }));
     await waitFor(() => expect(spy).toHaveBeenCalledWith(ADMIN_ORDER_ID, { reason: "Out of filament" }));
+    await user.click(within(actions).getByRole("button", { name: "Cancel order" }));
+    const again = screen.getByRole("dialog", { name: "Cancel this order?" });
+    await user.clear(within(again).getByLabelText("Reason (the customer will see this)"));
+    await user.type(within(again).getByLabelText("Reason (the customer will see this)"), "Out of filament");
+    await user.type(within(again).getByLabelText("Internal note (admins only)"), "Supplier late again");
+    await user.click(within(again).getByRole("button", { name: "Cancel order" }));
+    await waitFor(() =>
+      expect(spy).toHaveBeenLastCalledWith(ADMIN_ORDER_ID, { reason: "Out of filament", internal_note: "Supplier late again" })
+    );
+  });
+
+  it("the contact phone has a tel: link and a WhatsApp button", () => {
+    renderView(adminDetailDTO({ contact_phone: "+96171123456" }));
+    expect(screen.getByRole("link", { name: "+96171123456" })).toHaveAttribute("href", "tel:+96171123456");
+    const whatsApp = screen.getByRole("link", { name: "Message +96171123456 on WhatsApp" });
+    expect(whatsApp).toHaveAttribute("href", "https://wa.me/96171123456");
+    expect(whatsApp).toHaveAttribute("rel", "noopener noreferrer");
   });
 });
 

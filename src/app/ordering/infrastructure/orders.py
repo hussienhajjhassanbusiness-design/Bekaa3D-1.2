@@ -430,8 +430,11 @@ class SqlOrderStore:
             for row in await self._session.execute(query)
         ]
 
-    async def cancel_order_lines(self, cancels: Sequence[LineCancel], *, at: datetime) -> int:
-        """VS-031: each line only from the state read under the locks, with its reason."""
+    async def cancel_order_lines(
+        self, cancels: Sequence[LineCancel], *, at: datetime, message: str | None = None
+    ) -> int:
+        """VS-031: each line only from the state read under the locks, with its reason and
+        the message the customer is shown (ADR-043 R1)."""
         moved = 0
         for cancel in cancels:
             result = await self._session.execute(
@@ -445,6 +448,7 @@ class SqlOrderStore:
                     fulfillment_status=OrderItemStatus.CANCELLED,
                     cancelled_at=at,
                     cancel_reason=cancel.cancel_reason,
+                    cancel_message=message,
                     updated_at=at,
                 )
             )

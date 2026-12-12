@@ -84,6 +84,8 @@ export interface AdminOrderLineReadDTO {
   delivered_by: string | null;
   cancelled_at: string | null;
   cancel_reason: CancelReason | null;
+  // What the customer was told when the line was cancelled.
+  cancel_message?: string | null;
   offer_id: string | null;
   lead_time_days: number | null;
   batch_size: number | null;
@@ -188,8 +190,11 @@ export interface AdminOrderDetailDTO {
 // POST /api/v1/admin/orders/{id}/items/{item}/transition (extra="forbid").
 export interface OrderItemTransitionRequestDTO {
   target_status: OrderItemStatus;
-  // A note kept in the status history, <= 500.
+  // <= 500. For -> cancelled, shown to the customer (order page and the
+  // cancellation notice); for any other target, a status-history note.
   reason?: string;
+  // -> cancelled only (422 otherwise): admins only, in the history. <= 500.
+  internal_note?: string;
   // Required for -> cancelled from ready_to_ship, returned,
   // ready_for_pickup or shipped (the action's own cancel_reasons).
   cancel_reason?: CancelReason;
@@ -211,8 +216,10 @@ export interface AdminOrderUpdateDTO {
 
 // POST /api/v1/admin/orders/{id}/cancel (extra="forbid").
 export interface AdminOrderCancelRequestDTO {
-  // 1-500, required.
+  // 1-500, required; shown to the customer (order page and notice).
   reason: string;
+  // <= 500, admins only (status history).
+  internal_note?: string;
   cancel_reason?: CancelReason;
 }
 

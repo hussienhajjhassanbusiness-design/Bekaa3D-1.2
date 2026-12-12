@@ -185,6 +185,7 @@ class CustomerOrderLine:
     offer_id: UUID | None = None
     receipt_confirmed_at: datetime | None = None
     problem_reported_at: datetime | None = None
+    cancel_message: str | None = None
 
 
 @dataclass(frozen=True)

@@ -10,7 +10,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request, Response, status
 from fastapi.exceptions import RequestValidationError
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -40,7 +40,7 @@ from app.ordering.public import (
 )
 from app.payments.api.admin_refunds import IdempotencyKey, _idempotent
 from app.payments.domain import limits
-from app.payments.domain.enums import PaymentProvider, PaymentStatus
+from app.payments.domain.enums import PaymentProvider, PaymentStatus, ReceivedVia
 from app.payments.domain.exceptions import (
     CaptureRecordRefusedError,
     ManualConfirmRefusedError,
@@ -91,6 +91,8 @@ class PaymentSummary(BaseModel):
     provider_payment_id: str | None
     initiated_at: datetime | None
     late_captured_at: datetime | None
+    received_via: ReceivedVia | None = None
+    received_via_other: str | None = None
 
     @classmethod
     def of(cls, payment: Payment) -> Self:
@@ -106,6 +108,8 @@ class PaymentSummary(BaseModel):
             provider_payment_id=payment.provider_payment_id,
             initiated_at=payment.initiated_at,
             late_captured_at=payment.late_captured_at,
+            received_via=ReceivedVia(payment.received_via) if payment.received_via else None,
+            received_via_other=payment.received_via_other,
         )
 
 
@@ -117,16 +121,38 @@ class ReconcileQueued(BaseModel):
 class ManualPaymentConfirmRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    provider_reference: Annotated[PlainStr, Field(min_length=1, max_length=255)] | None = Field(
+    provider_reference: (
+        Annotated[PlainStr, Field(min_length=1, max_length=limits.PROVIDER_REFERENCE_MAX)] | None
+    ) = Field(
         default=None,
-        description="The transfer's own reference; optional for `manual` only, unique per "
+        description="The transaction code or link; optional for `manual` only, unique per "
         "provider when given (ADR-049). Notes go in `reason`.",
     )
     verified_amount_cents: Annotated[int, Field(ge=0)]
     verified_currency: Annotated[PlainStr, Field(min_length=3, max_length=3)] = "USD"
-    reason: Annotated[
-        MultilineStr, Field(min_length=limits.REASON_MIN, max_length=limits.REASON_MAX)
-    ]
+    received_via: ReceivedVia | None = Field(
+        default=None,
+        description="Required for `manual`, refused for any other provider (ADR-049 d15).",
+    )
+    received_via_other: (
+        Annotated[PlainStr, Field(min_length=1, max_length=limits.RECEIVED_VIA_OTHER_MAX)] | None
+    ) = Field(default=None, description="Required exactly when `received_via` is `other`.")
+    reason: Annotated[MultilineStr | None, Field(max_length=limits.REASON_MAX)] = Field(
+        default=None,
+        description="A note, audited: optional for `manual`, at least 10 characters for any "
+        "other provider (ADR-049 d15).",
+    )
+
+    @model_validator(mode="after")
+    def _other_named(self) -> Self:
+        other = (self.received_via_other or "").strip() or None
+        if (self.received_via is ReceivedVia.OTHER) != (other is not None):
+            raise ValueError("received_via_other is required exactly when received_via is other")
+        self.received_via_other = other
+        return self
+
+    def note(self) -> str | None:
+        return (self.reason or "").strip() or None
 
 
 class ManualConfirmRead(BaseModel):
@@ -243,7 +269,9 @@ async def reconcile_payment(
         422: {
             "description": "PAYMENT_AMOUNT_MISMATCH (with `expected_amount_cents`, `currency`): "
             "nothing is written; PAYMENT_REFERENCE_REQUIRED (no reference, not `manual`); "
-            "or VALIDATION_ERROR."
+            "CONFIRM_REASON_REQUIRED (no reason of 10+ characters, not `manual`); "
+            "RECEIVED_VIA_REQUIRED (`manual` without `received_via`); RECEIVED_VIA_NOT_ALLOWED "
+            "(`received_via` on another provider); or VALIDATION_ERROR."
         },
     },
 )
@@ -264,7 +292,9 @@ async def confirm_payment(
             provider_reference=body.provider_reference,
             amount_cents=body.verified_amount_cents,
             currency=body.verified_currency,
-            reason=body.reason,
+            reason=body.note(),
+            received_via=body.received_via,
+            received_via_other=body.received_via_other,
             request_id=request_id,
             ip_hash=ip_hash,
         )
@@ -433,6 +463,27 @@ def _refused(exc: ManualConfirmRefusedError) -> ApiError:
         return _invalid("cash_payment")
     if exc.refusal is ConfirmRefusal.REFERENCE_REQUIRED:
         return _reference_required()
+    if exc.refusal is ConfirmRefusal.REASON_REQUIRED:
+        return ApiError(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            code="CONFIRM_REASON_REQUIRED",
+            title="Reason required",
+            detail=f"Explain the confirmation in at least {limits.REASON_MIN} characters.",
+        )
+    if exc.refusal is ConfirmRefusal.RECEIVED_VIA_REQUIRED:
+        return ApiError(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            code="RECEIVED_VIA_REQUIRED",
+            title="Payment method required",
+            detail="Say how the money arrived: Whish, OMT, bank transfer, or other.",
+        )
+    if exc.refusal is ConfirmRefusal.RECEIVED_VIA_NOT_ALLOWED:
+        return ApiError(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            code="RECEIVED_VIA_NOT_ALLOWED",
+            title="Payment method not allowed",
+            detail="Only a manual payment records how the money arrived.",
+        )
     if exc.refusal is ConfirmRefusal.STATUS_QUERY_AVAILABLE:
         return ApiError(
             status_code=status.HTTP_409_CONFLICT,
@@ -474,6 +525,12 @@ class AdminPaymentRead(BaseModel):
     late_captured_at: datetime | None
     needs_manual_confirmation: bool
     unprocessed_event_count: int
+    received_via: ReceivedVia | None = Field(
+        default=None, description="`manual` only: how the money arrived, typed at confirm."
+    )
+    received_via_other: str | None = Field(
+        default=None, description="The channel's name when `received_via` is `other`."
+    )
     hold_expires_at: datetime | None = Field(
         description="A live attempt on an unpaid order: when the order is released. The "
         "customer's contact is on `GET /admin/orders/{order_id}`."

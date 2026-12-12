@@ -1,6 +1,6 @@
 import type { ApiError } from "@/lib/api/ApiError";
 import { readProblemString } from "@/lib/api/problemExtensions";
-import type { RefundDetailDTO } from "./adminPaymentTypes";
+import type { ReceivedVia, RefundDetailDTO } from "./adminPaymentTypes";
 
 // #FVS028-ADMIN-PAYMENT-PRESENTATION (phase 5I)
 //
@@ -44,6 +44,21 @@ export function refundActions(refund: RefundDetailDTO): RefundAction[] {
 }
 
 export const REFUND_TEXT_MAX = 1000;
+export const PROVIDER_REFERENCE_MAX = 255;
+export const RECEIVED_VIA_OTHER_MAX = 100;
+
+// How a manual payment's money arrived (ADR-049 d15), in the dialog's order.
+export const RECEIVED_VIA_OPTIONS: readonly { value: ReceivedVia; label: string }[] = [
+  { value: "whish", label: "Whish" },
+  { value: "omt", label: "OMT" },
+  { value: "bank_transfer", label: "Bank transfer" },
+  { value: "other", label: "Other" },
+];
+
+export function describeReceivedVia(via: string, other: string | null): string {
+  if (via === "other") return other ? `Other: ${other}` : "Other";
+  return RECEIVED_VIA_OPTIONS.find((o) => o.value === via)?.label ?? "Other";
+}
 export const SETTLEMENT_REFERENCE_MAX = 200;
 
 const REASONS: Readonly<Record<string, string>> = {
@@ -77,6 +92,9 @@ export const ADMIN_PAYMENT_MESSAGES = {
   manualNotAllowed: "This provider can be asked directly; use Check with provider instead.",
   referenceMismatch: "That provider reference doesn't match this payment.",
   amountMismatch: "The verified amount doesn't match the payment amount.",
+  receivedViaRequired: "Choose how the money arrived.",
+  confirmReasonRequired: "Explain the confirmation in at least 10 characters.",
+  receivedViaNotAllowed: "Only a manual payment records how the money arrived.",
   verificationUnavailable: "This payment's provider can't be asked; confirm it by hand instead.",
   notFound: "This record could not be found.",
   csrf: "Unable to verify your session. Please refresh the page and try again.",
@@ -153,6 +171,12 @@ export function describeAdminPaymentError(error: unknown): AdminPaymentErrorOutc
       return out(M.referenceMismatch);
     case "422 PAYMENT_AMOUNT_MISMATCH":
       return out(M.amountMismatch);
+    case "422 CONFIRM_REASON_REQUIRED":
+      return out(M.confirmReasonRequired);
+    case "422 RECEIVED_VIA_REQUIRED":
+      return out(M.receivedViaRequired);
+    case "422 RECEIVED_VIA_NOT_ALLOWED":
+      return out(M.receivedViaNotAllowed);
     case "503 PAYMENT_VERIFICATION_UNAVAILABLE":
       return out(M.verificationUnavailable, true);
     case "422 VALIDATION_ERROR":

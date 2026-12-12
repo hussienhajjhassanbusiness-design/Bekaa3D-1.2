@@ -60,3 +60,13 @@ VS-030 built refunds and chargebacks but left cancellation to VS-031. Two items 
 - A cancellation refund is never voided (ADR-042's `line_already_cancelled`). One created by mistake is settled or failed.
 - `tests/unit/ordering/test_cash_lock_order.py` allowlists the fulfillment adapter `insert_cash_block` as the third caller of the phone lock, and proves it takes the cart lock first.
 - `KNOWN_LINE_STATUS_CALLERS` is unchanged. The cancel writes through `SqlOrderStore.cancel_order_lines`, listed in `KNOWN_WRITERS`, called only from `ordering.public.cancel_lines`.
+
+## Revision R1 (2026-12-12): the customer sees the administrator's reason; the internal note does not
+
+**Source basis:** owner request of 2026-12-12; SRS BR-158. **Applies first to:** migration `b6c1d8e4f2a7` (`order_items.cancel_message`); `POST /api/v1/admin/orders/{order_id}/cancel`, `POST /api/v1/admin/orders/{order_id}/items/{item_id}/transition`, `GET /api/v1/me/orders/{order_id}`, the `order_cancelled` email and the `order.cancelled` notification.
+
+1. **What the administrator types as `reason` on a cancel is the customer's.** It is stored on each line it cancelled as `order_items.cancel_message` (1-500 characters, only on a `cancelled` line, `ck_order_items_cancel_message_state`), shown on the customer's order page per line, and carried as `message` in the `order.cancelled` notification and the `order_cancelled` email, which now has its own wording. A whole-order cancel still requires it; a one-line cancel takes it optionally. Before R1 that text went only to the admin-only status history (the d-era `has_note`).
+2. **A separate optional `internal_note` (max 500) is the admins' only.** It is what the status history row's `reason` now holds, as before for every other transition. It appears in no customer read, notification or email. On the transition endpoint `internal_note` is accepted only with `target_status: cancelled` (422 otherwise); for any other target `reason` remains the history note.
+3. **The audit row records neither text**, only `has_note` and `has_message`, as before.
+4. **The customer's own cancel is unchanged:** their optional reason goes to the history; no `cancel_message` is written.
+5. **Account deletion (ADR-047) keeps `cancel_message`,** as it keeps an administrator's history note (d4): it is the administrator's text, not the customer's.

@@ -29,7 +29,8 @@ const NOTE_MAX = 500;
 //     Nothing is marked paid here: the server records the payment and
 //     marks every live line delivered / picked up.
 //   - Cancel: every physical line before shipping or collection; a reason
-//     (1-500) is required, and a cancel reason when a ready line takes one.
+//     (1-500) the customer sees is required, an internal note is optional,
+//     and a cancel reason is required when a ready line takes one.
 //     A paid order's cancelled lines are refunded by the server (ADR-043).
 type Open = "handover" | "cancel" | null;
 
@@ -152,18 +153,23 @@ function CancelOrder({
   reasonRequired: boolean;
 } & DialogControl) {
   const write = useAdminOrderWrite();
+  const [message, setMessage] = useState("");
   const [note, setNote] = useState("");
   const [cancelReason, setCancelReason] = useState<CancelReason | "">("");
-  const [errors, setErrors] = useState<{ note?: string; reason?: string }>({});
+  const [errors, setErrors] = useState<{ message?: string; reason?: string }>({});
 
   async function confirm() {
-    const next: { note?: string; reason?: string } = {};
-    if (!note.trim()) next.note = "Enter a reason for cancelling.";
-    else if (note.trim().length > NOTE_MAX) next.note = `Keep the reason to ${NOTE_MAX} characters or fewer.`;
+    const next: { message?: string; reason?: string } = {};
+    if (!message.trim()) next.message = "Enter a reason for cancelling.";
+    else if (message.trim().length > NOTE_MAX) next.message = `Keep the reason to ${NOTE_MAX} characters or fewer.`;
     if (reasonRequired && cancelReason === "") next.reason = "Choose a cancel reason.";
     setErrors(next);
-    if (next.note || next.reason) return;
-    const body = { reason: note.trim(), ...(cancelReason ? { cancel_reason: cancelReason } : {}) };
+    if (next.message || next.reason) return;
+    const body = {
+      reason: message.trim(),
+      ...(note.trim() ? { internal_note: note.trim() } : {}),
+      ...(cancelReason ? { cancel_reason: cancelReason } : {}),
+    };
     if (await write.run(() => adminOrdersApi.cancelOrder(order.id, body))) setOpen(false);
   }
 
@@ -213,12 +219,19 @@ function CancelOrder({
           </SelectField>
         )}
         <TextAreaField
-          label="Why is this order being cancelled?"
+          label="Reason (the customer will see this)"
           rows={3}
+          maxLength={NOTE_MAX}
+          value={message}
+          onChange={(event) => setMessage(event.target.value)}
+          error={errors.message}
+        />
+        <TextAreaField
+          label="Internal note (admins only)"
+          rows={2}
           maxLength={NOTE_MAX}
           value={note}
           onChange={(event) => setNote(event.target.value)}
-          error={errors.note}
         />
       </AdminActionDialog>
     </>

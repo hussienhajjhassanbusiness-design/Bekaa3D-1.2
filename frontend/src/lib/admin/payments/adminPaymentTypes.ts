@@ -42,7 +42,12 @@ export interface AdminPaymentReadDTO {
   late_captured_at: string | null;
   needs_manual_confirmation: boolean;
   unprocessed_event_count: number;
+  // manual only: how the money arrived, typed at confirm (ADR-049 d15).
+  received_via?: ReceivedVia | null;
+  received_via_other?: string | null;
 }
+
+export type ReceivedVia = "whish" | "omt" | "bank_transfer" | "other";
 
 // Oldest first (late_captured=true: the late captures to refund).
 export interface AdminPaymentPageDTO {
@@ -116,11 +121,18 @@ export interface ReconcileQueuedDTO {
 }
 
 // POST /api/v1/admin/payments/{id}/confirm (extra="forbid").
+// manual: the reference (a transaction code or link) is optional and
+// received_via is required; any other provider needs the reference and
+// refuses received_via. received_via_other exactly when received_via is
+// "other". The note is optional for manual and 10+ characters for any other
+// provider (ADR-049 d15, 422 CONFIRM_REASON_REQUIRED).
 export interface ManualPaymentConfirmRequestDTO {
-  provider_reference: string; // 1-255
+  provider_reference?: string; // 1-255
   verified_amount_cents: number; // >= 0
   verified_currency: string; // 3 letters, default USD
-  reason: string; // 10-1000
+  received_via?: ReceivedVia;
+  received_via_other?: string; // 1-100
+  reason?: string; // <= 1000
 }
 
 export interface RefundItemCreateDTO {

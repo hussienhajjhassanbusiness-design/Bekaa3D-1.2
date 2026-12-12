@@ -319,6 +319,8 @@ class OrderItemModel(Base):
     cancel_reason: Mapped[CancelReason | None] = mapped_column(
         _pg_enum(CancelReason, "cancel_reason")
     )
+    # b6c1d8e4f2a7: what the administrator told the customer when cancelling (ADR-043 R1).
+    cancel_message: Mapped[str | None] = mapped_column(Text)
     accepted_payment_methods_snapshot: Mapped[AcceptedPaymentMethods | None] = mapped_column(
         _pg_enum(AcceptedPaymentMethods, "accepted_payment_methods")
     )
@@ -421,6 +423,11 @@ class OrderItemModel(Base):
         CheckConstraint(
             "cancel_reason IS NULL OR fulfillment_status = 'cancelled'",
             name="ck_order_items_cancel_reason_state",
+        ),
+        CheckConstraint(
+            "cancel_message IS NULL OR (fulfillment_status = 'cancelled' "
+            "AND char_length(cancel_message) BETWEEN 1 AND 500)",
+            name="ck_order_items_cancel_message_state",
         ),
         CheckConstraint(
             "(product_type = 'physical' AND lead_time_days_snapshot IS NOT NULL "

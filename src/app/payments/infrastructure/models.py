@@ -80,6 +80,9 @@ class PaymentModel(Base):
     recorded_by: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT")
     )
+    # b6c1d8e4f2a7: how a `manual` payment's money arrived, typed at confirm (ADR-049 d15).
+    received_via: Mapped[str | None] = mapped_column(Text)
+    received_via_other: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
@@ -142,6 +145,17 @@ class PaymentModel(Base):
         CheckConstraint(
             "provider <> 'manual' OR status <> 'processing'",
             name="ck_payments_manual_never_processing",
+        ),
+        CheckConstraint(
+            "(received_via IS NULL AND received_via_other IS NULL) "
+            "OR (provider = 'manual' AND received_via IS NOT NULL "
+            "AND (status IN ('paid', 'partially_refunded', 'refunded') "
+            "OR late_captured_at IS NOT NULL) "
+            "AND ("
+            "(received_via IN ('whish', 'omt', 'bank_transfer') AND received_via_other IS NULL) "
+            "OR (received_via = 'other' AND received_via_other IS NOT NULL "
+            "AND char_length(received_via_other) BETWEEN 1 AND 100)))",
+            name="ck_payments_received_via_shape",
         ),
         Index(
             "uq_payments_one_live",

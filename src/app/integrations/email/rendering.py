@@ -282,6 +282,34 @@ def _order_refund_cancelled(payload: dict[str, Any], site: _Site) -> Content:
     )
 
 
+def _order_cancelled(payload: dict[str, Any], site: _Site) -> Content:
+    """The administrator's message is shown as typed, on one line (ADR-043 R1)."""
+    number = _order_number(payload)
+    whole = payload.get("order_cancelled") is True
+    paragraphs = [
+        "We have cancelled your order." if whole else "We have cancelled part of your order."
+    ]
+    if message := _text(payload.get("message")):
+        paragraphs.append(f"Reason: {message}")
+    items = payload.get("items")
+    rows = items if isinstance(items, list) else []
+    names = [_text(row.get("product_name")) for row in rows if isinstance(row, dict)]
+    return Content(
+        subject=f"Order {number} was cancelled"
+        if whole
+        else f"Part of order {number} was cancelled",
+        heading="Order cancelled" if whole else "Items cancelled",
+        paragraphs=paragraphs,
+        facts=_facts(
+            ("Order", number),
+            ("Cancelled", ", ".join(n for n in names if n) or None),
+            ("Refund", _money(payload.get("refund_cents"), payload.get("currency"))),
+            ("Amount due", _money(payload.get("amount_due_cents"), payload.get("currency"))),
+        ),
+        action=_view_order(site, payload),
+    )
+
+
 _ALERT_KINDS = {
     "manual_payment_due": "a payment to arrange",
     "manual_confirmation_due": "a payment to confirm",
@@ -380,6 +408,7 @@ _TEMPLATES: dict[str, Callable[[dict[str, Any], _Site], Content]] = {
     "order_awaiting_payment": _order_awaiting_payment,
     "order_refund_issued": _order_refund_issued,
     "order_refund_cancelled": _order_refund_cancelled,
+    "order_cancelled": _order_cancelled,
     "admin_payment_alert": _admin_payment_alert,
     "admin_email_digest": _admin_email_digest,
 }
