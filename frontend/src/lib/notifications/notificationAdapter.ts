@@ -103,7 +103,7 @@ const EVENT_TEXTS: Readonly<Record<string, EventText>> = {
       const sent = p["sent"];
       const limit = p["limit"];
       const used = typeof sent === "number" && typeof limit === "number" ? `${sent} of ${limit} emails` : "Most of the emails";
-      return `${used} for this month have been sent. At 95% only sign-up and password emails go out; you can raise the limit in Settings.`;
+      return `${used} for this month have been sent. At 95% only sign-up, password and urgent payment emails go out; you can raise the limit in Settings.`;
     },
   },
   "offer.submitted": {

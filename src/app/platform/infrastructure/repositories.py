@@ -6,7 +6,11 @@ from uuid import UUID
 from sqlalchemy import delete, func, select, text, tuple_, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.platform.domain.email_quota import PRIORITY_TEMPLATES
+from app.platform.domain.email_quota import (
+    PRIORITY_TEMPLATES,
+    RESERVE_ALERT_KINDS,
+    RESERVE_ALERT_TEMPLATE,
+)
 from app.platform.domain.entities import (
     REDACTED,
     AuditLogEntry,
@@ -75,7 +79,7 @@ class EmailOutboxRepository:
         self, *, limit: int, now: datetime, priority_only: bool = False
     ) -> list[EmailOutboxMessage]:
         """Locks up to `limit` due pending rows, oldest first, for this transaction only, so
-        concurrent workers never share one; in the reserve, verification and reset only."""
+        concurrent workers never share one; in the reserve, only what it may send (ADR-058)."""
         stmt = (
             select(EmailOutboxModel)
             .where(
@@ -87,7 +91,10 @@ class EmailOutboxRepository:
             .with_for_update(skip_locked=True)
         )
         if priority_only:
-            stmt = stmt.where(EmailOutboxModel.template.in_(PRIORITY_TEMPLATES))
+            urgent_alert = (EmailOutboxModel.template == RESERVE_ALERT_TEMPLATE) & (
+                EmailOutboxModel.payload["kind"].astext.in_(RESERVE_ALERT_KINDS)
+            )
+            stmt = stmt.where(EmailOutboxModel.template.in_(PRIORITY_TEMPLATES) | urgent_alert)
         models = (await self._session.scalars(stmt)).all()
         return [_outbox_to_domain(model) for model in models]
 

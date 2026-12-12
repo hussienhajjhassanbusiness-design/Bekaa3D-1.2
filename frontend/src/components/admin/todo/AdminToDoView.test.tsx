@@ -77,7 +77,7 @@ describe("AdminToDoView (walkthrough A2)", () => {
 
   it.each([
     [{ sent_this_month: 1000, monthly_limit: 1000, sent_today: 5, daily_limit: 100 }, "Emails wait until next month."],
-    [{ sent_this_month: 960, monthly_limit: 1000, sent_today: 5, daily_limit: 100 }, "only sign-up and password emails"],
+    [{ sent_this_month: 960, monthly_limit: 1000, sent_today: 5, daily_limit: 100 }, "only sign-up, password and urgent payment emails"],
     [{ sent_this_month: 300, monthly_limit: 1000, sent_today: 100, daily_limit: 100 }, "Emails wait until tomorrow."],
   ])("says what a reached limit means for queued emails", async (emails, note) => {
     vi.spyOn(apiClient, "get").mockResolvedValue({ ...COUNTS, emails });

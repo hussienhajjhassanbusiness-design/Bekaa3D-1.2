@@ -5,8 +5,11 @@ from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from typing import Final
 
-# The only templates sent inside the month's reserve.
+# What the month's reserve may send (ADR-058 d7): sign-up and reset, and the payment alerts
+# that cannot wait (`admin_payment_alert` rows of these kinds; the kinds are Payments' names).
 PRIORITY_TEMPLATES: Final = frozenset({"verification_email", "password_reset_email"})
+RESERVE_ALERT_TEMPLATE: Final = "admin_payment_alert"
+RESERVE_ALERT_KINDS: Final = frozenset({"chargeback", "chargeback_excess", "refund_integrity"})
 # The last 5 % of the month is the reserve; its start is also the second usage notice.
 RESERVE_START_PERCENT: Final = 95
 

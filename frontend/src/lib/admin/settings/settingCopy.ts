@@ -41,7 +41,7 @@ export const SETTING_COPY: Readonly<Record<string, SettingCopy>> = {
   email_monthly_limit: {
     label: "Emails per month",
     description:
-      "The most emails the shop sends in a calendar month. The last 5% is kept for sign-up and password emails; the rest wait for the next month.",
+      "The most emails the shop sends in a calendar month. The last 5% is kept for sign-up and password emails and urgent payment alerts; the rest wait for the next month.",
   },
   email_daily_limit: {
     label: "Emails per day",

@@ -90,7 +90,7 @@ export function describeEmailUsage(usage: EmailUsageDTO): { line: string; note: 
     return { line, note: "This month's limit is reached. Emails wait until next month." };
   }
   if (usage.sent_this_month * 100 >= usage.monthly_limit * 95) {
-    return { line, note: "Almost at this month's limit: only sign-up and password emails are sent now." };
+    return { line, note: "Almost at this month's limit: only sign-up, password and urgent payment emails are sent now." };
   }
   if (usage.sent_today >= usage.daily_limit) {
     return { line, note: "Today's limit is reached. Emails wait until tomorrow." };

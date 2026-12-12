@@ -255,7 +255,8 @@ provider (`EMAIL_PROVIDER`: `console` or `resend`) delivers it as
   from the token, not copied from the payload.
 - Sending respects `email_daily_limit` and `email_monthly_limit` (ADR-058): at a limit, rows stay
   `pending`, untouched, until the next UTC day or month; in the month's last 5 % only
-  `verification_email` and `password_reset_email` go out; otherwise rows go oldest first.
+  `verification_email`, `password_reset_email` and the `admin_payment_alert` of a
+  `chargeback`, `chargeback_excess` or `refund_integrity` go out; otherwise oldest first.
   A provider `429` defers the row (a spent quota: the next UTC day or month, at most an hour
   ahead; otherwise `Retry-After`)
   without counting an attempt, and ends the tick.

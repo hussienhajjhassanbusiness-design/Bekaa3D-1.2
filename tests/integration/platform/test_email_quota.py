@@ -172,20 +172,39 @@ async def test_at_the_monthly_limit_the_rest_wait_for_the_next_month(
     assert provider.sent == ["order_cancelled", "password_reset_email"]
 
 
-async def test_the_last_five_percent_of_the_month_is_for_verification_and_reset_only(
+async def _alert(engine: AsyncEngine, kind: str) -> uuid.UUID:
+    async with engine.begin() as conn:
+        alert_id: uuid.UUID = await conn.scalar(
+            text(
+                "INSERT INTO email_outbox (recipient_email, template, payload, send_after)"
+                " VALUES (:r, 'admin_payment_alert', jsonb_build_object('kind', CAST(:k AS text)),"
+                " now() - interval '1 minute') RETURNING id"
+            ),
+            {"r": RECIPIENT.format(uuid.uuid4().hex), "k": kind},
+        )
+    return alert_id
+
+
+async def test_the_last_five_percent_is_for_verification_reset_and_urgent_payment_alerts(
     db_engine: AsyncEngine, factory: async_sessionmaker[AsyncSession]
 ) -> None:
+    """ADR-058 d7: chargeback, chargeback_excess and refund_integrity alerts share the reserve."""
     at = _a_month_of_our_own()
-    await already_sent(db_engine, 38, at - timedelta(days=1))  # 95 % of 40
-    ids = await queue(
-        db_engine, "order_payment_confirmed", "verification_email", "password_reset_email"
-    )
+    await already_sent(db_engine, 95, at - timedelta(days=1))  # 95 % of 100
+    waits = await queue(db_engine, "order_payment_confirmed")
+    waits.append(await _alert(db_engine, "manual_payment_due"))
+    goes = await queue(db_engine, "verification_email", "password_reset_email")
+    for kind in ("chargeback", "chargeback_excess", "refund_integrity"):
+        goes.append(await _alert(db_engine, kind))
     provider = Recording()
-    async with limits(db_engine, monthly_limit=40):
+    async with limits(db_engine, monthly_limit=100):
         with time_machine.travel(at):
-            assert await dispatch(factory, provider) == 2
-    assert provider.sent == ["verification_email", "password_reset_email"]
-    assert (await rows(db_engine, ids))[0][:2] == ("pending", 0)
+            assert await dispatch(factory, provider) == 5
+    assert sorted(provider.sent) == sorted(
+        ["verification_email", "password_reset_email", *["admin_payment_alert"] * 3]
+    )
+    assert [status for status, _, _ in await rows(db_engine, goes)] == ["sent"] * 5
+    assert [(s, n) for s, n, _ in await rows(db_engine, waits)] == [("pending", 0)] * 2
 
 
 @pytest.mark.parametrize(

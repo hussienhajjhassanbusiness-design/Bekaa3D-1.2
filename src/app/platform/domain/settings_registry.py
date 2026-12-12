@@ -217,7 +217,7 @@ _DEFINITIONS: Final[tuple[SettingDefinition, ...]] = (
         type=SettingType.INTEGER,
         description=(
             "Emails the outbox may send per UTC month; the last 5 percent is kept for "
-            "verification and password reset (ADR-058)."
+            "verification, password reset and urgent payment alerts (ADR-058)."
         ),
         default=1_000,
         unit="emails per UTC month",

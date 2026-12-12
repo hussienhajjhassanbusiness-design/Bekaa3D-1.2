@@ -1043,7 +1043,7 @@ WhatsApp-only orders generate no system email — those conversations happen ent
 
 Emails are written to an **outbox table inside the business transaction** and delivered afterwards by a worker. This guarantees that a transient email failure can never roll back a payment, and that a queued message is never silently lost. Retry uses exponential backoff with a failure alert threshold.
 
-Sending respects the provider's quota (ADR-058): `email_daily_limit` and `email_monthly_limit` count emails sent per UTC day and month. At a limit the worker leaves messages pending until the next day or month instead of spending their retries, the last 5 % of the month is kept for verification and password reset, and a provider rate-limit refusal (`429`) defers the message without counting an attempt. Administrators see the usage on the admin "To do" page and in the digest, and get an in-app notice at `email_warn_percent` (default 80 %) and at 95 % of the month.
+Sending respects the provider's quota (ADR-058): `email_daily_limit` and `email_monthly_limit` count emails sent per UTC day and month. At a limit the worker leaves messages pending until the next day or month instead of spending their retries, the last 5 % of the month is kept for verification, password reset and the chargeback and refund-integrity alerts, and a provider rate-limit refusal (`429`) defers the message without counting an attempt. Administrators see the usage on the admin "To do" page and in the digest, and get an in-app notice at `email_warn_percent` (default 80 %) and at 95 % of the month.
 
 ---
 

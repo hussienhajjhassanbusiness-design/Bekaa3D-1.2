@@ -10,6 +10,7 @@ from app.integrations.email.errors import EmailRateLimitedError
 from app.jobs.outbox import _deferred_until
 from app.platform.domain.email_quota import (
     PRIORITY_TEMPLATES,
+    RESERVE_ALERT_KINDS,
     EmailUsage,
     SendScope,
     day_start,
@@ -52,8 +53,9 @@ def test_a_tiny_monthly_limit_still_sends_before_its_reserve() -> None:
     assert usage(1, 0, monthly=1).scope() is SendScope.NONE
 
 
-def test_only_verification_and_reset_are_priority() -> None:
+def test_the_reserve_is_for_verification_reset_and_the_urgent_alerts() -> None:
     assert {"verification_email", "password_reset_email"} == PRIORITY_TEMPLATES
+    assert {"chargeback", "chargeback_excess", "refund_integrity"} == RESERVE_ALERT_KINDS
 
 
 def test_each_send_counts_against_both_periods() -> None:

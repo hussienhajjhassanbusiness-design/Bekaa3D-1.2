@@ -38,7 +38,7 @@ _SEED = (
         "email_monthly_limit",
         1000,
         "Emails the outbox may send per UTC month; the last 5 percent is kept for "
-        "verification and password reset (ADR-058).",
+        "verification, password reset and urgent payment alerts (ADR-058).",
     ),
     ("email_daily_limit", 100, "Emails the outbox may send per UTC day (ADR-058)."),
     (
