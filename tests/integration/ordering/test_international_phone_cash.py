@@ -202,3 +202,30 @@ async def test_a_foreign_number_with_its_code_missing_is_refused_at_checkout(
         await signed_in_buyer(client, db_session, lamp)
         response = post(client, pickup_body("06 12 34 56 78"))
     assert_problem(response, 422, "VALIDATION_ERROR")
+
+
+async def test_extra_leading_zeros_are_a_validation_error_not_a_crash(
+    db_session: AsyncSession,
+) -> None:
+    """Money review: `+961 00 3…` reached `hash_phone` non-canonical and returned 500."""
+    lamp = await physical(db_session)
+    with client_for(main_app) as client:
+        await signed_in_buyer(client, db_session, lamp)
+        checkout = post(client, pickup_body("+961 00 3 123 456"))
+        address = client.post(
+            ADDRESSES,
+            json={
+                "label": "Home",
+                "recipient_name": "Rita Customer",
+                "phone": "0003123456",
+                "governorate": "beirut",
+                "city": "Beirut",
+                "landmark_notes": "Blue door",
+            },
+            headers=csrf(client),
+        )
+    with client_for(main_app) as admin:
+        await mfa_admin(admin, db_session)
+        search = admin.post(SEARCH, json={"phone": "0003123456"}, headers=csrf(admin))
+    for response in (checkout, address, search):
+        assert_problem(response, 422, "VALIDATION_ERROR")

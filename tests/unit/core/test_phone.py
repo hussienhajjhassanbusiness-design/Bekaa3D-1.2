@@ -215,3 +215,29 @@ def test_canonical_phone_refuses_what_is_not_stored_e164(raw: str) -> None:
 
 def test_canonical_phone_drops_a_trunk_zero() -> None:
     assert canonical_phone("+96103123456") == "+9613123456"
+
+
+@pytest.mark.parametrize(
+    "raw", ["0003123456", "+961 00 3123456", "+961 000 71 123 456", "00961 00 3123456"]
+)
+def test_extra_leading_zeros_are_refused_not_respelled(raw: str) -> None:
+    """Money review: these once came out `+96100…`, which `hash_phone` refused with a 500."""
+    with pytest.raises(InvalidPhoneNumberError):
+        normalise_phone(raw)
+
+
+@given(
+    st.text(alphabet="+0123456789 ", max_size=22)
+    | st.builds(
+        lambda zeros, national: zeros + national,
+        st.sampled_from(["", "0", "00", "000", "+961 0", "+961 00", "00961 00"]),
+        st.from_regex(_LEGACY_NATIONAL, fullmatch=True),
+    )
+)
+def test_every_accepted_number_is_hashable(raw: str) -> None:
+    """Whatever `normalise_phone` returns is canonical, so `hash_phone` never raises on it."""
+    try:
+        e164 = normalise_phone(raw)
+    except InvalidPhoneNumberError:
+        return
+    assert canonical_phone(e164) == e164

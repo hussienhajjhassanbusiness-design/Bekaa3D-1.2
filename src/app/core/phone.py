@@ -34,7 +34,10 @@ def normalise_phone(raw: object) -> str:
     number = _parse(text, DEFAULT_REGION)
     if not (phonenumbers.is_valid_number(number) or _legacy_lebanese(number)):
         raise InvalidPhoneNumberError()
-    return _e164(number)
+    e164 = _e164(number)
+    if canonical_phone(e164) != e164:  # so `hash_phone` takes every number this returns
+        raise InvalidPhoneNumberError()
+    return e164
 
 
 def canonical_phone(e164: str) -> str:
@@ -53,7 +56,7 @@ def _parse(text: str, region: str | None) -> phonenumbers.PhoneNumber:
 
 
 def _legacy_lebanese(number: phonenumbers.PhoneNumber) -> bool:
-    national = str(number.national_number)
+    national = phonenumbers.national_significant_number(number)
     return number.country_code == LEBANON_COUNTRY_CODE and bool(
         _LEGACY_LEBANESE.fullmatch(national)
     )

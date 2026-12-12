@@ -82,7 +82,8 @@ PR B (branch `vs-028-checkout`) follows the plan's D3-D13 as written; only these
     - **A stored number is not validated again.** Checkout re-spells the saved address phone with `canonical_phone`, which parses but does not judge validity, so a later metadata update in `phonenumbers` never locks a saved address out of checkout or changes its hash.
     - **Schema.** `ck_addresses_phone_e164` and `ck_orders_contact_phone_e164` become `^\+[1-9][0-9]{6,14}$` (migration `48cd79f0ba48`). The downgrade restores the Lebanese pattern and fails while a foreign number is stored, rather than rewrite personal data.
     - **Logs.** Redaction now covers any `+`-prefixed E.164 number inside text, as well as the bare `961…` form.
-    - **Library.** `phonenumbers` is pinned like every other dependency; a metadata update can make a new number valid, never re-spell a stored one, because E.164 formatting does not depend on the ranges.
+    - **One spelling out.** `normalise_phone` refuses any result that `canonical_phone` would re-spell (extra leading zeros, `+961 00 3…`), so `hash_phone` accepts everything it returns: a 422, never a 500.
+    - **Library.** `phonenumbers` is pinned like every other dependency. A stored E.164 string is never re-spelled, but how a foreign number's national prefix is stripped comes from its metadata, so a version bump is a review point for the cash phone hash (money review, 2026-12-13).
 
 ## Consequences
 
