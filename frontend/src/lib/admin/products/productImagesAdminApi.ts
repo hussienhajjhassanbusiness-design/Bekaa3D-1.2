@@ -19,6 +19,28 @@ async function uploadImage(productId: string, file: File, altText?: string): Pro
   return adminRequest(() => apiClient.postForm<RawProductImage>(imagesPath(productId), formData, { csrf: true }));
 }
 
+export interface UploadProgressOptions {
+  onProgress?: (percent: number) => void;
+  signal?: AbortSignal;
+}
+
+// The new-product flow shows per-file progress, so it needs the XHR upload.
+async function uploadImageWithProgress(
+  productId: string,
+  file: File,
+  { onProgress, signal }: UploadProgressOptions = {}
+): Promise<RawProductImage> {
+  const formData = new FormData();
+  formData.set("file", file);
+  return adminRequest(() =>
+    apiClient.postFormWithProgress<RawProductImage>(imagesPath(productId), formData, {
+      csrf: true,
+      ...(onProgress ? { onProgress } : {}),
+      ...(signal ? { signal } : {}),
+    })
+  );
+}
+
 async function updateAltText(productId: string, imageId: string, altText: string | null): Promise<RawProductImage> {
   return adminRequest(() =>
     apiClient.patch<RawProductImage>(
@@ -51,4 +73,11 @@ async function deleteImage(productId: string, imageId: string): Promise<void> {
   await adminRequest(() => apiClient.del(`${imagesPath(productId)}/${encodeURIComponent(imageId)}`, { csrf: true }));
 }
 
-export const productImagesAdminApi = { uploadImage, updateAltText, setCover, reorder, deleteImage };
+export const productImagesAdminApi = {
+  uploadImage,
+  uploadImageWithProgress,
+  updateAltText,
+  setCover,
+  reorder,
+  deleteImage,
+};

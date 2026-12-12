@@ -1125,6 +1125,7 @@ slug: str
 seo_title?: str
 seo_description?: str
 og_image_url?: str
+video_url?: str  # YouTube or Vimeo link, ADR-059
 price: {amount_cents, currency="USD"}
 is_visible?: bool
 is_featured?: bool

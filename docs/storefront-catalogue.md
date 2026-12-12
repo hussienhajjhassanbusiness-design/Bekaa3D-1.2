@@ -134,7 +134,8 @@ until the term has a word of 3 letters or digits; shorter terms are a 422.
 `average_rating`, `review_count`, `is_featured`.
 
 `ProductDetail` adds `description`, `images` (every live image, in display
-order), `seo_title`, `seo_description`, `og_image_url`, `dimensions`,
+order), `seo_title`, `seo_description`, `og_image_url`, `video` (`{provider,
+embed_url}` or null, ADR-059), `dimensions`,
 `production_lead_time_days`, `batch_size`, `max_quantity_per_line` and
 `capabilities`.
 

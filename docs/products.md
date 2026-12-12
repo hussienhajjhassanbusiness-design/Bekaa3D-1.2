@@ -12,7 +12,7 @@ aggregates' writers (reviews VS-036, wishlist VS-038) build on it.
 
 | Group | Columns |
 | --- | --- |
-| Common | `id`, `type` (`product_type`: `physical`/`stl`), `category_id`, `name`, `description`, `slug`, `seo_title`, `seo_description`, `og_image_url`, `price_cents` + `currency`, `is_visible` (default false), `is_featured` (default false), `is_available` (default true) |
+| Common | `id`, `type` (`product_type`: `physical`/`stl`), `category_id`, `name`, `description`, `slug`, `seo_title`, `seo_description`, `og_image_url`, `video_url` (ADR-059), `price_cents` + `currency`, `is_visible` (default false), `is_featured` (default false), `is_available` (default true) |
 | Physical only | `purchase_mode` (`online_only`/`whatsapp_only`/`both`), `accepted_payment_methods` (`online`/`cash`/`online_or_cash`; create defaults `online_or_cash`, VS-049, [ADR-048](adr/ADR-048-accepted-payment-methods-per-product.md)), `material_id`, `colour_id`, `dimensions`, `production_lead_time_days`, `batch_size`, `max_quantity_per_line`, `weight_grams` |
 | Server-maintained | `search_vector` (generated), `average_rating`, `review_count`, `wishlist_count`, `version` |
 | Lifecycle | `deleted_at`, `created_at`, `updated_at` |
@@ -78,7 +78,8 @@ for the in-use check.
 - **Edge limits** (V1 choices; the columns are unbounded TEXT): name, slug and
   SEO title ≤ 200 characters; SEO description ≤ 500; description ≤ 10,000 (line
   breaks allowed, other control characters refused); `og_image_url` an
-  `http(s)` URL ≤ 2,000. Integer fields are capped at the PostgreSQL type's
+  `http(s)` URL ≤ 2,000; `video_url` an allowlisted YouTube or Vimeo link ≤ 500,
+  stored canonical (ADR-059). Integer fields are capped at the PostgreSQL type's
   maximum, so an oversized value is a 422, not a database error.
 
 ## Endpoints

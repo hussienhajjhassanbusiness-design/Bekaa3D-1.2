@@ -27,7 +27,15 @@ describe("buildContentSecurityPolicy", () => {
 
   it("allows Turnstile's script and iframe and nothing else third-party", () => {
     expect(directive("script-src")).toBe(`script-src 'self' 'unsafe-inline' ${TURNSTILE_ORIGIN}`);
-    expect(directive("frame-src")).toBe(`frame-src ${TURNSTILE_ORIGIN}`);
+    expect(directive("connect-src")).toBe("connect-src 'self'");
+  });
+
+  it("frames only Turnstile and the two privacy video players (ADR-059)", () => {
+    expect(directive("frame-src")).toBe(
+      `frame-src ${TURNSTILE_ORIGIN} https://www.youtube-nocookie.com https://player.vimeo.com`
+    );
+    expect(csp).not.toContain("https://www.youtube.com");
+    expect(csp).not.toContain("https://vimeo.com");
     expect(directive("connect-src")).toBe("connect-src 'self'");
   });
 

@@ -89,12 +89,19 @@ export interface ProductListItem {
   is_featured: boolean;
 }
 
+// ADR-059: only a player URL on youtube-nocookie.com or player.vimeo.com.
+export interface ProductVideoRead {
+  provider: "youtube" | "vimeo";
+  embed_url: string;
+}
+
 export interface ProductDetail extends ProductListItem {
   description: string | null;
   images: readonly PublicImage[];
   seo_title: string | null;
   seo_description: string | null;
   og_image_url: string | null;
+  video: ProductVideoRead | null;
   dimensions: DimensionsRead | null;
   production_lead_time_days: number | null;
   batch_size: number | null;
