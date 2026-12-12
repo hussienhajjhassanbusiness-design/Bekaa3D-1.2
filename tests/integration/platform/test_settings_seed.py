@@ -29,7 +29,7 @@ async def test_every_registered_setting_is_seeded_and_nothing_else_is(
     extra row means a key exists that no code knows how to validate."""
     rows = (await db_session.scalars(select(SettingModel))).all()
     assert {row.key for row in rows} == set(REGISTRY)
-    assert len(rows) == 19  # VS-050's audit's manual_max_open_orders, then homepage_hero_image
+    assert len(rows) == 22  # ... then homepage_hero_image, then the three email limits (ADR-058)
     assert "free_shipping_threshold" not in {row.key for row in rows}
     assert "daily_download_cap" not in {row.key for row in rows}
 

@@ -10,12 +10,14 @@ function wrap(node: React.ReactNode) {
   return render(<QueryClientProvider client={client}>{node}</QueryClientProvider>);
 }
 
+const EMAILS = { sent_this_month: 312, monthly_limit: 1000, sent_today: 12, daily_limit: 100 };
 const COUNTS = {
   payments_to_confirm: 2,
   digital_files_to_email: 1,
   orders_to_start: 0,
   new_contact_messages: 3,
   new_custom_requests: 1,
+  emails: EMAILS,
 };
 
 afterEach(() => vi.restoreAllMocks());
@@ -59,9 +61,28 @@ describe("AdminToDoView (walkthrough A2)", () => {
       orders_to_start: 0,
       new_contact_messages: 0,
       new_custom_requests: 0,
+      emails: EMAILS,
     });
     wrap(<AdminToDoView />);
     expect(await screen.findByText("Nothing is waiting for you right now.")).toBeInTheDocument();
+  });
+
+  it("shows the email usage tile, linking to Settings (ADR-058)", async () => {
+    vi.spyOn(apiClient, "get").mockResolvedValue(COUNTS);
+    wrap(<AdminToDoView />);
+    const tile = (await screen.findByText("Emails this month: 312 / 1000 · today: 12 / 100")).closest("a");
+    expect(tile).toHaveAttribute("href", "/admin/settings");
+    expect(tile).toHaveTextContent("Change the limits in Settings.");
+  });
+
+  it.each([
+    [{ sent_this_month: 1000, monthly_limit: 1000, sent_today: 5, daily_limit: 100 }, "Emails wait until next month."],
+    [{ sent_this_month: 960, monthly_limit: 1000, sent_today: 5, daily_limit: 100 }, "only sign-up, password and urgent payment emails"],
+    [{ sent_this_month: 300, monthly_limit: 1000, sent_today: 100, daily_limit: 100 }, "Emails wait until tomorrow."],
+  ])("says what a reached limit means for queued emails", async (emails, note) => {
+    vi.spyOn(apiClient, "get").mockResolvedValue({ ...COUNTS, emails });
+    wrap(<AdminToDoView />);
+    expect((await screen.findByText(/^Emails this month:/)).closest("a")).toHaveTextContent(note);
   });
 
   it("shows a plain error when the counts can't be read", async () => {

@@ -56,6 +56,9 @@ Business parameters are admin-editable typed settings (BR-133); see
 | `cash_max_order_total` | money | 10 000 USD cents | yes |
 | `cash_max_open_orders` | integer | 1 | no |
 | `manual_max_open_orders` | integer | 3 | no |
+| `email_monthly_limit` | integer | 1000 | no |
+| `email_daily_limit` | integer | 100 | no |
+| `email_warn_percent` | integer | 80 | no |
 | `checkout_hold_period` | duration | 1 800 (30 min) | no |
 | `manual_payment_hold_period` | duration | 604 800 (7 days) | no |
 | `offer_response_window` | duration | 172 800 (48 h; 1 h to 7 days) | no |

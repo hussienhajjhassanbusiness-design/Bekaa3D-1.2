@@ -66,6 +66,15 @@ PAYLOADS: dict[str, dict[str, Any]] = {
         "order_number": "BK-1001",
         "provider": "manual",
     },
+    "admin_email_digest": {
+        "day": "2026-12-12",
+        "transfer_orders_waiting": 2,
+        "open_alerts": 1,
+        "emails_sent_this_month": 812,
+        "email_monthly_limit": 1000,
+        "emails_sent_today": 31,
+        "email_daily_limit": 100,
+    },
     "order_stl_delivered": {"order_id": ORDER_ID, "order_number": "BK-1001", "item_id": "i"},
     "order_cancelled": {"order_id": ORDER_ID, "order_number": "BK-1001"},
     "offer_countered": {"offer_id": OFFER_ID, "product_name": "Vase"},
@@ -114,6 +123,7 @@ def test_the_dedicated_templates_are_the_two_token_emails_and_the_order_and_paym
         "order_refund_issued",
         "order_refund_cancelled",
         "admin_payment_alert",
+        "admin_email_digest",
     } == DEDICATED_TEMPLATES
     for name in DEDICATED_TEMPLATES:
         assert not render_email(name, PAYLOADS[name], frontend_base_url=BASE).fallback, name
@@ -203,6 +213,16 @@ def test_the_admin_alert_links_to_the_payments_view_without_customer_data() -> N
     )
     assert f"{BASE}/admin/payments" in rendered.text
     assert rendered.subject == "[Bekaa3D] Payment alert: a payment to arrange"
+
+
+def test_the_digest_states_the_counts_and_the_usage_line_and_links_to_the_admin() -> None:
+    rendered = render_email(
+        "admin_email_digest", PAYLOADS["admin_email_digest"], frontend_base_url=BASE
+    )
+    assert rendered.subject == "[Bekaa3D] Daily summary"
+    assert "Transfer orders waiting" in rendered.text and "Open alerts" in rendered.text
+    assert "Emails this month: 812 / 1000 · today: 31 / 100" in rendered.text
+    assert f"{BASE}/admin" in rendered.text
 
 
 def test_every_email_has_both_parts_and_the_brand() -> None:

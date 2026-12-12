@@ -29,6 +29,7 @@ from tests.integration.fulfillment.order_support import (
     effects,
     emails,
     move,
+    notification_payloads,
     notifications,
     order_path,
     seed_physical_order,
@@ -353,29 +354,30 @@ async def test_start_printing_is_silent_masked_and_closes_self_cancel(
 async def test_a_three_line_delivery_order_hears_once_per_step_on_the_last_line(
     db_engine: AsyncEngine, db_session: AsyncSession
 ) -> None:
+    """In-app only for an online delivery order: SRS 16.1 emails none of these (ADR-058)."""
     order = await seed_physical_order(
         db_session, payment_method="online", payment_status="paid", line_states=["pending"] * 3
     )
-    sent_on: list[tuple[str, int]] = []
+    told_on: list[tuple[str, int]] = []
     with client_for(main_app) as client:
         await mfa_admin(client, db_session)
         for step in DELIVERY_PATH[1:]:
             for line in range(3):
-                before = len(await emails(db_engine, order.order_id))
+                before = len(await notifications(db_engine, order.order_id))
                 assert move(client, order, step, line=line).status_code == 200
-                if len(await emails(db_engine, order.order_id)) > before:
-                    sent_on.append((step, line))
-    assert sent_on == [("ready_to_ship", 2), ("shipped", 2), ("delivered", 2)]
-    mails = await emails(db_engine, order.order_id)
-    assert [m[0] for m in mails] == ["order_ready", "order_shipped", "order_delivered"]
-    assert all(m[1]["delivery_fee_note"] for m in mails)
-    assert [m[1]["receipt_actions"] for m in mails] == [False, False, True]
-    assert await notifications(db_engine, order.order_id) == [
+                if len(await notifications(db_engine, order.order_id)) > before:
+                    told_on.append((step, line))
+    assert told_on == [("ready_to_ship", 2), ("shipped", 2), ("delivered", 2)]
+    assert await emails(db_engine, order.order_id) == []
+    told = await notification_payloads(db_engine, order.order_id)
+    assert [event for event, _ in told] == [
         "order.ready_to_ship",
         "order.shipped",
         "order.delivered",
     ]
-    assert not any("phone" in key for m in mails for key in m[1])
+    assert all(payload["delivery_fee_note"] for _, payload in told)
+    assert [payload["receipt_actions"] for _, payload in told] == [False, False, True]
+    assert not any("phone" in key for _, payload in told for key in payload)
 
 
 async def test_a_pickup_order_is_told_the_workshop_address_and_hours(
@@ -398,7 +400,8 @@ async def test_a_pickup_order_is_told_the_workshop_address_and_hours(
             assert move(client, order, "picked_up", line=1).status_code == 200
             assert move(client, order, "picked_up").status_code == 200
     mails = await emails(db_engine, order.order_id)
-    assert [m[0] for m in mails] == ["order_ready_for_pickup", "order_picked_up"]
+    # Ready for pickup is emailed; an online order's picked up is in-app only (ADR-058).
+    assert [m[0] for m in mails] == ["order_ready_for_pickup"]
     ready = mails[0][1]
     assert (ready["pickup_address"], ready["pickup_hours"]) == ("Workshop, Zahle", "Mon-Sat 9-17")
     assert ready["delivery_fee_note"] is None
@@ -417,7 +420,7 @@ async def test_cancelled_lines_are_not_waited_for(
     with client_for(main_app) as client:
         await mfa_admin(client, db_session)
         assert move(client, order, "ready_to_ship", line=2).status_code == 200
-    assert [m[0] for m in await emails(db_engine, order.order_id)] == ["order_ready"]
+    assert await notifications(db_engine, order.order_id) == ["order.ready_to_ship"]
 
 
 # --- atomicity, authorization, validation -------------------------------------------------
@@ -440,13 +443,17 @@ async def test_a_failing_notice_rolls_the_transition_back(
     assert await effects(db_engine, order.order_id) == (0, 0, 0, 0, 0)
 
 
+@pytest.mark.usefixtures("email_limits_lifted")
 async def test_an_email_outage_does_not_block_a_transition(
     db_engine: AsyncEngine, db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    order = await seed_physical_order(db_session, line_states=["in_production"])
+    # Ready for pickup: one of the steps still emailed (ADR-058).
+    order = await seed_physical_order(
+        db_session, fulfillment="pickup", line_states=["in_production"]
+    )
     with client_for(main_app) as client:
         await mfa_admin(client, db_session)
-        assert move(client, order, "ready_to_ship").status_code == 200
+        assert move(client, order, "ready_for_pickup").status_code == 200
 
     class Down(EmailProviderPort):
         async def send(
@@ -470,7 +477,7 @@ async def test_an_email_outage_does_not_block_a_transition(
             {"o": str(order.order_id)},
         )
     await outbox_job.dispatch_outbox({"session_factory": factory})
-    assert await states(db_engine, order.order_id) == ("in_progress", ["ready_to_ship"])
+    assert await states(db_engine, order.order_id) == ("in_progress", ["ready_for_pickup"])
     async with db_engine.connect() as conn:
         row = (
             await conn.execute(

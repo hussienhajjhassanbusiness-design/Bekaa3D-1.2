@@ -11,14 +11,12 @@ import pytest
 
 from app.catalog.application.ports import CartProduct
 from app.negotiation.application.services.expire_offers import (
-    EXPIRING_SOON_TEMPLATE,
     expire_checkout_offer,
     remind_offer,
 )
 from app.negotiation.application.services.respond_to_offer import (
     ACCEPTED_TEMPLATE,
     COUNTERED_TEMPLATE,
-    REJECTED_TEMPLATE,
     OfferDeps,
     Responder,
     accept_offer,
@@ -131,7 +129,10 @@ async def test_customer_counter_tells_administrators_in_app_only() -> None:
 
 
 @pytest.mark.parametrize("who", [ADMIN, CUSTOMER])
-async def test_accept_always_emails_the_customer(who: Responder) -> None:
+async def test_accept_emails_the_customer_only_when_the_administrator_accepted(
+    who: Responder,
+) -> None:
+    """SRS 16.1 (ADR-058): a customer who accepts gets the in-app notice, not an email."""
     world = World()
     offer = world.seed() if who is ADMIN else world.customer_turn()
     accepted = await accept_offer(world.deps, who, offer_id=offer.id, expected_amount_cents=800)
@@ -139,10 +140,13 @@ async def test_accept_always_emails_the_customer(who: Responder) -> None:
     recipients = [recipient for recipient, _ in world.notifier.sent]
     assert recipients == ([USER] if who is ADMIN else [None, USER])
     assert all(p["agreed_amount_cents"] == 800 for _, p in world.notifier.sent)
+    assert world.store.offers[offer.id].status is OfferStatus.ACCEPTED
+    if who is CUSTOMER:
+        assert not world.mailer.sent
+        return
     [(to, template, body)] = world.mailer.sent
     assert (to, template) == (USER, ACCEPTED_TEMPLATE)
     assert body["checkout_expires_at"] == accepted.checkout_expires_at.isoformat()
-    assert world.store.offers[offer.id].status is OfferStatus.ACCEPTED
 
 
 async def test_accept_uses_todays_lowered_list_price() -> None:
@@ -182,16 +186,19 @@ async def test_a_customer_counter_is_bounded_by_the_list_price_not_a_promotion(
         )
 
 
-async def test_reject_emails_the_customer_with_the_cooldown() -> None:
+async def test_reject_tells_the_customer_in_app_with_the_cooldown_and_sends_no_email() -> None:
+    """SRS 16.1 (ADR-058): a rejection is in-app only."""
     world = World()
     offer = world.seed()
     rejected = await reject_offer(world.deps, ADMIN, offer_id=offer.id, reason="no")
     assert rejected.cooldown_until == NOW + timedelta(minutes=10)
-    [(_, template, body)] = world.mailer.sent
-    assert (template, body["cooldown_until"]) == (
-        REJECTED_TEMPLATE,
+    [(recipient, payload)] = world.notifier.sent
+    assert (recipient, payload["event"], payload["cooldown_until"]) == (
+        USER,
+        "offer.rejected",
         (NOW + timedelta(minutes=10)).isoformat(),
     )
+    assert not world.mailer.sent
     assert world.store.rounds_by_offer[offer.id][0].message == "no"
 
 
@@ -345,23 +352,23 @@ async def test_checkout_expiry_leaves_an_offer_with_a_payment_in_flight() -> Non
 
 async def _remind(world: World, offer: Offer, at: Any = NOW) -> bool:
     return await remind_offer(
-        world.store, world.products, world.notifier, world.mailer, offer_id=offer.id, now=at
+        world.store, world.products, world.notifier, offer_id=offer.id, now=at
     )
 
 
-async def test_reminder_is_sent_once_per_turn() -> None:
+async def test_reminder_is_sent_once_per_turn_in_app_only() -> None:
+    """SRS 16.1 (ADR-058): "expiring soon" is no longer emailed."""
     world = World()
     offer = world.customer_turn(remind_at=NOW)
     assert await _remind(world, offer)
     assert not await _remind(world, offer)
-    [(to, template, body)] = world.mailer.sent
-    assert (to, template, body["responds_by"]) == (
+    assert not world.mailer.sent
+    [(recipient, payload)] = world.notifier.sent
+    assert (recipient, payload["event"], payload["responds_by"]) == (
         USER,
-        EXPIRING_SOON_TEMPLATE,
+        "offer.expiring_soon",
         offer.responds_by and offer.responds_by.isoformat(),
     )
-    [(recipient, payload)] = world.notifier.sent
-    assert (recipient, payload["event"]) == (USER, "offer.expiring_soon")
     assert world.store.offers[offer.id].remind_at is None
     assert world.store.offers[offer.id].updated_at == offer.updated_at
 

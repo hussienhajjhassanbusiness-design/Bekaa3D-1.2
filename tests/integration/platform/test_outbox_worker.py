@@ -11,6 +11,9 @@ from app.jobs import outbox as outbox_job
 from app.platform.infrastructure.models import EmailOutboxModel
 from app.platform.infrastructure.repositories import EmailOutboxRepository
 
+# ADR-058: these tests send through the outbox in a shared database.
+pytestmark = pytest.mark.usefixtures("email_limits_lifted")
+
 
 def _unique_email() -> str:
     return f"test-{uuid.uuid4().hex}@example.com"

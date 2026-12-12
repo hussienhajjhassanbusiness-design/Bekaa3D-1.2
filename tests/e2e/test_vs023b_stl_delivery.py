@@ -37,7 +37,7 @@ from tests.integration.payments.verification_support import (
 
 pytestmark = [
     pytest.mark.integration,
-    pytest.mark.usefixtures("configured_app", "shop_open"),
+    pytest.mark.usefixtures("configured_app", "shop_open", "email_limits_lifted"),
 ]
 
 

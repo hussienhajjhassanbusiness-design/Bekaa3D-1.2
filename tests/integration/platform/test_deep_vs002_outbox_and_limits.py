@@ -102,6 +102,7 @@ async def _rows(db: AsyncSession, recipients: list[str]) -> list[EmailOutboxMode
 @pytest.mark.integration
 @pytest.mark.concurrency
 @pytest.mark.parametrize("workers", [2, 6])
+@pytest.mark.usefixtures("email_limits_lifted")  # ADR-058: sends in a shared DB
 async def test_concurrent_workers_deliver_every_message_exactly_once(
     workers: int,
     db_engine: AsyncEngine,
@@ -126,6 +127,7 @@ async def test_concurrent_workers_deliver_every_message_exactly_once(
 
 
 @pytest.mark.integration
+@pytest.mark.usefixtures("email_limits_lifted")  # ADR-058: sends in a shared DB
 async def test_a_message_scheduled_for_later_is_not_sent_early(
     db_engine: AsyncEngine, db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -153,6 +155,7 @@ async def _drain(engine: AsyncEngine) -> None:
 
 
 @pytest.mark.integration
+@pytest.mark.usefixtures("email_limits_lifted")  # ADR-058: sends in a shared DB
 async def test_the_backoff_schedule_is_60_120_240_480_then_failed(
     db_engine: AsyncEngine, db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -188,6 +191,7 @@ async def test_the_backoff_schedule_is_60_120_240_480_then_failed(
 
 
 @pytest.mark.integration
+@pytest.mark.usefixtures("email_limits_lifted")  # ADR-058: sends in a shared DB
 async def test_a_provider_error_cannot_smuggle_the_raw_token_past_redaction(
     db_engine: AsyncEngine, db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -207,6 +211,7 @@ async def test_a_provider_error_cannot_smuggle_the_raw_token_past_redaction(
 
 
 @pytest.mark.integration
+@pytest.mark.usefixtures("email_limits_lifted")  # ADR-058: sends in a shared DB
 async def test_an_oversized_provider_error_is_truncated(
     db_engine: AsyncEngine, db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:

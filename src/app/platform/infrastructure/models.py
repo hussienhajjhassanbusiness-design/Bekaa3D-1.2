@@ -61,6 +61,8 @@ class EmailOutboxModel(Base):
             "send_after",
             postgresql_where=text("status = 'pending'"),
         ),
+        # ADR-058: the day's and the month's sends, counted on every dispatch tick.
+        Index("ix_email_outbox_sent_at", "sent_at", postgresql_where=text("status = 'sent'")),
         # database-design.md 13.3 specifies CHECK >= 0. attempt_count only ever
         # moves through mark_failed, but the count drives the retry backoff
         # exponent - a negative value would compute a nonsensical delay, and

@@ -555,7 +555,7 @@ F-080 to F-082 and F-084 to F-088 (STL upload, bundles, versions, downloads, dow
 7. Pays online; system verifies independently.
 8. Order enters the admin queue.
 9. Admin marks start printing (internal, not shown to the customer) → ready → shipped, or → ready for pickup.
-10. Customer receives emails and notifications at ready ("your order is finished"), shipped or ready for pickup, and delivered or picked up.
+10. Customer receives in-app notifications at ready ("your order is finished"), shipped or ready for pickup, and delivered or picked up; of these only ready for pickup is also emailed (§16.1, ADR-058).
 11. Admin marks delivered or picked up; order completes. The customer may press "I got it" or "Report a problem" from the order page; neither is required.
 
 ### 5.3 Order via WhatsApp
@@ -716,7 +716,7 @@ A mixed order can have its physical half cancelled while the digital half still 
 
 `pending` (received) → `in_production` (start printing) → `ready_to_ship` (finished) → `shipped` → `delivered`
 
-`in_production` is internal: the customer sees it as "Received" and gets no email or notification for it. The customer is emailed and notified at `ready_to_ship` ("your order is finished"), `shipped` and `delivered`.
+`in_production` is internal: the customer sees it as "Received" and gets no email or notification for it. The customer is notified in-app at `ready_to_ship` ("your order is finished"), `shipped` and `delivered`; a cash order's `delivered` comes with the handover's receipt email (§16.1, ADR-058).
 
 Exits: cancellation while `pending` (customer or admin) or later before shipping (admin only; a paid line creates a refund obligation, an unpaid cash line does not). From `shipped`, a failed or refused delivery moves to `returned`, which may then be re-shipped, reprinted, refunded (paid line), or cancelled (unpaid cash line, no refund). From `delivered`, an upheld claim on a paid line moves to `refunded`.
 
@@ -744,7 +744,7 @@ View and filter the queue, including a "cash due" filter for unpaid cash orders,
 
 ### 8.8 Receipt Confirmation and Problem Reports
 
-The delivered and picked-up emails have "I got it" and "Report a problem" buttons. They only open the order page; the action itself is a signed-in request there, never a link that changes state, because email scanners follow links. "I got it" records `receipt_confirmed_at` on the delivered lines. "Report a problem" records `problem_reported_at` and creates a contact message linked to the order for the administrator. Neither changes a line's state, and the order completes without them.
+The delivered and picked-up notifications, and the cash-handover receipt email, have "I got it" and "Report a problem" buttons. They only open the order page; the action itself is a signed-in request there, never a link that changes state, because email scanners follow links. "I got it" records `receipt_confirmed_at` on the delivered lines. "Report a problem" records `problem_reported_at` and creates a contact message linked to the order for the administrator. Neither changes a line's state, and the order completes without them.
 
 ### 8.9 What the Customer Sees
 
@@ -1012,33 +1012,38 @@ There is no inventory dashboard, as products are made on demand.
 
 ### 16.1 Email Catalogue
 
+Email is kept for what the customer must act on or keep as a record; every other event is an in-app notification only ([ADR-058](adr/ADR-058-email-reduction-and-sending-quota.md)).
+
 | Trigger                     | Recipient |
 | --------------------------- | --------- |
 | Registration verification   | Customer  |
 | Verification resend         | Customer  |
 | Password reset              | Customer  |
-| Order confirmation (online, or "pay in cash on delivery / at pickup") | Customer |
-| Payment receipt (online)    | Customer  |
+| Order confirmation: placed for cash on delivery / at pickup, or placed awaiting a transfer the administrator arranges | Customer |
+| Payment confirmed (receipt) | Customer  |
 | STL file sent               | Customer  |
-| Order finished (ready)      | Customer  |
-| Order shipped               | Customer  |
 | Ready for pickup            | Customer  |
-| Order delivered / picked up, with the cash receipt for a cash order and "I got it" / "Report a problem" buttons | Customer |
+| Cash handover: delivered / picked up, with the cash receipt and "I got it" / "Report a problem" buttons | Customer |
 | Order cancelled (for a cash order with lines left, restating the new amount due) | Customer |
 | Refund issued               | Customer  |
 | Refund cancelled (an administrator voids a refund) | Customer  |
-| Offer countered             | Customer  |
-| Offer accepted              | Customer  |
-| Offer rejected              | Customer  |
-| Offer expiring soon         | Customer  |
+| Checkout expired (an unpaid order released) | Customer |
+| Offer countered (by the administrator) | Customer |
+| Offer accepted (by the administrator) | Customer |
+| Payment alert: chargeback (and its excess) or refund integrity | Every administrator |
+| Daily digest: transfer orders waiting, open alerts, emails sent this month and today | Every administrator |
 
-A deactivated customer gets none of the four offer emails: the in-app notification is still written, and the offer expires normally (ADR-035 d10).
+In-app only: order finished (ready), order shipped, order delivered / picked up for an online order, offer rejected, offer expiring soon, offer accepted by the customer, and every other payment alert (`manual_payment_due` included), which the daily digest summarises.
+
+A deactivated customer gets none of the offer emails: the in-app notification is still written, and the offer expires normally (ADR-035 d10).
 
 WhatsApp-only orders generate no system email — those conversations happen entirely off-platform. "Start printing" sends nothing; it is internal. Every email about a delivery order says "delivery fee paid to the courier on delivery".
 
 ### 16.2 Delivery Architecture
 
 Emails are written to an **outbox table inside the business transaction** and delivered afterwards by a worker. This guarantees that a transient email failure can never roll back a payment, and that a queued message is never silently lost. Retry uses exponential backoff with a failure alert threshold.
+
+Sending respects the provider's quota (ADR-058): `email_daily_limit` and `email_monthly_limit` count emails sent per UTC day and month. At a limit the worker leaves messages pending until the next day or month instead of spending their retries, the last 5 % of the month is kept for verification, password reset and the chargeback and refund-integrity alerts, and a provider rate-limit refusal (`429`) defers the message without counting an attempt. Administrators see the usage on the admin "To do" page and in the digest, and get an in-app notice at `email_warn_percent` (default 80 %) and at 95 % of the month.
 
 ---
 
@@ -1449,6 +1454,7 @@ Admin routes are mounted on a separate router with separate authentication and r
 | `expire_offers`             | 5 min   | Expires offers whose turn deadline passed. Without it, negotiations never close.                                                                             |
 | `release_stale_checkouts`   | 5 min   | Cancels unpaid online orders past hold only on an explicit `failed` or `expired` answer for the latest attempt; skips (and alerts on) every other answer, a failed or timed-out query, a provider without a status API, or an unprocessed webhook event; never touches cash orders. The `manual` provider has no one to ask: at the end of `manual_payment_hold_period` the job answers `expired` itself and releases the order (ADR-049). An administrator releases what it skips, from the hold deadline plus 24 h (ADR-036), or a `manual` order at any time (ADR-049). Without it, abandoned checkouts hold their STLs until released by hand. |
 | `reconcile_payments`        | 15 min  | Queries the provider for stuck online payments. **Most important job in the system** — without it a lost callback leaves a customer charged with nothing delivered. |
+| `send_admin_digest`         | Daily   | From 06:00 UTC (hourly after, to catch up; once per UTC day): one email per administrator with transfer orders waiting, their open alerts and the emails sent this month and today ([ADR-058](adr/ADR-058-email-reduction-and-sending-quota.md)). Without it, non-urgent payment alerts reach administrators in-app only. |
 | `purge_unverified_accounts` | Daily   | Removes never-verified accounts.                                                                                                                             |
 | `purge_expired_attachments` | Daily   | Deletes expired reference images from disk and database.                                                                                                     |
 | `reap_orphan_files`         | Daily   | Reconciles filesystem against database. Filesystem writes are not transactional with Postgres, so orphans occur.                                             |

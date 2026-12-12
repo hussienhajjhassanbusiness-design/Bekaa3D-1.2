@@ -211,6 +211,40 @@ _DEFINITIONS: Final[tuple[SettingDefinition, ...]] = (
         minimum=1,
         maximum=10,
     ),
+    # ADR-058: the outbox's sending quota, counted per UTC day and month.
+    SettingDefinition(
+        key="email_monthly_limit",
+        type=SettingType.INTEGER,
+        description=(
+            "Emails the outbox may send per UTC month; the last 5 percent is kept for "
+            "verification, password reset and urgent payment alerts (ADR-058)."
+        ),
+        default=1_000,
+        unit="emails per UTC month",
+        minimum=20,  # so the 5 percent reserve is at least one email
+        maximum=1_000_000,
+    ),
+    SettingDefinition(
+        key="email_daily_limit",
+        type=SettingType.INTEGER,
+        description="Emails the outbox may send per UTC day (ADR-058).",
+        default=100,
+        unit="emails per UTC day",
+        minimum=1,
+        maximum=100_000,
+    ),
+    SettingDefinition(
+        key="email_warn_percent",
+        type=SettingType.INTEGER,
+        description=(
+            "Share of the monthly email limit at which administrators are warned in-app; "
+            "a second warning follows at 95 percent (ADR-058)."
+        ),
+        default=80,
+        unit="percent",
+        minimum=1,
+        maximum=94,  # below the fixed 95 percent warning
+    ),
     SettingDefinition(
         key="cash_max_order_total",
         type=SettingType.MONEY,

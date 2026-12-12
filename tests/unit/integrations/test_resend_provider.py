@@ -6,7 +6,11 @@ from typing import Any
 import httpx
 import pytest
 
-from app.integrations.email.errors import EmailSendError, PermanentEmailError
+from app.integrations.email.errors import (
+    EmailRateLimitedError,
+    EmailSendError,
+    PermanentEmailError,
+)
 from app.integrations.email.resend import API_URL, ResendEmailProvider
 
 API_KEY = "re_test_key_do_not_leak"
@@ -87,6 +91,32 @@ async def test_transient_and_fixable_failures_are_retryable(status: int) -> None
 
     assert not isinstance(caught.value, PermanentEmailError)
     assert str(status) in str(caught.value)
+
+
+@pytest.mark.parametrize(
+    ("name", "headers", "quota", "retry_after"),
+    [
+        ("daily_quota_exceeded", {}, "daily", 60),
+        ("monthly_quota_exceeded", {}, "monthly", 60),
+        ("rate_limit_exceeded", {"Retry-After": "7"}, None, 7),
+        ("rate_limit_exceeded", {"Retry-After": "0"}, None, 1),
+        ("rate_limit_exceeded", {"Retry-After": "86400"}, None, 3600),
+        ("rate_limit_exceeded", {"Retry-After": "Wed, 21 Oct 2026 07:28:00 GMT"}, None, 60),
+    ],
+)
+async def test_a_429_is_a_rate_limit_the_outbox_defers(
+    name: str, headers: dict[str, str], quota: str | None, retry_after: int
+) -> None:
+    """ADR-058 d8: which allowance ran out, and a bounded wait, never the body's text."""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(429, json={"name": name, "message": TOKEN}, headers=headers)
+
+    with pytest.raises(EmailRateLimitedError) as caught:
+        await send(provider(handler))
+
+    assert (caught.value.quota, caught.value.retry_after_seconds) == (quota, retry_after)
+    assert TOKEN not in str(caught.value)
 
 
 @pytest.mark.parametrize("status", [400, 404, 422])

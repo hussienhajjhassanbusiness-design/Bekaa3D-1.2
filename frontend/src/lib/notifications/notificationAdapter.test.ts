@@ -22,6 +22,15 @@ function dto(overrides: Partial<NotificationReadDTO> = {}): NotificationReadDTO 
 }
 
 describe("adaptNotification", () => {
+  it("words the email usage notice (ADR-058) with the counts", () => {
+    const result = adaptNotification(
+      dto({ payload: { event: "email.quota_warning", threshold_percent: 80, sent: 800, limit: 1000, period: "2026-12" } }),
+    );
+    expect(result.title).toBe("Email limit nearly used");
+    expect(result.body).toContain("800 of 1000 emails");
+    expect(result.body).not.toContain("email.quota_warning");
+  });
+
   it("maps id and read straight through", () => {
     const result = adaptNotification(dto({ id: "n2", read: true }));
     expect(result.id).toBe("n2");

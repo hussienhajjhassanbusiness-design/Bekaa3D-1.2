@@ -27,9 +27,9 @@ On a cash order, `delivered` and `picked_up` are reached **only** by the cash ha
 physical step on an unpaid online order (BR-148). `in_production` ("start printing") is silent
 for the customer: no email, and their view shows `pending`.
 
-Customer emails per order and visible step (sent when the last live physical line reaches it):
-`order_ready` (`ready_to_ship`), `order_shipped`, `order_ready_for_pickup`, `order_delivered`,
-`order_picked_up`, and `order_stl_delivered` for an STL line.
+Customer notices per order and visible step (sent when the last live physical line reaches it)
+are in-app; the emails are `order_ready_for_pickup`, the cash handover's `order_delivered` /
+`order_picked_up` receipt, and `order_stl_delivered` for an STL line (ADR-058).
 
 ---
 
@@ -101,15 +101,15 @@ Response `200 AdminOrderDetail`.
 | ID | Test | Expected |
 | --- | --- | --- |
 | FUL-09 | ORD-15 (cash, delivery) line: `in_production` | `200`; no customer email; order `in_progress` |
-| FUL-10 | Same line: `ready_to_ship` | `200`; `order_ready` email queued |
-| FUL-11 | Same line: `shipped` | `200`; `order_shipped` email |
+| FUL-10 | Same line: `ready_to_ship` | `200`; in-app `order.ready_to_ship`, no email |
+| FUL-11 | Same line: `shipped` | `200`; in-app `order.shipped`, no email |
 | FUL-12 | Same line: `delivered` | `409 INVALID_STATE_TRANSITION`, `reason: cash_handover_required` |
 | FUL-13 | A fresh `pending` line: `shipped` (skipping steps) | `409`, `reason: not_a_legal_edge`, `fulfillment_status: pending` |
 | FUL-14 | Unpaid online order line: `in_production` | `409`, `reason: payment_required` |
 | FUL-15 | A `ready_to_ship` line: `cancelled` without `cancel_reason` | `409`, `reason: cancel_reason_required` |
 | FUL-16 | A `ready_to_ship` line: `cancelled` with `cancel_reason: no_show` | `409`, `reason: cancel_reason_not_allowed` |
-| FUL-17 | ORD-21's line (paid by PAY-01, delivery) through `in_production`, `ready_to_ship`, `shipped`, `delivered` | `200`; `order_delivered` email; order `completed` when every line is terminal |
-| FUL-18 | A paid `shipped` line: `returned`, then `shipped` again | both `200`; `order_shipped` announced again |
+| FUL-17 | ORD-21's line (paid by PAY-01, delivery) through `in_production`, `ready_to_ship`, `shipped`, `delivered` | `200`; in-app `order.delivered`, no email; order `completed` when every line is terminal |
+| FUL-18 | A paid `shipped` line: `returned`, then `shipped` again | both `200`; `order.shipped` announced again in-app |
 
 ---
 

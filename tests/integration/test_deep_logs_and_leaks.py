@@ -43,6 +43,9 @@ from tests.integration.deep_support import (
     unique_email,
 )
 
+# ADR-058: these tests send through the outbox in a shared database.
+pytestmark = pytest.mark.usefixtures("email_limits_lifted")
+
 
 async def _outbox_token(db: AsyncSession, email: str, template: str) -> str:
     db.expire_all()

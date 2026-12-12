@@ -43,6 +43,7 @@ async def _empty_the_queue(session_factory: async_sessionmaker[AsyncSession]) ->
 
 
 @pytest.mark.integration
+@pytest.mark.usefixtures("email_limits_lifted")  # ADR-058: sends in a shared DB
 async def test_delivered_message_no_longer_stores_the_raw_token(
     db_engine: AsyncEngine,
 ) -> None:
@@ -74,6 +75,7 @@ async def test_delivered_message_no_longer_stores_the_raw_token(
 
 
 @pytest.mark.integration
+@pytest.mark.usefixtures("email_limits_lifted")  # ADR-058: sends in a shared DB
 async def test_permanently_failed_message_also_drops_the_raw_token(
     db_engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -168,6 +170,7 @@ async def test_console_provider_does_not_log_token_or_url(
 
 
 @pytest.mark.integration
+@pytest.mark.usefixtures("email_limits_lifted")  # ADR-058: sends in a shared DB
 async def test_one_failing_message_does_not_undo_the_others(db_engine: AsyncEngine) -> None:
     """Previously every message shared one transaction, so a failure on the
     last one rolled back the persisted state of all the ones already sent and
@@ -229,6 +232,7 @@ async def test_one_failing_message_does_not_undo_the_others(db_engine: AsyncEngi
 
 
 @pytest.mark.integration
+@pytest.mark.usefixtures("email_limits_lifted")  # ADR-058: sends in a shared DB
 async def test_a_worker_killed_mid_batch_keeps_the_messages_it_already_delivered(
     db_engine: AsyncEngine,
 ) -> None:

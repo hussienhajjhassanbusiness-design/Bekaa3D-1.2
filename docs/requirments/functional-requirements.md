@@ -455,7 +455,7 @@ Then:
 
 Every line follows the valid state machine
 Order-level status is recomputed from payment and line statuses
-The customer is emailed and notified at ready ("your order is finished"), shipped, ready for pickup, and delivered or picked up
+The customer is notified in-app at ready ("your order is finished"), shipped, ready for pickup, and delivered or picked up; only ready for pickup and the cash handover's receipt are also emailed (SRS 16.1, ADR-058)
 Start printing is internal: no email or notification, and the customer sees the line as received
 Every transition records actor, timestamp, prior state, new state, and notes
 

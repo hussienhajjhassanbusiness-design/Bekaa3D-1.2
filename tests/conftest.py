@@ -8,6 +8,7 @@ import redis.asyncio as redis_asyncio
 from alembic import command
 from alembic.config import Config
 from fastapi import FastAPI
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
@@ -18,6 +19,7 @@ from testcontainers.postgres import PostgresContainer
 from testcontainers.redis import RedisContainer
 
 from app.core.config import get_settings
+from app.platform.domain.settings_registry import REGISTRY
 from tests.smoke.test_vs012_smoke import SMOKE_ELSEWHERE as VS012_SMOKE
 from tests.smoke.test_vs013_smoke import SMOKE_ELSEWHERE as VS013_SMOKE
 from tests.smoke.test_vs014_smoke import SMOKE_ELSEWHERE as VS014_SMOKE
@@ -119,6 +121,25 @@ def db_engine(postgres_container: PostgresContainer) -> Generator[AsyncEngine]:
 
     os.environ.pop("DATABASE_URL", None)
     get_settings.cache_clear()
+
+
+async def _set_email_limits(engine: AsyncEngine, values: dict[str, int]) -> None:
+    async with engine.begin() as conn:
+        for key, value in values.items():
+            await conn.execute(
+                text("UPDATE settings SET value = to_jsonb(CAST(:v AS integer)) WHERE key = :k"),
+                {"k": key, "v": value},
+            )
+
+
+@pytest_asyncio.fixture
+async def email_limits_lifted(db_engine: AsyncEngine) -> AsyncGenerator[None]:
+    """ADR-058: the suite marks many outbox rows sent in one shared database, so a test that
+    runs `dispatch_outbox` lifts the sending limits for its duration, then restores them."""
+    keys = ("email_monthly_limit", "email_daily_limit")
+    await _set_email_limits(db_engine, {key: REGISTRY[key].maximum or 0 for key in keys})
+    yield
+    await _set_email_limits(db_engine, {key: int(str(REGISTRY[key].default)) for key in keys})
 
 
 @pytest_asyncio.fixture
