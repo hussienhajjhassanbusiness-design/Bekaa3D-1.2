@@ -74,6 +74,7 @@ DETAIL_KEYS = {
     "refunds",  # VS-030: the refund summary ADR-033 d7 deferred
 }
 LINE_KEYS = {
+    "cancel_message",
     "id",
     "product_id",
     "product_type",

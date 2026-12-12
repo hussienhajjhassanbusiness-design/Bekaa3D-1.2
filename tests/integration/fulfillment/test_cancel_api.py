@@ -80,17 +80,18 @@ async def test_an_admin_cancel_of_a_paid_line_refunds_its_whole_balance(
     assert audit.after_data["lines"] == [
         {"order_item_id": str(order.line_ids[0]), "from_status": state, "cancel_reason": None}
     ]
-    assert audit.after_data["has_note"] is True and "note" not in audit.after_data
+    # ADR-043 R1: the reason is the customer's (on the line); no internal note was given.
+    assert (audit.after_data["has_note"], audit.after_data["has_message"]) == (False, True)
+    assert "note" not in audit.after_data
     line = order.line_ids[0]
-    assert await cancel_history(db_engine, order.order_id) == {
-        (line, state, admin.id, "Printer failure")
-    }
+    assert await cancel_history(db_engine, order.order_id) == {(line, state, admin.id, None)}
     shown = [
         (h["order_item_id"], h["from_status"], h["actor_user_id"], h["actor_email"], h["reason"])
         for h in response.json()["status_history"]
         if h["to_status"] == "cancelled" and h["order_item_id"] is not None
     ]
-    assert shown == [(str(line), state, str(admin.id), admin.email, "Printer failure")]
+    assert shown == [(str(line), state, str(admin.id), admin.email, None)]
+    assert [ln["cancel_message"] for ln in response.json()["lines"]] == ["Printer failure"]
 
 
 async def test_the_admin_cancel_shares_the_transition_rate_limit(
