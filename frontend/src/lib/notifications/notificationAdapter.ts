@@ -156,8 +156,12 @@ const EVENT_TEXTS: Readonly<Record<string, EventText>> = {
   },
   "order.cancelled": {
     title: "Order cancelled",
-    body: (p) =>
-      p["order_cancelled"] === false ? `Some items in ${order(p)} were cancelled.` : `${Order(p)} was cancelled.`,
+    body: (p) => {
+      const what =
+        p["order_cancelled"] === false ? `Some items in ${order(p)} were cancelled.` : `${Order(p)} was cancelled.`;
+      const message = typeof p["message"] === "string" ? p["message"].trim() : "";
+      return message ? `${what} Reason: ${message}` : what;
+    },
   },
   "order.ready_to_ship": { title: "Order ready to ship", body: (p) => `${Order(p)} is ready and will ship soon.` },
   "order.shipped": { title: "Order shipped", body: (p) => `${Order(p)} is on its way.` },

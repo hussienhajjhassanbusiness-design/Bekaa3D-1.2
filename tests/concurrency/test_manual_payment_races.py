@@ -13,6 +13,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.identity.domain.enums import UserRole
+from app.payments.domain.enums import ReceivedVia
 from app.payments.domain.exceptions import (
     ManualReleaseRefusedError,
     PaymentReferenceMismatchError,
@@ -92,6 +93,7 @@ async def _confirm(engine: AsyncEngine, payment_id: uuid.UUID, reference: str | 
                 amount_cents=1000,
                 currency="USD",
                 reason="customer paid by Whish, seen in the account",
+                received_via=ReceivedVia.WHISH,
             )
     except PaymentReferenceMismatchError as exc:
         return exc

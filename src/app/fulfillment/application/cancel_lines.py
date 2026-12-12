@@ -52,11 +52,14 @@ class CancelDeps:
 
 @dataclass(frozen=True)
 class CancelContext:
+    """`note` stays in the admin-only history; `message` is shown to the customer."""
+
     actor_user_id: UUID
     at: datetime
     note: str | None
     request_id: str | None
     ip_hash: str | None
+    message: str | None = None
 
 
 @dataclass(frozen=True)
@@ -143,6 +146,7 @@ async def _cancel(
         at=ctx.at,
         note=ctx.note,
         by_customer=by_customer,
+        message=ctx.message,
     )
     reasons = {c.line_id: c.cancel_reason for c in cancels}
     after = [
@@ -163,7 +167,7 @@ async def _cancel(
         actor_user_id=ctx.actor_user_id,
     )
     await _audit(deps, locked, cancels, status, refund, blocked, ctx, by_customer)
-    await _notify(deps, locked, cancels, after, paid, status, refund)
+    await _notify(deps, locked, cancels, after, paid, status, refund, ctx.message)
     return CancelOutcome(status, refund.refund_id if refund else None, blocked)
 
 
@@ -200,6 +204,7 @@ async def _audit(
             "refund_cents": refund.amount_cents if refund else None,
             "cash_block": blocked,
             "has_note": ctx.note is not None,  # the text stays in the history only (ADR-047)
+            "has_message": ctx.message is not None,  # the text is on the lines (ADR-043 R1)
         },
         request_id=ctx.request_id,
         ip_hash=ctx.ip_hash,
@@ -214,6 +219,7 @@ async def _notify(
     paid: bool,
     status: OrderStatus,
     refund: CancellationRefund | None,
+    message: str | None,
 ) -> None:
     """The cancel notice, with the new amount due on a cash order still live (VS-031), then
     any step the cancel newly reached for the lines left (ADR-040 d2)."""
@@ -231,6 +237,7 @@ async def _notify(
         order_cancelled=status is OrderStatus.CANCELLED,
         amount_due_cents=amount_due_cents(live) if cash_due else None,
         refund_cents=refund.amount_cents if refund else None,
+        message=message,
     )
     physical = [
         (line.fulfillment_status, state)

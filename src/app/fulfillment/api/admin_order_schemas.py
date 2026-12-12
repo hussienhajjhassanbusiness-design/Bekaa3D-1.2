@@ -5,7 +5,7 @@ from datetime import datetime
 from typing import Annotated, Literal, Self
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.api.text import MultilineStr
 from app.catalog.application.ports import ProductType
@@ -90,6 +90,7 @@ class AdminOrderLineRead(BaseModel):
     delivered_by: UUID | None
     cancelled_at: datetime | None
     cancel_reason: CancelReason | None
+    cancel_message: str | None = Field(description="What the customer was told on cancel.")
     offer_id: UUID | None
     lead_time_days: int | None
     batch_size: int | None
@@ -117,6 +118,7 @@ class AdminOrderLineRead(BaseModel):
             delivered_by=line.delivered_by,
             cancelled_at=line.cancelled_at,
             cancel_reason=line.cancel_reason,
+            cancel_message=line.cancel_message,
             offer_id=line.offer_id,
             lead_time_days=line.lead_time_days_snapshot,
             batch_size=line.batch_size_snapshot,
@@ -312,8 +314,32 @@ class AdminOrderCancelRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    reason: Annotated[MultilineStr, Field(min_length=1, max_length=limits.NOTE_MAX)]
+    reason: Annotated[
+        MultilineStr,
+        Field(
+            min_length=1,
+            max_length=limits.NOTE_MAX,
+            description="Shown to the customer on their order and in the cancellation notice.",
+        ),
+    ]
+    internal_note: Annotated[
+        MultilineStr | None,
+        Field(max_length=limits.NOTE_MAX, description="Admins only, in the status history."),
+    ] = None
     cancel_reason: CancelReason | None = None
+
+    @field_validator("reason")
+    @classmethod
+    def _reason_not_blank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("the reason the customer sees must not be blank (BR-158)")
+        return value
+
+    def message(self) -> str:
+        return self.reason.strip()
+
+    def note(self) -> str | None:
+        return (self.internal_note or "").strip() or None
 
 
 class CashHandoverRequest(BaseModel):

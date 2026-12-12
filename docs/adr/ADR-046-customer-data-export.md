@@ -24,6 +24,7 @@ SRS §14.5 and FR-03 listed five data sets (profile, addresses, orders with paym
 9. **3 a day per user (Q5).** A fixed 24-hour window per user (`enforce_rate_limit`, key `data_export`), checked after the CSRF check (d11) and `current_verified_user`, so anonymous, unverified and forged callers spend none of it. An export that fails still counts. The `RateLimit-*` headers are copied onto the streamed response.
 10. **Any verified account (Q9).** No role check: an administrator gets their own export. Anonymous is 401; unverified is 403 `EMAIL_VERIFICATION_REQUIRED`; a disabled or anonymised account is 401.
 11. **CSRF on this GET (owner decision, closes the SRS review finding).** The session cookie is `SameSite=Lax`, so a cross-site link to the export would carry it and could spend a customer's three exports for the day. The route therefore runs the write routes' `require_csrf` before the rate limit: without this session's `X-CSRF-Token` header it is the same `403 CSRF_INVALID`, and nothing is counted or audited. The OpenAPI document lists `csrfToken` on this one GET (`_CSRF_READS` in `app/api/openapi.py`). A browser downloads it with `fetch` and the header, never with a plain link.
+12. **A cancelled line carries `cancel_message`** (ADR-043 R1, 2026-12-12): the reason the administrator gave the customer, as their order page shows it. `format_version` stays 1: the field is added, nothing is removed.
 
 ## Consequences
 

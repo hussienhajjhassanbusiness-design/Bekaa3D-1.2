@@ -10,7 +10,7 @@ import structlog
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ordering.public import lock_order_for_change
-from app.payments.domain.enums import PaymentProvider
+from app.payments.domain.enums import PaymentProvider, ReceivedVia
 from app.payments.domain.exceptions import (
     CaptureRecordRefusedError,
     ManualConfirmRefusedError,
@@ -37,6 +37,7 @@ from app.payments.infrastructure.webhook_events import SqlWebhookEventStore
 from app.platform.public import SqlAuditWriter
 
 logger = structlog.get_logger()
+_TOOK_MONEY = frozenset({Outcome.APPLY_PAID, Outcome.LATE_CAPTURE, Outcome.LATE_CAPTURE_AND_FAIL})
 
 
 async def confirm_payment_manually(
@@ -48,7 +49,9 @@ async def confirm_payment_manually(
     provider_reference: str | None,
     amount_cents: int,
     currency: str,
-    reason: str,
+    reason: str | None,
+    received_via: ReceivedVia | None = None,
+    received_via_other: str | None = None,
     request_id: str | None = None,
     ip_hash: str | None = None,
 ) -> Outcome:
@@ -66,6 +69,8 @@ async def confirm_payment_manually(
         typed_amount_cents=amount_cents,
         typed_currency=currency,
         reference_given=provider_reference is not None,
+        received_via_given=received_via is not None,
+        reason_length=len(reason or ""),
     )
     if refusal is not None:
         if refusal is ConfirmRefusal.AMOUNT_MISMATCH:
@@ -95,6 +100,9 @@ async def confirm_payment_manually(
         actor_user_id=admin_id,
         provider_payment_id=provider_reference,
     )
+    if received_via is not None and outcome in _TOOK_MONEY:
+        other = received_via_other if received_via is ReceivedVia.OTHER else None
+        await store.set_received_via(payment_id, received_via, other, at=datetime.now(UTC))
     marked = await SqlWebhookEventStore(session).mark_processed_for_payment(
         payment_id, at=datetime.now(UTC)
     )
@@ -109,6 +117,8 @@ async def confirm_payment_manually(
             "typed_amount_cents": amount_cents,
             "typed_currency": currency,
             "provider_reference": provider_reference,
+            "received_via": received_via.value if received_via else None,
+            "received_via_other": received_via_other,
             "reason": reason,
             "outcome": outcome.value,
             "attempt_status_before": payment.status.value,
@@ -130,6 +140,8 @@ async def record_capture_manually(
     currency: str,
     dashboard_reference: str | None,
     reason: str,
+    received_via: ReceivedVia | None = None,
+    received_via_other: str | None = None,
     request_id: str | None = None,
     ip_hash: str | None = None,
 ) -> Outcome:
@@ -150,6 +162,7 @@ async def record_capture_manually(
         typed_amount_cents=amount_cents,
         typed_currency=currency,
         reference_given=dashboard_reference is not None,
+        received_via_given=received_via is not None,
     )
     if refusal is not None:
         raise CaptureRecordRefusedError(refusal)
@@ -172,6 +185,9 @@ async def record_capture_manually(
     )
     if outcome not in (Outcome.LATE_CAPTURE, Outcome.LATE_CAPTURE_AND_FAIL):
         raise CaptureRecordRefusedError(CaptureRefusal.ALREADY_LATE_CAPTURED)  # moved meanwhile
+    if received_via is not None:  # apply_result still holds the order and payment locks
+        other = received_via_other if received_via is ReceivedVia.OTHER else None
+        await store.set_received_via(payment_id, received_via, other, at=datetime.now(UTC))
     marked = await SqlWebhookEventStore(session).mark_processed_for_payment(
         payment_id, at=datetime.now(UTC)
     )
@@ -185,6 +201,8 @@ async def record_capture_manually(
             "typed_amount_cents": amount_cents,
             "typed_currency": currency,
             "dashboard_reference": dashboard_reference,
+            "received_via": received_via.value if received_via else None,
+            "received_via_other": received_via_other,
             "reason": reason,
             "outcome": outcome.value,
             "attempt_status_before": seen.status.value,

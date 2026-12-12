@@ -47,6 +47,8 @@ ADMIN_PAGE_DEFAULT = 20
 ADMIN_PAGE_MAX = 100
 REASON_MIN = 10
 REASON_MAX = 1000
+PROVIDER_REFERENCE_MAX = 255  # a transaction code or a link (ADR-049 d15)
+RECEIVED_VIA_OTHER_MAX = 100
 
 # Refunds (VS-030 plan 2, 5): per administrator per hour, and the request bounds.
 REFUND_WRITE_RATE_LIMIT = 60

@@ -81,6 +81,7 @@ class AdminOrderLine:
     batch_size_snapshot: int | None
     receipt_confirmed_at: datetime | None
     problem_reported_at: datetime | None
+    cancel_message: str | None = None
 
 
 @dataclass(frozen=True)

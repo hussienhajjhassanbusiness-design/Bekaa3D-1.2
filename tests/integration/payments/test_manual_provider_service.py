@@ -11,6 +11,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.identity.domain.enums import UserRole
+from app.payments.domain.enums import ReceivedVia
 from app.payments.domain.exceptions import (
     ManualConfirmRefusedError,
     PaymentAlreadyPaidOtherReferenceError,
@@ -81,6 +82,8 @@ async def _confirm(
             amount_cents=kw.pop("amount_cents", 1000),
             currency="USD",
             reason=REASON,
+            received_via=kw.pop("received_via", ReceivedVia.WHISH),
+            received_via_other=kw.pop("received_via_other", None),
         )
 
 

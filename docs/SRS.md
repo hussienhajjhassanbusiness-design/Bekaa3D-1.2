@@ -228,7 +228,7 @@ Every rule is numbered for traceability. `BR-` prefix.
 | BR-051 | Money is stored as integer cents with an explicit currency code; floats are never used.                                       |
 | BR-052 | Online payment goes through one or more providers behind a provider abstraction. V1's production provider is `manual`: the administrator arranges payment with the customer directly and confirms it (§30.4, ADR-049). A mock provider serves development and tests. |
 | BR-053 | A payment callback is a notification, never proof of payment.                                                                 |
-| BR-054 | Payment is confirmed only by independent server-side verification (status query or, failing that, manual admin confirmation). For the `manual` provider, manual admin confirmation is the only path; its provider reference is optional and unique per provider when given (ADR-049). For a cash order, the administrator recording the cash collected at handover is that manual confirmation (BR-143). |
+| BR-054 | Payment is confirmed only by independent server-side verification (status query or, failing that, manual admin confirmation). For the `manual` provider, manual admin confirmation is the only path: it records how the money arrived (Whish, OMT, a bank transfer, or another named method), an optional transaction code or link as the provider reference (unique per provider when given) and an optional note, all audited with the administrator, time and amount; another provider's manual confirmation needs its reference and a reason (ADR-049 d5, d15). For a cash order, the administrator recording the cash collected at handover is that manual confirmation (BR-143). |
 | BR-055 | The confirmed amount must match the amount due — the order total online, the sum of live line totals in cash; a lesser amount is never treated as paid. |
 | BR-056 | Duplicate webhook deliveries are idempotent and never apply a payment twice.                                                  |
 | BR-057 | No STL is sent before verified online payment. Physical production may start once an online order is paid or a cash order is placed. |
@@ -249,6 +249,7 @@ Every rule is numbered for traceability. `BR-` prefix.
 | BR-067 | Once the administrator marks any line "start printing" (`in_production`), self-cancellation closes and cancellation becomes an admin decision. |
 | BR-068 | STL lines are never self-cancellable.                                                                                            |
 | BR-069 | A customer whose STL line was refunded may purchase the product again.                                                           |
+| BR-158 | An administrator's cancel (whole order or one line) carries a reason the customer sees, on their order page and in the cancellation email and notification; it is required for a whole-order cancel and optional for one line. A separate internal note, optional, stays in the admin-only status history and is never shown to the customer ([ADR-043](adr/ADR-043-cancellation-and-returns.md) R1). |
 
 ### 3.6 Delivery & Fulfillment
 
@@ -740,7 +741,7 @@ Batch size matters: if one print takes six hours and four fit on the bed, ten un
 
 ### 8.7 Admin Capabilities
 
-View and filter the queue, including a "cash due" filter for unpaid cash orders, an "Awaiting payment" filter for unpaid online orders and a "to start" filter (BR-148, ADR-057); see what needs doing on the "To do" page; inspect customer and order detail; transition line statuses of cash orders and paid online orders; record cash at handover (§9.8); add internal notes (never customer-visible); cancel lines or orders; issue refunds; view the pending-refund obligations queue; work the STL delivery queue (§10.2); list and clear cash payment blocks.
+View and filter the queue, including a "cash due" filter for unpaid cash orders, an "Awaiting payment" filter for unpaid online orders and a "to start" filter (BR-148, ADR-057); see what needs doing on the "To do" page; inspect customer and order detail, with the contact phone as a call link and a WhatsApp chat link; transition line statuses of cash orders and paid online orders; record cash at handover (§9.8); add internal notes (never customer-visible); cancel lines or orders, with a reason the customer sees and an optional internal note (BR-158); issue refunds; view the pending-refund obligations queue; work the STL delivery queue (§10.2); list and clear cash payment blocks.
 
 ### 8.8 Receipt Confirmation and Problem Reports
 

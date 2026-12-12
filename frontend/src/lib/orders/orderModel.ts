@@ -56,6 +56,8 @@ export interface OrderLineModel {
   fulfillmentStatus: OrderItemStatus;
   fulfilledAt: string | null;
   cancelledAt: string | null;
+  // The administrator's reason for cancelling this line, as they typed it.
+  cancelMessage: string | null;
   receiptConfirmedAt: string | null;
   problemReportedAt: string | null;
 }
@@ -156,6 +158,7 @@ function adaptLine(dto: OrderLineReadDTO): OrderLineModel {
     fulfillmentStatus: dto.fulfillment_status,
     fulfilledAt: dto.fulfilled_at,
     cancelledAt: dto.cancelled_at,
+    cancelMessage: dto.cancel_message ?? null,
     receiptConfirmedAt: dto.receipt_confirmed_at,
     problemReportedAt: dto.problem_reported_at,
   };

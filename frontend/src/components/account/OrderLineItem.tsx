@@ -74,6 +74,7 @@ function LineNotes({ line, awaitingPayment }: OrderLineItemProps) {
     if (line.problemReportedAt) notes.push(`You reported a problem on ${formatOrderDate(line.problemReportedAt)}.`);
   }
   if (line.cancelledAt) notes.push(`Cancelled on ${formatOrderDate(line.cancelledAt)}.`);
+  if (line.cancelMessage) notes.push(`Reason: ${line.cancelMessage}`);
 
   if (notes.length === 0) return null;
   return (

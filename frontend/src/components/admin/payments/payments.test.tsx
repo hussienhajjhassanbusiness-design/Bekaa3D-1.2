@@ -180,7 +180,9 @@ describe("AdminPaymentView", () => {
     await user.click(screen.getByRole("button", { name: "Confirm by hand" }));
     const dialog = screen.getByRole("dialog");
     await user.click(within(dialog).getByRole("button", { name: "Confirm payment" }));
+    expect(within(dialog).getByText("Enter the provider's reference.")).toBeInTheDocument();
     expect(within(dialog).getByText("Explain in at least 10 characters.")).toBeInTheDocument();
+    expect(within(dialog).queryByLabelText("Method")).not.toBeInTheDocument();
     await user.type(within(dialog).getByLabelText("Provider reference"), "PROV-1");
     await user.type(within(dialog).getByLabelText(/Amount the provider shows/), "35");
     await user.type(within(dialog).getByLabelText("Reason"), "Seen in dashboard");
@@ -210,10 +212,109 @@ describe("AdminPaymentView: manual transfer (ADR-049)", () => {
 
     await user.click(screen.getByRole("button", { name: "Confirm by hand" }));
     const dialog = screen.getByRole("dialog", { name: "Confirm this transfer by hand?" });
-    expect(dialog).toHaveTextContent("checked the transfer arrived (Whish or OMT)");
+    expect(dialog).toHaveTextContent("checked the money arrived");
     expect(dialog).not.toHaveTextContent(/dashboard/i);
-    expect(within(dialog).getByLabelText("Transfer reference (Whish or OMT)")).toBeInTheDocument();
+    expect(within(dialog).getByLabelText("Transaction code or link (optional)")).toBeInTheDocument();
     expect(within(dialog).getByLabelText(/Amount received/)).toBeInTheDocument();
+  });
+
+  it("the contact phone also offers WhatsApp", async () => {
+    vi.spyOn(adminOrdersApi, "getOrder").mockResolvedValue(adminDetailDTO({ contact_phone: "+96170999888" }));
+    wrap(<AdminPaymentView detail={manualPending()} />);
+    const order = screen.getByRole("region", { name: "Order" });
+    const whatsApp = await within(order).findByRole("link", { name: "Message +96170999888 on WhatsApp" });
+    expect(whatsApp).toHaveAttribute("href", "https://wa.me/96170999888");
+  });
+
+  it("confirm requires a method, names an 'other' one, and sends only what was typed", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(adminOrdersApi, "getOrder").mockResolvedValue(adminDetailDTO());
+    const spy = vi.spyOn(adminPaymentsApi, "confirmPayment").mockResolvedValue({
+      outcome: "apply_paid",
+      payment: paymentDTO({ provider: "manual" }),
+    } as never);
+    wrap(<AdminPaymentView detail={manualPending()} />);
+    await user.click(screen.getByRole("button", { name: "Confirm by hand" }));
+    const dialog = screen.getByRole("dialog", { name: "Confirm this transfer by hand?" });
+    expect(within(dialog).getAllByRole("option").map((o) => o.textContent)).toEqual([
+      "Choose how it was paid",
+      "Whish",
+      "OMT",
+      "Bank transfer",
+      "Other",
+    ]);
+    await user.type(within(dialog).getByLabelText(/Amount received/), "35");
+    await user.click(within(dialog).getByRole("button", { name: "Confirm payment" }));
+    expect(within(dialog).getByText("Choose how the money arrived.")).toBeInTheDocument();
+    expect(spy).not.toHaveBeenCalled();
+    await user.selectOptions(within(dialog).getByLabelText("Method"), "other");
+    await user.click(within(dialog).getByRole("button", { name: "Confirm payment" }));
+    expect(within(dialog).getByText("Name the payment method.")).toBeInTheDocument();
+    await user.type(within(dialog).getByLabelText("Which method?"), "Cash at the shop");
+    await user.click(within(dialog).getByRole("button", { name: "Confirm payment" }));
+    await waitFor(() =>
+      expect(spy).toHaveBeenCalledWith(paymentDTO().id, {
+        verified_amount_cents: 3500,
+        verified_currency: "USD",
+        received_via: "other",
+        received_via_other: "Cash at the shop",
+      })
+    );
+  });
+
+  it("confirm sends the transaction link and the note when given", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(adminOrdersApi, "getOrder").mockResolvedValue(adminDetailDTO());
+    const spy = vi.spyOn(adminPaymentsApi, "confirmPayment").mockResolvedValue({
+      outcome: "apply_paid",
+      payment: paymentDTO({ provider: "manual" }),
+    } as never);
+    wrap(<AdminPaymentView detail={manualPending()} />);
+    await user.click(screen.getByRole("button", { name: "Confirm by hand" }));
+    const dialog = screen.getByRole("dialog", { name: "Confirm this transfer by hand?" });
+    await user.selectOptions(within(dialog).getByLabelText("Method"), "whish");
+    await user.type(within(dialog).getByLabelText("Transaction code or link (optional)"), " https://whish.money/t/1 ");
+    await user.type(within(dialog).getByLabelText(/Amount received/), "35");
+    await user.type(within(dialog).getByLabelText("Note (optional)"), "Sent by the customer's brother");
+    await user.click(within(dialog).getByRole("button", { name: "Confirm payment" }));
+    await waitFor(() =>
+      expect(spy).toHaveBeenCalledWith(paymentDTO().id, {
+        verified_amount_cents: 3500,
+        verified_currency: "USD",
+        provider_reference: "https://whish.money/t/1",
+        received_via: "whish",
+        reason: "Sent by the customer's brother",
+      })
+    );
+  });
+
+  it("never links another provider's reference", () => {
+    wrap(<AdminPaymentView detail={paymentDetailDTO({ payment: paymentDTO({ provider_payment_id: "https://evil.example/x" }) })} />);
+    const section = screen.getByRole("region", { name: "Payment" });
+    expect(section).toHaveTextContent("https://evil.example/x");
+    expect(within(section).queryByRole("link")).not.toBeInTheDocument();
+  });
+
+  it("shows how the money arrived, and the reference as a link only when it is https://", () => {
+    vi.spyOn(adminOrdersApi, "getOrder").mockResolvedValue(adminDetailDTO());
+    const paid = (ref: string, via: "omt" | "other", other: string | null = null) =>
+      paymentDetailDTO({
+        payment: paymentDTO({ provider: "manual", status: "paid", provider_payment_id: ref, received_via: via, received_via_other: other }),
+        available_actions: [],
+      });
+    const { unmount } = wrap(<AdminPaymentView detail={paid("https://omt.com/r/9", "omt")} />);
+    const section = screen.getByRole("region", { name: "Payment" });
+    expect(section).toHaveTextContent("Received viaOMT");
+    expect(within(section).getByRole("link", { name: "https://omt.com/r/9" })).toHaveAttribute("href", "https://omt.com/r/9");
+    unmount();
+    for (const ref of ["OMT-12345", "http://omt.com/r/9", "javascript:alert(1)"]) {
+      const view = wrap(<AdminPaymentView detail={paid(ref, "other", "Western Union")} />);
+      const box = screen.getByRole("region", { name: "Payment" });
+      expect(box).toHaveTextContent(ref);
+      expect(box).toHaveTextContent("Other: Western Union");
+      expect(within(box).queryByRole("link")).not.toBeInTheDocument();
+      view.unmount();
+    }
   });
 
   it("hides Confirm by hand once the payment is paid, even if the server still offers it", () => {

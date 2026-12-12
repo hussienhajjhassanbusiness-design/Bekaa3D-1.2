@@ -64,8 +64,10 @@ class FulfillmentOrders(DeliveryOrders, Protocol):
         at: datetime,
         note: str | None,
         by_customer: bool,
+        message: str | None,
     ) -> None:
-        """VS-031's writer: the lines, their reasons and history; no recompute."""
+        """VS-031's writer: the lines, their reasons, the customer's `message` and history
+        (`note`); no recompute."""
         ...
 
     async def insert_cash_block(
@@ -144,8 +146,10 @@ class FulfillmentNotices(DeliveryNotices, Protocol):
         order_cancelled: bool,
         amount_due_cents: int | None,
         refund_cents: int | None,
+        message: str | None,
     ) -> None:
-        """The `order_cancelled` email and `order.cancelled` notification (VS-031 Q3)."""
+        """The `order_cancelled` email and `order.cancelled` notification (VS-031 Q3), with
+        the administrator's message to the customer (ADR-043 R1)."""
         ...
 
     async def cash_handed_over(
