@@ -841,7 +841,7 @@ landmark_notes: str   # required: SRS 14.4 (ADR-027)
 is_default?: bool
 ```
 
-`phone` is a Lebanese number in any common spelling, stored and returned as E.164 (`+9613123456`). `governorate` is one of `akkar`, `baalbek_hermel`, `beirut`, `beqaa`, `keserwan_jbeil`, `mount_lebanon`, `nabatieh`, `north`, `south`. Full contract: [`docs/address-book.md`](../address-book.md).
+`phone` is any country's number in any common spelling (no `+` or `00` means Lebanese), stored and returned as E.164 (`+9613123456`; ADR-038 d24). `governorate` is one of `akkar`, `baalbek_hermel`, `beirut`, `beqaa`, `keserwan_jbeil`, `mount_lebanon`, `nabatieh`, `north`, `south`. Full contract: [`docs/address-book.md`](../address-book.md).
 
 ### `AddressUpdate`
 
@@ -901,7 +901,7 @@ Rules:
 
 - digital-only → fulfillment/address/contact phone are null; `payment_method=online`;
 - physical delivery → fulfillment=`delivery`, address required; the contact phone is the address's phone;
-- physical pickup → fulfillment=`pickup`, no address; `contact_phone` (Lebanese number) required;
+- physical pickup → fulfillment=`pickup`, no address; `contact_phone` (any country; ADR-038 d24) required;
 - mixed order follows physical fulfillment rules and must be `online`;
 - `payment_method=cash` requires every line physical, cash enabled, no uncleared block for the customer or the normalised contact phone, fewer than `cash_max_open_orders` open unpaid cash orders, or cash orders the customer cancelled themselves in the last 24 hours (ADR-038 d23), for the customer or that phone, the **recomputed** total above 0 and ≤ `cash_max_order_total`, and `accept_cash_terms=true`;
 - an online order on the `manual` provider requires fewer than `manual_max_open_orders` unpaid orders of the customer whose latest attempt is `manual`, under a per-customer advisory lock (`422 MANUAL_ORDER_LIMIT_REACHED`, BR-150);

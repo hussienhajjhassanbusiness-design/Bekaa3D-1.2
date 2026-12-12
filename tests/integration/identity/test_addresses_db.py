@@ -79,8 +79,9 @@ async def test_a_deleted_address_cannot_be_default(db_engine: AsyncEngine) -> No
     ("field", "value", "constraint"),
     [
         ("phone", "03123456", "ck_addresses_phone_e164"),
-        ("phone", "+96131234", "ck_addresses_phone_e164"),
-        ("phone", "+331234567", "ck_addresses_phone_e164"),
+        ("phone", "+961312", "ck_addresses_phone_e164"),
+        ("phone", "+0331234567", "ck_addresses_phone_e164"),
+        ("phone", "+9613123456789012", "ck_addresses_phone_e164"),
         ("phone", "+9613123456 ", "ck_addresses_phone_e164"),
         ("governorate", "Beqaa", "ck_addresses_governorate"),
         ("governorate", "paris", "ck_addresses_governorate"),

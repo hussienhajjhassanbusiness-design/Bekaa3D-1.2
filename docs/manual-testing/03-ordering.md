@@ -492,11 +492,11 @@ Code: `ordering/api/admin_cash_blocks.py`, `ordering/infrastructure/cash.py`, `d
 | Method and path | Who | CSRF | Limit | Notes |
 | --- | --- | --- | --- | --- |
 | `GET /api/v1/admin/cash-blocks` | Admin | no | admin router | `customer_id`, `active`, `limit` (1-100, 25), `cursor`; newest first |
-| `POST /api/v1/admin/cash-blocks/search` | Admin | yes | 60 per hour (shared) | body `{"phone": "71 123 456", "active": true, "limit": 25, "cursor": null}`; any spelling of a Lebanese number; audited `cash_payment_block.searched` |
+| `POST /api/v1/admin/cash-blocks/search` | Admin | yes | 60 per hour (shared) | body `{"phone": "71 123 456", "active": true, "limit": 25, "cursor": null}`; any spelling of a number from any country; audited `cash_payment_block.searched` |
 | `POST /api/v1/admin/cash-blocks/{block_id}/clear` | Admin | yes | 60 per hour (shared) | sets `cleared_at`/`cleared_by`; a second clear is `200` with no change |
 
 Each block: `{id, customer_id, order_id, order_number, reason, created_at, active, cleared_at, cleared_by}`
-(never the phone). Errors: `404` (unknown block), `422` (non-Lebanese phone, bad cursor), `429`.
+(never the phone). Errors: `404` (unknown block), `422` (invalid phone, bad cursor), `429`.
 
 | ID | Test | Expected |
 | --- | --- | --- |

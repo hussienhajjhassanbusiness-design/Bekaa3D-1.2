@@ -263,7 +263,7 @@ Every rule is numbered for traceability. `BR-` prefix.
 | BR-075 | Fulfillment is entirely manual; no courier integration exists in V1.           |
 | BR-076 | Removed by ADR-024 — there is no free-shipping threshold.                      |
 | BR-077 | A returned item is not terminal; it may be re-shipped, reprinted, or refunded, or — for an unpaid cash line — cancelled with no refund. |
-| BR-078 | Every physical order carries a contact phone: the address's phone for delivery, a phone entered at checkout for pickup. It is the courier's and administrator's contact. |
+| BR-078 | Every physical order carries a contact phone: the address's phone for delivery, a phone entered at checkout for pickup. It is the courier's and administrator's contact. Every phone the platform takes (contact phone, address, contact form, custom request, admin search) may be any country's, is entered with a country code (Lebanon `+961` by default) and is validated and stored in E.164 ([ADR-038](adr/ADR-038-physical-checkout-and-cash-eligibility.md) d24). |
 
 ### 3.7 Offers
 
@@ -931,7 +931,7 @@ Bring Your Idea is the primary lead channel for custom printing — the business
 
 Guest submission is permitted. Requiring registration would suppress exactly the casual enquiries this channel exists to capture.
 
-**Fields:** name, email, phone, project title, description, preferred material, preferred colour, dimensions, reference images.
+**Fields:** name, email, phone (any country, stored E.164; BR-078), project title, description, preferred material, preferred colour, dimensions, reference images.
 
 **Protections:** captcha, per-IP and per-email rate limiting, file type validation by content inspection (not extension), size and count caps, image re-encoding to strip embedded payloads, malware scanning, private storage.
 
@@ -971,7 +971,7 @@ Passwords hashed with Argon2id. Tokens delivered as httpOnly, Secure, SameSite c
 
 ### 14.4 Addresses
 
-Multiple saved addresses with a default. Fields: label, recipient name, Lebanese phone number, governorate, city, area, street, and **landmark notes** — Lebanese addressing is landmark-based, so free-text notes are functionally required rather than decorative. The phone is the courier's contact for delivery and is snapshotted onto the order (BR-078).
+Multiple saved addresses with a default. Fields: label, recipient name, phone number (any country, stored E.164; BR-078), governorate, city, area, street, and **landmark notes** — Lebanese addressing is landmark-based, so free-text notes are functionally required rather than decorative. The phone is the courier's contact for delivery and is snapshotted onto the order (BR-078).
 
 ### 14.5 Data Rights
 

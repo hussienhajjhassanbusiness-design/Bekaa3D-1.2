@@ -52,7 +52,7 @@ def test_landmark_notes_may_span_lines() -> None:
         ("landmark_notes", "gate\x00"),
         ("street", "x" * (STREET_MAX + 1)),
         ("area", "Ham\tra"),
-        ("phone", "+33 6 12 34 56 78"),
+        ("phone", "+33 6 12"),
         ("phone", "not a phone"),
         ("phone", None),
         ("governorate", None),
@@ -68,9 +68,18 @@ def test_refuses_invalid_field(field: str, value: object) -> None:
 
 def test_reports_every_bad_field_without_values() -> None:
     with pytest.raises(InvalidAddressError) as caught:
-        AddressDetails.of(**{**VALID, "phone": "+33 612345678", "city": "", "governorate": "x"})
+        AddressDetails.of(**{**VALID, "phone": "+33 6123", "city": "", "governorate": "x"})
     assert caught.value.fields == ["city", "governorate", "phone"]
-    assert "612345678" not in str(caught.value)
+    assert "6123" not in str(caught.value)
+
+
+@pytest.mark.parametrize(
+    ("phone", "e164"),
+    [("+33 6 12 34 56 78", "+33612345678"), ("+1 (202) 555-0143", "+12025550143")],
+)
+def test_a_lebanese_address_takes_a_foreign_phone(phone: str, e164: str) -> None:
+    """ADR-038 d24: the phone may be any country's; the address stays Lebanese (BR-071)."""
+    assert AddressDetails.of(**{**VALID, "phone": phone}).phone == e164
 
 
 def test_changed_revalidates_the_whole() -> None:

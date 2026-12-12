@@ -34,7 +34,7 @@ describe("describeAddressWriteError", () => {
       })
     );
     expect(result.fieldErrors).toEqual([
-      { field: "phone", message: "Enter a Lebanese phone number, e.g. 03 123 456 or +961 71 123 456." },
+      { field: "phone", message: "Enter a valid phone number for the country you picked." },
       { field: "city", message: "Enter a valid city." },
       { field: "label", message: "This value is too long." },
     ]);

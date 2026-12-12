@@ -3,7 +3,7 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from app.core.phone import InvalidPhoneNumberError, normalise_lebanese_phone
+from app.core.phone import InvalidPhoneNumberError, normalise_phone
 from app.core.text import has_control_characters
 from app.identity.domain.enums import Governorate
 from app.identity.domain.exceptions import AddressLimitReachedError, InvalidAddressError
@@ -49,7 +49,7 @@ class AddressDetails:
         for field, limit in _OPTIONAL.items():
             values[field] = _text(raw[field], limit, required=False, problems=problems, name=field)
         try:
-            values["phone"] = normalise_lebanese_phone(raw["phone"])
+            values["phone"] = normalise_phone(raw["phone"])
         except InvalidPhoneNumberError:
             problems.append("phone")
         try:

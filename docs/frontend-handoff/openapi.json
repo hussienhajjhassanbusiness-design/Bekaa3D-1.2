@@ -96,7 +96,7 @@
             "type": "string"
           },
           "phone": {
-            "description": "Lebanese; stored and returned as E.164.",
+            "description": "Any country (no `+` means Lebanese); stored and returned as E.164.",
             "maxLength": 32,
             "title": "Phone",
             "type": "string"
@@ -8175,7 +8175,7 @@
                 "type": "null"
               }
             ],
-            "description": "Lebanese; required when the provider is `manual` (the administrator calls it to arrange payment), refused otherwise (VS-050 Q1).",
+            "description": "Any country, stored as E.164; required when the provider is `manual` (the administrator calls it to arrange payment), refused otherwise (VS-050 Q1).",
             "title": "Contact Phone"
           },
           "payment_provider": {
@@ -14179,7 +14179,7 @@
                 }
               }
             },
-            "description": "VALIDATION_ERROR: not a Lebanese phone, or a bad cursor."
+            "description": "VALIDATION_ERROR: not a valid phone number, or a bad cursor."
           },
           "429": {
             "content": {

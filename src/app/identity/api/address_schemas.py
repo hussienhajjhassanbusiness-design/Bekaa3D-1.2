@@ -37,7 +37,8 @@ class AddressCreate(BaseModel):
     label: PlainStr = Field(max_length=LABEL_MAX)
     recipient_name: PlainStr = Field(max_length=RECIPIENT_NAME_MAX)
     phone: PlainStr = Field(
-        max_length=PHONE_INPUT_MAX, description="Lebanese; stored and returned as E.164."
+        max_length=PHONE_INPUT_MAX,
+        description="Any country (no `+` means Lebanese); stored and returned as E.164.",
     )
     governorate: Governorate
     city: PlainStr = Field(max_length=CITY_MAX)

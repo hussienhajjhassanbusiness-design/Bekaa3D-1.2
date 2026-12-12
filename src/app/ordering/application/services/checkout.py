@@ -7,7 +7,7 @@ from datetime import datetime
 from uuid import UUID
 
 from app.catalog.application.ports import CartProductReader, ProductType
-from app.core.phone import normalise_lebanese_phone
+from app.core.phone import canonical_phone
 from app.ordering.application.ports import (
     CartStore,
     CashChecks,
@@ -152,7 +152,7 @@ async def place_order(
         address = await addresses.lock_for_share(fulfillment.address_id, customer.id)
         if address is None:
             raise InvalidFulfillmentError("The address is not available.")
-        phone = normalise_lebanese_phone(address.phone)
+        phone = canonical_phone(address.phone)  # validated when saved (ADR-038 d24)
     phone_hash = hash_phone(phone) if phone is not None else None
     if changes := price_changes(kept, found, command.accepted_price_changes):
         raise CartPriceChangedError(changes)

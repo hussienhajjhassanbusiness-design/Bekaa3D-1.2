@@ -155,7 +155,9 @@ describe("AdminSettingsPage — loading", () => {
     expect(within(pickup).getByRole("textbox", { name: "Pickup address" })).toHaveValue("Zahle main road");
     expect(within(pickup).getByRole("textbox", { name: "Pickup hours" })).toHaveValue("9-5");
     const contact = screen.getByRole("region", { name: "Contact" });
-    expect(within(contact).getByRole("textbox", { name: "Whatsapp number" })).toHaveValue("+96170000000");
+    // The national part; the country picker beside it shows +961.
+    expect(within(contact).getByRole("textbox", { name: "Whatsapp number" })).toHaveValue("70000000");
+    expect(within(contact).getByRole("button", { name: "Country code: Lebanon +961" })).toBeInTheDocument();
   });
 
   it("keeps any other server setting visible under Other settings", () => {
@@ -249,7 +251,7 @@ describe("AdminSettingsPage — saving", () => {
     await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(3));
     expect(mutateAsync).toHaveBeenCalledWith({ key: "cash_payment_enabled", value: false });
     expect(mutateAsync).toHaveBeenCalledWith({ key: "pickup_hours", value: "10-6" });
-    expect(mutateAsync).toHaveBeenCalledWith({ key: "whatsapp_number", value: "+96170000001" });
+    expect(mutateAsync).toHaveBeenCalledWith({ key: "whatsapp_number", value: "+961 70000001" });
     const sentKeys = mutateAsync.mock.calls.map(([args]) => (args as { key: string }).key);
     expect(sentKeys).not.toContain("accepting_orders");
     expect(sentKeys).not.toContain("pickup_address");
@@ -353,7 +355,7 @@ describe("AdminSettingsPage — saving", () => {
     mutateAsync.mockClear();
     await user.click(saveButton());
     await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1));
-    expect(mutateAsync).toHaveBeenCalledWith({ key: "whatsapp_number", value: "070-000" });
+    expect(mutateAsync).toHaveBeenCalledWith({ key: "whatsapp_number", value: "+961 070-000" });
   });
 });
 

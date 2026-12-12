@@ -34,7 +34,7 @@ export const CHECKOUT_MESSAGES = {
   cartEmpty: "Your cart is empty, so there's nothing to order.",
   cartEmptyOwned: "Every digital file in your cart is one you already own, so there was nothing left to order.",
   invalidDetails: "Some of your checkout details are invalid. Please review them and try again.",
-  invalidPhone: "Enter a valid Lebanese phone number.",
+  invalidPhone: "Enter a valid phone number for the country you picked.",
   contactPhoneRequired:
     "We'll contact you by WhatsApp or phone to arrange payment. Enter a phone number, then place your order again.",
   addressRequired: "Choose a delivery address.",

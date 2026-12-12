@@ -82,10 +82,10 @@ _PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
         re.compile(r"(?<![A-Z0-9])[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}(?![A-Z0-9])"),
         "[redacted-code]",
     ),
-    # VS-028: a Lebanese E.164 number (a CHECK violation carries it). Hex and '-' are
-    # excluded around it, so a UUID group of digits is never mistaken for a phone.
+    # VS-028: an E.164 number (a CHECK violation carries it), any country since ADR-038
+    # d10; bare digits only after 961. Hex and '-' around it rule out UUID digit groups.
     (
-        re.compile(r"(?<![0-9A-Fa-f+-])\+?961[0-9]{7,8}(?![0-9A-Fa-f-])"),
+        re.compile(r"(?<![0-9A-Fa-f+-])(?:\+[1-9][0-9]{6,14}|961[0-9]{7,8})(?![0-9A-Fa-f-])"),
         "[redacted-phone]",
     ),
 )

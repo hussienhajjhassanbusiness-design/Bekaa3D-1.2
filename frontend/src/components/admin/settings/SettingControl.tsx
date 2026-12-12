@@ -3,6 +3,7 @@
 import { fieldControlClasses } from "@/components/forms/fieldStyles";
 import { useId, useState } from "react";
 import { TextField } from "@/components/forms/TextField";
+import { PhoneField } from "@/components/forms/PhoneField";
 import { MoneyInput } from "@/components/forms/MoneyInput";
 import type { DurationSetting, EditableSetting, EditableSettingValue } from "./settingTypes";
 import {
@@ -131,6 +132,18 @@ export function SettingControl({ setting, onChange }: SettingControlProps) {
     );
   }
 
+  if (PHONE_SETTING_KEYS.has(setting.key)) {
+    return (
+      <PhoneField
+        label={setting.label}
+        hint={setting.description}
+        autoComplete="off"
+        value={setting.value}
+        onChange={onChange}
+      />
+    );
+  }
+
   return (
     <TextField
       label={setting.label}
@@ -140,6 +153,9 @@ export function SettingControl({ setting, onChange }: SettingControlProps) {
     />
   );
 }
+
+// String settings that hold a phone number; the backend stores them E.164 (ADR-038 d24).
+const PHONE_SETTING_KEYS: ReadonlySet<string> = new Set(["whatsapp_number"]);
 
 // A whole number of minutes, hours or days; the value stays in seconds.
 function DurationControl({ setting, onChange }: { setting: DurationSetting; onChange: (value: number | null) => void }) {

@@ -11,7 +11,7 @@ import { Alert } from "@/components/feedback/Alert";
 import { LoadingSpinner } from "@/components/feedback/LoadingSpinner";
 import { Button } from "@/components/forms/Button";
 import { SelectField } from "@/components/forms/SelectField";
-import { TextField } from "@/components/forms/TextField";
+import { PhoneField } from "@/components/forms/PhoneField";
 import { describeAdminError } from "@/lib/admin/adminErrorMessages";
 import {
   cashBlockKeys,
@@ -33,7 +33,7 @@ import { isOrderId } from "@/lib/orders/orderModel";
 // list. Clearing a cleared block changes nothing server-side.
 
 const MESSAGES = {
-  phone: "Enter a valid Lebanese phone number.",
+  phone: "Enter a valid phone number with its country code.",
   csrf: "Unable to verify your session. Please refresh the page and try again.",
 };
 
@@ -137,12 +137,11 @@ function AdminCashBlocksPageContent() {
         </SelectField>
         <form onSubmit={submitSearch} className="flex flex-wrap items-end gap-3" noValidate>
           <div className="w-full sm:w-auto sm:flex-1">
-            <TextField
+            <PhoneField
               label="Find by contact phone"
-              type="tel"
               autoComplete="off"
               value={phone}
-              onChange={(e) => setPhone(e.target.value)}
+              onChange={setPhone}
             />
           </div>
           <Button type="submit" isLoading={search.isPending}>

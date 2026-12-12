@@ -40,6 +40,8 @@ def test_trims_and_blanks_optionals() -> None:
         ("phone", "12345"),
         ("phone", "(((--)))"),
         ("phone", "+٠٣١٢٣٤٥٦٧"),
+        ("phone", "+33 6 12"),
+        ("phone", "06 12 34 56 78"),
         ("phone", "1" * 33),
         ("subject", "s" * (SUBJECT_MAX + 1)),
         ("message", " \n\t "),
@@ -53,9 +55,20 @@ def test_refuses_invalid_field(field: str, value: str) -> None:
     assert value.strip() not in str(caught.value) or not value.strip()
 
 
-@pytest.mark.parametrize("phone", ["+96170123456", "03 123 456", "(01) 234-567", "01.234.567"])
-def test_accepts_common_phone_shapes(phone: str) -> None:
-    assert ContactDetails.of(**{**VALID, "phone": phone}).phone == phone
+@pytest.mark.parametrize(
+    ("phone", "e164"),
+    [
+        ("+96170123456", "+96170123456"),
+        ("03 123 456", "+9613123456"),
+        ("(01) 234-567", "+9611234567"),
+        ("01.234.567", "+9611234567"),
+        ("+33 6 12 34 56 78", "+33612345678"),
+        ("+1 (202) 555-0143", "+12025550143"),
+    ],
+)
+def test_stores_any_countrys_phone_as_e164(phone: str, e164: str) -> None:
+    """ADR-038 d24: the admin's call and WhatsApp links need one dialable form."""
+    assert ContactDetails.of(**{**VALID, "phone": phone}).phone == e164
 
 
 def test_limits_are_inclusive() -> None:

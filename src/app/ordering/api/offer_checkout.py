@@ -27,7 +27,7 @@ from app.ordering.api.checkout import (
     provider_failed,
     translate_checkout_error,
 )
-from app.ordering.api.checkout_schemas import CheckoutRead, lebanese_phone
+from app.ordering.api.checkout_schemas import CheckoutRead, e164_phone
 from app.ordering.api.idempotent import replay, stored
 from app.ordering.api.problems import payment_already_active_error
 from app.ordering.application.services.checkout import CheckoutCustomer
@@ -101,14 +101,14 @@ class OfferCheckoutRequest(BaseModel):
     payment_provider: Annotated[PlainStr, Field(min_length=1, max_length=32)] | None = None
     contact_phone: Annotated[PlainStr, Field(max_length=32)] | None = Field(
         default=None,
-        description="Lebanese; required when the provider is `manual` (the administrator "
-        "calls it to arrange payment), refused otherwise (VS-050 Q1).",
+        description="Any country, stored as E.164; required when the provider is `manual` "
+        "(the administrator calls it to arrange payment), refused otherwise (VS-050 Q1).",
     )
 
     @field_validator("contact_phone")
     @classmethod
     def _normalise_phone(cls, value: str | None) -> str | None:
-        return lebanese_phone(value)
+        return e164_phone(value)
 
 
 def _translate(exc: OrderingDomainError) -> ApiError:

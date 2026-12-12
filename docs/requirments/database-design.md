@@ -521,7 +521,7 @@ Because `CITEXT` is used, the implementation may use a direct unique partial ind
 | `user_id` | UUID | No | FK → `users.id` |
 | `label` | TEXT | No | 1-50 characters |
 | `recipient_name` | TEXT | Yes¹ | 1-100 characters |
-| `phone` | TEXT | Yes¹ | Lebanese number in E.164 (`^\+961[0-9]{7,8}$`); the courier's contact |
+| `phone` | TEXT | Yes¹ | Any country's number in E.164 (`^\+[1-9][0-9]{6,14}$`, ADR-038 d24); the courier's contact |
 | `governorate` | TEXT | No | One of the nine governorate slugs (CHECK) |
 | `city` | TEXT | Yes¹ |  |
 | `area` | TEXT | Yes |  |
@@ -1060,10 +1060,10 @@ fulfillment_method = 'delivery' → recipient_name, governorate, city, landmark_
 (digital_terms_accepted_at IS NULL) = (digital_terms_version IS NULL)
 ```
 
-As built (VS-028 PR A, migration `fcd589e89e59`), the two spellings cash matching depends on:
+As built (VS-028 PR A, migration `fcd589e89e59`; any country since `48cd79f0ba48`, ADR-038 d24), the two spellings cash matching depends on:
 
 ```text
-ck_orders_contact_phone_e164: contact_phone_snapshot IS NULL OR contact_phone_snapshot ~ '^\+961[0-9]{7,8}$'
+ck_orders_contact_phone_e164: contact_phone_snapshot IS NULL OR contact_phone_snapshot ~ '^\+[1-9][0-9]{6,14}$'
 ck_orders_phone_hash_format:  contact_phone_hash IS NULL OR contact_phone_hash ~ '^[0-9a-f]{64}$'
 ```
 

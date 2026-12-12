@@ -85,7 +85,7 @@ describe("FulfillmentSection", () => {
     expect(screen.getByText("Bekaa3D workshop, Zahle")).toBeInTheDocument();
     expect(screen.getByText("Mon-Fri 10-18")).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText("Contact phone"), "7");
-    expect(onContactPhoneChange).toHaveBeenCalledWith("7");
+    expect(onContactPhoneChange).toHaveBeenCalledWith("+961 7");
     expect(screen.queryByRole("radio", { name: /Home/ })).not.toBeInTheDocument();
   });
 
@@ -95,11 +95,11 @@ describe("FulfillmentSection", () => {
       <FulfillmentSection
         {...props({
           value: "pickup",
-          errors: { contactPhone: "Enter a valid Lebanese phone number." },
+          errors: { contactPhone: "Enter a valid phone number for the country you picked." },
         })}
       />
     );
-    expect(screen.getByLabelText("Contact phone")).toHaveAccessibleDescription(/Enter a valid Lebanese phone number\./);
+    expect(screen.getByLabelText("Contact phone")).toHaveAccessibleDescription(/Enter a valid phone number for the country you picked\./);
     rerender(
       <FulfillmentSection
         {...props({

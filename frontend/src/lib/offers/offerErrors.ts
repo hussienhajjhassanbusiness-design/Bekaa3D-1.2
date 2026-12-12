@@ -213,7 +213,7 @@ export const OFFER_CHECKOUT_MESSAGES = {
   rateLimited: "Too many checkout attempts. Please wait a while and try again.",
   contactPhoneRequired:
     "We'll contact you by WhatsApp or phone to arrange payment. Enter a phone number, then check out again.",
-  invalidPhone: "Enter a valid Lebanese phone number.",
+  invalidPhone: "Enter a valid phone number for the country you picked.",
   manualOrderLimit:
     "You already have the most orders allowed waiting for payment. Complete or cancel one of them before checking out.",
 } as const;
