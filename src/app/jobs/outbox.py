@@ -20,6 +20,7 @@ logger = structlog.get_logger()
 
 BATCH_SIZE = 20
 RETRY_BASE_SECONDS = 60
+QUOTA_PROBE_INTERVAL = timedelta(hours=1)
 
 
 async def dispatch_outbox(ctx: dict[str, Any]) -> int:
@@ -36,7 +37,9 @@ async def dispatch_outbox(ctx: dict[str, Any]) -> int:
     for _ in range(BATCH_SIZE):
         scope = usage.scope()
         if scope is SendScope.NONE:
-            await logger.awarning("outbox_quota_reached", **asdict(usage))
+            async with session_factory() as session:
+                if await EmailOutboxRepository(session).has_due(datetime.now(UTC)):
+                    await logger.awarning("outbox_quota_reached", **asdict(usage))
             break
         async with session_factory() as session, session.begin():
             repo = EmailOutboxRepository(session)
@@ -121,8 +124,10 @@ async def _send_one(provider: EmailProviderPort, message: EmailOutboxMessage) ->
 
 
 def _deferred_until(exc: EmailRateLimitedError, now: datetime) -> datetime:
+    """A spent provider quota is probed again within the hour: its window may not be ours."""
+    probe = now + QUOTA_PROBE_INTERVAL
     if exc.quota == "daily":
-        return next_day_start(now)
+        return min(next_day_start(now), probe)
     if exc.quota == "monthly":
-        return next_month_start(now)
+        return min(next_month_start(now), probe)
     return now + timedelta(seconds=exc.retry_after_seconds)

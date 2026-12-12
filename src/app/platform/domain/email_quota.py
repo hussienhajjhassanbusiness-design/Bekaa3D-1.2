@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from typing import Final
 
-# Sent first, and the only templates sent inside the month's reserve.
+# The only templates sent inside the month's reserve.
 PRIORITY_TEMPLATES: Final = frozenset({"verification_email", "password_reset_email"})
 # The last 5 % of the month is the reserve; its start is also the second usage notice.
 RESERVE_START_PERCENT: Final = 95

@@ -487,7 +487,7 @@ def test_the_hero_image_refuses_anything_but_a_storage_key(value: str) -> None:
 @pytest.mark.parametrize(
     ("key", "default", "low", "high"),
     [
-        ("email_monthly_limit", 1_000, 1, 1_000_000),
+        ("email_monthly_limit", 1_000, 20, 1_000_000),  # 5 % of 20 is one email
         ("email_daily_limit", 100, 1, 100_000),
         ("email_warn_percent", 80, 1, 94),  # below the fixed 95 % notice
     ],

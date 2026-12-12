@@ -104,7 +104,8 @@ class SqlPaymentAlerts:
     async def _deliver(
         self, admin_id: UUID, email: str, payload: dict[str, Any], *, emailed: bool
     ) -> int:
-        """How many deliveries failed; each failure rolls back alone."""
+        """How many deliveries failed; each rolls back alone. A failed notification falls back
+        to the email: an alert raised once ever would otherwise reach nobody (ADR-058)."""
         failed = 0
         try:
             async with self._session.begin_nested():
@@ -119,7 +120,7 @@ class SqlPaymentAlerts:
             await logger.awarning(
                 "payment_alert_delivery_failed", channel="notification", admin_id=str(admin_id)
             )
-        if not emailed:
+        if not emailed and not failed:
             return failed
         try:
             async with self._session.begin_nested():

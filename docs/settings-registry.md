@@ -41,7 +41,7 @@ to apply now.
 | `cash_payment_enabled` | boolean | — | `true` | — | ✅ |
 | `cash_max_open_orders` | integer | unpaid, uncancelled cash orders, plus those the customer cancelled in the last 24 h (ADR-038 d23), / customer or contact phone | `1` | 1 – 10 | ❌ |
 | `manual_max_open_orders` | integer | unpaid orders whose latest attempt is `manual`, / customer | `3` | 1 – 10 | ❌ — checked at cart and offer checkout on `manual`, under a per-customer advisory lock; a retry adds no order (VS-050 audit Q-1, ADR-049 d14) |
-| `email_monthly_limit` | integer | emails per UTC month | `1000` | 1 – 1 000 000 | ❌ — `dispatch_outbox` stops at it until the next month; its last 5 % is kept for verification and password reset (ADR-058) |
+| `email_monthly_limit` | integer | emails per UTC month | `1000` | 20 – 1 000 000 | ❌ — `dispatch_outbox` stops at it until the next month; its last 5 % is kept for verification and password reset (ADR-058) |
 | `email_daily_limit` | integer | emails per UTC day | `100` | 1 – 100 000 | ❌ — `dispatch_outbox` stops at it until the next UTC day (ADR-058) |
 | `email_warn_percent` | integer | percent of `email_monthly_limit` | `80` | 1 – 94 | ❌ — one in-app notice to administrators per month at it, and another at 95 % (ADR-058) |
 | `cash_max_order_total` | money | cents (USD) | `10000` (100 USD) | 1 – 1 000 000 cents | ✅ |

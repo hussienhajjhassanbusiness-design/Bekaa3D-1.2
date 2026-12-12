@@ -221,7 +221,7 @@ _DEFINITIONS: Final[tuple[SettingDefinition, ...]] = (
         ),
         default=1_000,
         unit="emails per UTC month",
-        minimum=1,
+        minimum=20,  # so the 5 percent reserve is at least one email
         maximum=1_000_000,
     ),
     SettingDefinition(

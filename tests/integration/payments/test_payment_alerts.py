@@ -161,7 +161,7 @@ async def test_a_late_capture_alerts_every_admin_once_with_only_what_they_need(
                 )
             ),
         ]
-    assert len(payloads) == 2 * len(admins) + 1
+    assert len(payloads) == len(admins) + 1  # notifications and the audit row; no email
     expected = {
         "kind": "late_capture",
         "payment_id": str(seeded.payment_id),
@@ -319,7 +319,8 @@ async def test_a_failing_alert_never_rolls_back_the_late_capture(
     admin_id = admins[0][0]
     row = await _row(db_engine, DELIVERIES, p=seeded.payment_id, u=admin_id)
     expected = {
-        "notification": (1, 0, 0),
+        # A late capture alerts once ever: a failed notification falls back to the email.
+        "notification": (1, 0, 1),
         # The alert's own savepoint rolled back: no audit row, so the next run retries.
         "recipients": (0, 0, 0),
     }[target]

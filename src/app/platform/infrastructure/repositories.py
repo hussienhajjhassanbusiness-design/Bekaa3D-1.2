@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 from typing import Any, Final
 from uuid import UUID
 
-from sqlalchemy import case, delete, func, select, text, tuple_, update
+from sqlalchemy import delete, func, select, text, tuple_, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.platform.domain.email_quota import PRIORITY_TEMPLATES
@@ -74,30 +74,40 @@ class EmailOutboxRepository:
     async def claim_due(
         self, *, limit: int, now: datetime, priority_only: bool = False
     ) -> list[EmailOutboxMessage]:
-        """Locks up to `limit` due pending rows for this transaction only, so concurrent
-        workers never process the same message. Verification and reset first (ADR-058)."""
-        priority = EmailOutboxModel.template.in_(PRIORITY_TEMPLATES)
+        """Locks up to `limit` due pending rows, oldest first, for this transaction only, so
+        concurrent workers never share one; in the reserve, verification and reset only."""
         stmt = (
             select(EmailOutboxModel)
             .where(
                 EmailOutboxModel.status == OutboxStatus.PENDING,
                 EmailOutboxModel.send_after <= now,
             )
-            .order_by(case((priority, 0), else_=1), EmailOutboxModel.send_after)
+            .order_by(EmailOutboxModel.send_after)
             .limit(limit)
             .with_for_update(skip_locked=True)
         )
         if priority_only:
-            stmt = stmt.where(priority)
+            stmt = stmt.where(EmailOutboxModel.template.in_(PRIORITY_TEMPLATES))
         models = (await self._session.scalars(stmt)).all()
         return [_outbox_to_domain(model) for model in models]
 
-    async def count_sent_since(self, since: datetime) -> int:
-        """Rows sent at or after `since` (`ix_email_outbox_sent_at`): ADR-058's usage."""
+    async def has_due(self, now: datetime) -> bool:
+        """Whether a pending row is due (`ix_email_outbox_due`), without locking it."""
+        query = select(EmailOutboxModel.id).where(
+            EmailOutboxModel.status == OutboxStatus.PENDING, EmailOutboxModel.send_after <= now
+        )
+        return await self._session.scalar(query.limit(1)) is not None
+
+    async def count_sent_between(self, start: datetime, end: datetime) -> int:
+        """Rows sent in `[start, end)` (`ix_email_outbox_sent_at`): ADR-058's usage."""
         query = (
             select(func.count())
             .select_from(EmailOutboxModel)
-            .where(EmailOutboxModel.status == OutboxStatus.SENT, EmailOutboxModel.sent_at >= since)
+            .where(
+                EmailOutboxModel.status == OutboxStatus.SENT,
+                EmailOutboxModel.sent_at >= start,
+                EmailOutboxModel.sent_at < end,
+            )
         )
         return int((await self._session.execute(query)).scalar_one())
 

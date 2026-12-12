@@ -2,6 +2,7 @@
 per UTC day. The global transfer count is pinned (its query is `/admin/to-do`'s, tested
 there), and each test runs on a day of its own."""
 
+import asyncio
 import itertools
 import uuid
 from datetime import UTC, datetime
@@ -113,6 +114,110 @@ async def test_a_waiting_transfer_brings_every_administrator_a_digest_each_day(
     ]
 
 
-def test_the_digest_runs_daily_at_six_utc() -> None:
+async def test_no_digest_is_queued_while_sending_is_held_back(
+    db_engine: AsyncEngine, db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """It would wait behind the limit and go out stale at the rollover."""
+    admin = (await create_user(db_session, role=UserRole.ADMIN)).id
+    await db_session.commit()
+
+    async def two_waiting(session: AsyncSession) -> int:
+        return 2
+
+    monkeypatch.setattr(email_quota, "count_awaiting_confirmation", two_waiting)
+    day = _a_day_of_our_own()
+    await _set_daily_limit(db_engine, 1)
+    try:
+        async with db_engine.begin() as conn:
+            await conn.execute(
+                text(
+                    "INSERT INTO email_outbox (recipient_email, template, payload, status,"
+                    " sent_at) VALUES ('digest-held@example.com', 'order_cancelled', '{}',"
+                    " 'sent', :at)"
+                ),
+                {"at": day},
+            )
+        assert await _run(db_engine, day) == 0
+    finally:
+        await _set_daily_limit(db_engine, 100)
+    assert await _digests(db_engine, admin) == []
+
+
+async def test_two_digest_runs_at_once_queue_one_per_administrator(
+    db_engine: AsyncEngine, db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The advisory lock serialises them, so the second sees the first's audit row."""
+    admin = (await create_user(db_session, role=UserRole.ADMIN)).id
+    await db_session.commit()
+
+    async def two_waiting(session: AsyncSession) -> int:
+        return 2
+
+    monkeypatch.setattr(email_quota, "count_awaiting_confirmation", two_waiting)
+    day = _a_day_of_our_own()
+    factory = async_sessionmaker(db_engine, expire_on_commit=False)
+    with time_machine.travel(day):
+        results = await asyncio.gather(
+            *(email_quota.send_admin_digest({"session_factory": factory}) for _ in range(2))
+        )
+    assert sorted(results)[0] == 0 and sorted(results)[1] >= 1
+    assert len(await _digests(db_engine, admin)) == 1
+
+
+async def test_usage_at_the_warn_percent_alone_brings_a_digest(
+    db_engine: AsyncEngine, db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Nothing waiting, no open alert, but 16 of 20 sent (80 %): the usage line is news."""
+    admin = (await create_user(db_session, role=UserRole.ADMIN)).id
+    await db_session.commit()
+
+    async def none_waiting(session: AsyncSession) -> int:
+        return 0
+
+    monkeypatch.setattr(email_quota, "count_awaiting_confirmation", none_waiting)
+    day = _a_day_of_our_own()
+    async with db_engine.begin() as conn:
+        for _ in range(16):
+            await conn.execute(
+                text(
+                    "INSERT INTO email_outbox (recipient_email, template, payload, status,"
+                    " sent_at) VALUES ('digest-usage@example.com', 'order_cancelled', '{}',"
+                    " 'sent', :at)"
+                ),
+                {"at": day.replace(day=9)},
+            )
+    await _set_monthly_limit(db_engine, 20)
+    try:
+        await _run(db_engine, day)
+    finally:
+        await _set_monthly_limit(db_engine, 1000)
+    [digest] = await _digests(db_engine, admin)
+    assert (digest["open_alerts"], digest["emails_sent_this_month"]) == (0, 16)
+    assert digest["email_monthly_limit"] == 20
+
+
+async def _set_monthly_limit(engine: AsyncEngine, value: int) -> None:
+    async with engine.begin() as conn:
+        await conn.execute(
+            text(
+                "UPDATE settings SET value = to_jsonb(CAST(:v AS integer))"
+                " WHERE key = 'email_monthly_limit'"
+            ),
+            {"v": value},
+        )
+
+
+async def _set_daily_limit(engine: AsyncEngine, value: int) -> None:
+    async with engine.begin() as conn:
+        await conn.execute(
+            text(
+                "UPDATE settings SET value = to_jsonb(CAST(:v AS integer))"
+                " WHERE key = 'email_daily_limit'"
+            ),
+            {"v": value},
+        )
+
+
+def test_the_digest_runs_from_six_utc_hourly_to_catch_up() -> None:
     [job] = [j for j in CRON_JOBS if j.coroutine is email_quota.send_admin_digest]
-    assert (job.hour, job.minute, job.second) == (6, 0, 0)
+    assert (job.hour, job.minute, job.second) == (set(range(6, 24)), 0, 0)

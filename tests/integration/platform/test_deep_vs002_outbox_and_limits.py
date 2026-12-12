@@ -128,7 +128,6 @@ async def test_concurrent_workers_deliver_every_message_exactly_once(
 
 @pytest.mark.integration
 @pytest.mark.usefixtures("email_limits_lifted")  # ADR-058: sends in a shared DB
-@pytest.mark.usefixtures("email_limits_lifted")  # ADR-058: sends in a shared DB
 async def test_a_message_scheduled_for_later_is_not_sent_early(
     db_engine: AsyncEngine, db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:

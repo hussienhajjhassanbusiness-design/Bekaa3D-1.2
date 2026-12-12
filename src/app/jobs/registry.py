@@ -76,6 +76,7 @@ CRON_JOBS: list[CronJob] = [
     ),
     # VS-039 / SRS 23: every 5 min; a deadline is honoured to within one tick.
     cron(expire_offers, minute=set(range(0, 60, 5)), second=30, run_at_startup=True),
-    # ADR-058: the administrators' daily digest, 08:00 or 09:00 in Lebanon; once per UTC day.
-    cron(send_admin_digest, hour=6, minute=0, second=0),
+    # ADR-058: the daily digest from 06:00 UTC (08:00 or 09:00 in Lebanon), hourly so a missed
+    # run catches up; its audit row makes it once per UTC day.
+    cron(send_admin_digest, hour=set(range(6, 24)), minute=0, second=0),
 ]

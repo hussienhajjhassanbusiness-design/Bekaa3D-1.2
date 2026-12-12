@@ -73,7 +73,7 @@ Emails with them (outbox templates; no phone, hash or address ever appears in a 
 - `order_refund_cancelled`: the `refund.cancelled` payload above without `event`. The void reason is the administrator's and never appears.
 - `order_cash_placed` (VS-028): `order_id`, `order_number`, `amount_due_cents`, `currency`, `fulfillment_method`, `estimated_dispatch_at`, `delivery_fee_note` (delivery only), `pickup`.
 - `order_awaiting_payment` (VS-050): `order_id`, `order_number`, `total_cents`, `currency`: the order is placed and the administrator will contact the customer to arrange payment.
-- `admin_email_digest` (ADR-058): to each active, verified administrator with something to report, once per UTC day at 06:00: `day`, `transfer_orders_waiting`, `open_alerts` (their unread `payment.alert.*`), `emails_sent_this_month`, `email_monthly_limit`, `emails_sent_today`, `email_daily_limit`.
+- `admin_email_digest` (ADR-058): to each active, verified administrator with something to report, once per UTC day from 06:00, never while sending is held back: `day`, `transfer_orders_waiting`, `open_alerts` (their unread `payment.alert.*`), `emails_sent_this_month`, `email_monthly_limit`, `emails_sent_today`, `email_daily_limit`.
 
 Since ADR-058 (SRS §16.1) these events are in-app only, with no email: `order.ready_to_ship`, `order.shipped`, `order.delivered` / `order.picked_up` except the cash handover's receipt, `offer.rejected`, `offer.expiring_soon`, `offer.accepted` when the customer accepted, and every `payment.alert.<kind>` but `chargeback`, `chargeback_excess` and `refund_integrity`.
 
@@ -255,8 +255,9 @@ provider (`EMAIL_PROVIDER`: `console` or `resend`) delivers it as
   from the token, not copied from the payload.
 - Sending respects `email_daily_limit` and `email_monthly_limit` (ADR-058): at a limit, rows stay
   `pending`, untouched, until the next UTC day or month; in the month's last 5 % only
-  `verification_email` and `password_reset_email` go out, and those two are always claimed first.
-  A provider `429` defers the row (next UTC day or month for a spent quota, else `Retry-After`)
+  `verification_email` and `password_reset_email` go out; otherwise rows go oldest first.
+  A provider `429` defers the row (a spent quota: the next UTC day or month, at most an hour
+  ahead; otherwise `Retry-After`)
   without counting an attempt, and ends the tick.
 - A provider failure keeps the row `pending` and retries with backoff (up to 5 attempts);
   a rejection that cannot succeed (`PermanentEmailError`: a recipient or payload the provider

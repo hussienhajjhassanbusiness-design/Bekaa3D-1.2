@@ -15,7 +15,7 @@ from app.engagement.public import (
 )
 from app.identity.public import active_administrator_contacts
 from app.payments.public import count_awaiting_confirmation
-from app.platform.domain.email_quota import day_start, month_label
+from app.platform.domain.email_quota import SendScope, day_start, month_label
 from app.platform.public import (
     WARN_PERCENT_SETTING,
     EmailUsage,
@@ -110,6 +110,10 @@ async def send_admin_digest(ctx: dict[str, Any]) -> int:
         ):
             return 0
         usage = await read_email_usage(session, now)
+        if usage.scope() is not SendScope.ALL:
+            # It would wait behind the limit and go out stale; the in-app notices said why.
+            await logger.awarning("admin_email_digest_skipped", **_usage_data(usage))
+            return 0
         warn_percent = await settings_reader(session).get_int(WARN_PERCENT_SETTING)
         waiting = await count_awaiting_confirmation(session)
         contacts = await active_administrator_contacts(session)

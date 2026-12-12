@@ -406,7 +406,8 @@ async def test_allowed_actions_leave_the_administrator_only_reject(
     assert act(client, offer, "reject", admin=True).status_code == 200
 
 
-@pytest.mark.parametrize("action", ACTIONS)
+# A rejection sends no email since ADR-058, so only these two can fail on the outbox.
+@pytest.mark.parametrize("action", ["counter", "accept"])
 async def test_a_failing_email_rolls_the_whole_answer_back(
     db_session: AsyncSession,
     db_engine: AsyncEngine,

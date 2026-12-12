@@ -1030,7 +1030,7 @@ Email is kept for what the customer must act on or keep as a record; every other
 | Checkout expired (an unpaid order released) | Customer |
 | Offer countered (by the administrator) | Customer |
 | Offer accepted (by the administrator) | Customer |
-| Payment alert: chargeback or refund integrity | Every administrator |
+| Payment alert: chargeback (and its excess) or refund integrity | Every administrator |
 | Daily digest: transfer orders waiting, open alerts, emails sent this month and today | Every administrator |
 
 In-app only: order finished (ready), order shipped, order delivered / picked up for an online order, offer rejected, offer expiring soon, offer accepted by the customer, and every other payment alert (`manual_payment_due` included), which the daily digest summarises.
@@ -1454,6 +1454,7 @@ Admin routes are mounted on a separate router with separate authentication and r
 | `expire_offers`             | 5 min   | Expires offers whose turn deadline passed. Without it, negotiations never close.                                                                             |
 | `release_stale_checkouts`   | 5 min   | Cancels unpaid online orders past hold only on an explicit `failed` or `expired` answer for the latest attempt; skips (and alerts on) every other answer, a failed or timed-out query, a provider without a status API, or an unprocessed webhook event; never touches cash orders. The `manual` provider has no one to ask: at the end of `manual_payment_hold_period` the job answers `expired` itself and releases the order (ADR-049). An administrator releases what it skips, from the hold deadline plus 24 h (ADR-036), or a `manual` order at any time (ADR-049). Without it, abandoned checkouts hold their STLs until released by hand. |
 | `reconcile_payments`        | 15 min  | Queries the provider for stuck online payments. **Most important job in the system** — without it a lost callback leaves a customer charged with nothing delivered. |
+| `send_admin_digest`         | Daily   | From 06:00 UTC (hourly after, to catch up; once per UTC day): one email per administrator with transfer orders waiting, their open alerts and the emails sent this month and today ([ADR-058](adr/ADR-058-email-reduction-and-sending-quota.md)). Without it, non-urgent payment alerts reach administrators in-app only. |
 | `purge_unverified_accounts` | Daily   | Removes never-verified accounts.                                                                                                                             |
 | `purge_expired_attachments` | Daily   | Deletes expired reference images from disk and database.                                                                                                     |
 | `reap_orphan_files`         | Daily   | Reconciles filesystem against database. Filesystem writes are not transactional with Postgres, so orphans occur.                                             |

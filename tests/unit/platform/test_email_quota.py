@@ -6,6 +6,8 @@ from datetime import UTC, datetime, timedelta, timezone
 
 import pytest
 
+from app.integrations.email.errors import EmailRateLimitedError
+from app.jobs.outbox import _deferred_until
 from app.platform.domain.email_quota import (
     PRIORITY_TEMPLATES,
     EmailUsage,
@@ -80,6 +82,27 @@ def test_periods_are_utc_days_and_months() -> None:
     assert next_month_start(datetime(2026, 1, 31, tzinfo=UTC)) == datetime(2026, 2, 1, tzinfo=UTC)
     # 00:30 in Beirut on 1 January is still 31 December in UTC.
     assert month_label(datetime(2027, 1, 1, 0, 30, tzinfo=beirut)) == "2026-12"
+
+
+@pytest.mark.parametrize(
+    ("quota", "at", "until"),
+    [
+        ("daily", datetime(2026, 12, 12, 10, tzinfo=UTC), datetime(2026, 12, 12, 11, tzinfo=UTC)),
+        ("daily", datetime(2026, 12, 12, 23, 30, tzinfo=UTC), datetime(2026, 12, 13, tzinfo=UTC)),
+        ("monthly", datetime(2026, 12, 12, 10, tzinfo=UTC), datetime(2026, 12, 12, 11, tzinfo=UTC)),
+        ("monthly", datetime(2026, 12, 31, 23, 50, tzinfo=UTC), datetime(2027, 1, 1, tzinfo=UTC)),
+        (
+            None,
+            datetime(2026, 12, 12, 10, tzinfo=UTC),
+            datetime(2026, 12, 12, 10, 0, 42, tzinfo=UTC),
+        ),
+    ],
+)
+def test_a_429_waits_for_the_period_or_an_hourly_probe_whichever_is_sooner(
+    quota: str | None, at: datetime, until: datetime
+) -> None:
+    error = EmailRateLimitedError("resend http 429", quota=quota, retry_after_seconds=42)
+    assert _deferred_until(error, at) == until
 
 
 def test_a_deferred_message_keeps_its_attempts_and_payload() -> None:
