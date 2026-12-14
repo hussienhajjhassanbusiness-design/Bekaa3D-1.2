@@ -1,11 +1,43 @@
 # VS-051 — "Continue with Google" login
 
-Status: **PLAN, awaiting owner approval. No code has been written.**
+Status: **APPROVED and implemented** on `feature/google-login` (pull request #93). The "Approved decisions"
+section below supersedes anything further down that differs; the rest is kept as the reasoning.
 Branch: `feature/google-login` (from `origin/main` at `1394dc9`).
 Depends on: VS-002 (registration), VS-003 (sessions), VS-004 (password reset), VS-005 (admin MFA),
 VS-044 (data export), VS-045 (account deletion).
 Format follows `docs/vertical-slice-plan.md`: one slice, every layer, mergeable on its own. When approved,
 the implementation adds a VS-051 row and section to that file and a new ADR (ADR-060).
+
+---
+
+## Approved decisions (these override the text below where they differ)
+
+Owner decisions of 2026-12-14:
+
+1. **Library:** existing `httpx` + `PyJWT`, no Authlib. ID tokens are checked against Google's JWKS (cached, one
+   rate-limited refetch on an unknown `kid`); `iss` is accepted as `accounts.google.com` or
+   `https://accounts.google.com`; `aud`, `exp`, `nonce` and `email_verified` are checked.
+2. **Deleting a Google-only account re-confirms with Google** (the same flow with a `reauth` purpose in the
+   state), **not** "forgot password" (this replaces section 5.2's recommendation). `GET /auth/google/reauth`
+   starts it (`prompt=login`); a successful return records a 5-minute proof in Redis; `DELETE /me` then
+   needs no password. No proof, or a different Google account: `403 REAUTH_REQUIRED`.
+3. **Yes** to the "a Google account was connected" email when Google is linked to an existing account
+   (`google_account_linked`, a normal-priority email).
+4. **Scope `openid email` only** (not `profile`).
+5. One Google account per user, no disconnect button in V1.
+6. A **separate dev Google client** with a localhost redirect.
+
+Deviations while building, none of which change a decision:
+- The dev redirect URI is `BASE_URL + /api/v1/auth/google/callback`, i.e.
+  `http://localhost:8000/api/v1/auth/google/callback` by default (cookies are not scoped by port, so the
+  session is also sent to the frontend on `localhost:3000`), not the `localhost:3000` guess in section 8.
+- Section 8 step 5: tick only `openid` and `.../auth/userinfo.email`.
+- Refused sign-ins are audited through the existing failed-login record (`user.login_failed`, reason
+  `google_<why>`, ADR-050) rather than a new `user.google_login_refused` action; the erasure audit does not
+  gain an `identities_deleted` count.
+- `ErasureCounts` and the `DeleteAccount` audit payload are untouched (the link is deleted inside the
+  erasure adapter), so the existing deletion tests keep their exact expectations.
+- The create-admin audit row gains `google_links_removed` only when a link was actually removed.
 
 ---
 

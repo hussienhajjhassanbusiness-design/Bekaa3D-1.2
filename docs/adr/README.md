@@ -65,6 +65,7 @@ Only expensive-to-reverse decisions belong here. Folder names and small refactor
 - [ADR-057: The admin order list shows awaiting-payment orders, the admin home is a "To do" page, payments list newest first, and history names the admin who acted - Accepted](ADR-057-admin-to-do-and-awaiting-payment-queue.md)
 - [ADR-058: Fewer emails, a daily admin digest, and a sending quota the outbox respects - Accepted](ADR-058-email-reduction-and-sending-quota.md)
 - [ADR-059: A product may carry one YouTube or Vimeo video link, embedded through the privacy players; no video uploads - Accepted](ADR-059-product-video-link.md)
+- [ADR-060: Continue with Google: a server-side OAuth 2.0 flow, accounts that may have no password, administrators excluded - Accepted](ADR-060-google-login.md)
 
 ## Governance
 

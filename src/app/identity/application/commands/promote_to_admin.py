@@ -75,7 +75,8 @@ class PromoteToAdmin:
                 "role": UserRole.ADMIN.value,
                 "auth_epoch": user.auth_epoch,
                 "actor": CLI_ACTOR,
-                "google_links_removed": links_removed,
+                # Only when a Google link went, so an ordinary promotion's record is unchanged.
+                **({"google_links_removed": links_removed} if links_removed else {}),
             },
         )
         return PromotionResult(PromotionOutcome.PROMOTED, user.id)

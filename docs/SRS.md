@@ -955,6 +955,8 @@ Same guest-plus-captcha pattern. Messages enter an admin queue with statuses new
 
 ### 14.1 Registration
 
+**Continue with Google (VS-051, ADR-060).** Besides email and password, a visitor may sign up or in with a Google account when the deployment enables it. A new Google email creates a **verified** customer with no password, and neither the captcha nor the verification email applies (Google has proved the mailbox). An existing verified account with that email is linked to the Google account; an existing *unverified* account is verified, loses its password and every session, and is then linked. Administrators never sign in with Google. An account with no password signs in with Google only, adds a password through "forgot password", and re-confirms with Google before deleting itself.
+
 Email and password only. Every additional field costs conversion, and the account requirement already imposes friction.
 
 ### 14.2 Verification Gate

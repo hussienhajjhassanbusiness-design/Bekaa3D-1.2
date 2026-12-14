@@ -604,3 +604,18 @@ value again changes nothing and writes no audit row.
 | ID-61 | Admin reactivates them with `{"is_active": true}` | `200`; they can log in again |
 | ID-62 | `PATCH` with `{"is_active": true, "role": "admin"}` | `422 VALIDATION_ERROR` |
 | ID-63 | `PATCH` ID-39's anonymised account | `409 INVALID_STATE_TRANSITION` |
+
+## Continue with Google (VS-051, ADR-060)
+
+Needs `GOOGLE_OAUTH_ENABLED=true`, a client id and secret, and a Google test user. With the flag off, none of this exists: `/login` has no Google button and `GET /api/v1/auth/google/start` answers 404.
+
+1. **Off by default:** with no `GOOGLE_*` variable, `/login` and `/register` show no Google button and `/api/v1/auth/providers` returns `{"google": false}`.
+2. **New account:** on `/register` (or `/login`) click Continue with Google with an address that has no account. You land signed in; `/account/profile` shows a verified account; no verification email was sent; a password login for that address fails with "Email or password is incorrect. If you signed up with Google, use Continue with Google."
+3. **Return path:** open `/login?returnTo=%2Fshop`, continue with Google; you land on `/shop`.
+4. **Existing verified account:** sign in with Google using the address of a password account. You are signed in, the account can still use its password, and the owner got a "A Google account was connected" email.
+5. **Pre-registered (unverified) address:** register an address with a password but do not verify; sign in with Google as that address. Afterwards the password no longer works, any session opened with it is signed out, and the old verification link is invalid.
+6. **Administrator:** continue with Google using an administrator's address: back on `/login` with "Administrator accounts can't use Google sign-in...". Nothing is linked and no session starts.
+7. **Cancel / wrong account:** cancel at Google (message "Google sign-in was cancelled..."); sign in with a second Google account against an address already linked to a first one (message "already connected to a different Google account").
+8. **Add a password:** as a Google-only user, use Forgot password; after the reset both the password and Google work.
+9. **Delete a Google-only account:** `/account/profile` -> Danger zone shows "Confirm with Google" instead of a password and the Delete button is disabled; confirm with the same Google account, then delete. Confirming with a different Google account is refused.
+10. **Data export** lists `has_password` and the Google link.

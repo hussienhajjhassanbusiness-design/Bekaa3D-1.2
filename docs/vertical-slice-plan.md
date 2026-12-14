@@ -51,6 +51,7 @@ Slices are ordered by **dependency first** (a slice never relies on something th
 | VS-046 | Security data retention and IP-salt rotation | VS-004 | Done |
 | VS-049 | Accepted payment methods per product | VS-013, VS-028 | Done |
 | VS-050 | Manual payment | VS-024, VS-030, VS-041, VS-049 | Done |
+| VS-051 | Continue with Google | VS-002, VS-003, VS-004, VS-005, VS-044, VS-045 | Done (behind `GOOGLE_OAUTH_ENABLED`, off by default) |
 | **Final phase** | **Needs a server; built after everything above is finished and tested locally** | | |
 | VS-020 | Staging environment and deploy pipeline | VS-015 | Not started |
 | VS-021 | Production email delivery | VS-020 | Not started |
@@ -1313,6 +1314,23 @@ Slices are ordered by **dependency first** (a slice never relies on something th
   - A customer can check out a cart (STL, physical, mixed) and an accepted offer with `manual`, and the administrator's confirm makes it `paid` with STL lines `awaiting_delivery`.
   - An unpaid manual order is released at its deadline.
   - The SRS sections listed in the plan are updated and ADR-049 is Accepted.
+
+## VS-051 — Continue with Google
+**Status:** Done — [plan](plans/VS-051-google-login-plan.md) (owner decisions 1-6 approved), migration `c3f2a9d17e54`, [ADR-060](adr/ADR-060-google-login.md). Needs no server to build; turning it on in production needs the three `GOOGLE_*` variables and a Google Cloud OAuth client (plan section 8).
+**Depends on:** VS-002, VS-003, VS-004, VS-005, VS-044, VS-045.
+**Goal:** A visitor signs up or in with a Google account: no password, no captcha, no verification email. Production behaves exactly as before until the flag is switched on, and administrators never use Google.
+- **Model / migration:** `c3f2a9d17e54`: `users.password_hash` nullable; `oauth_identities` (`UNIQUE (provider, subject)`, `UNIQUE (user_id, provider)`, provider check `google`). The downgrade gives a Google-only account an unusable hash before `NOT NULL` returns.
+- **Endpoints / jobs:** `GET /api/v1/auth/providers` (`{google}`), `GET /auth/google/start`, `/auth/google/reauth` (signed in, for deleting an account with no password) and `/auth/google/callback`; the three Google routes are a plain 404 while the feature is off. `GET /me` gains `has_password`, `google_linked`; `DELETE /me` takes no password when the account has none and `google_reauth` was confirmed (`403 REAUTH_REQUIRED`); the data export lists the sign-in methods. No job.
+- **Logic:**
+  - Authorization code flow with PKCE, `state` and `nonce` in a signed 10-minute `HttpOnly`, `SameSite=Lax` cookie, one use per state; ID token checks per ADR-060 d3; scope `openid email`; `httpx` + `PyJWT` only.
+  - New email -> verified customer, no password, no email; verified account -> linked and told by email; unverified account -> verified, password removed, sessions ended, tokens burned, then linked; administrator, disabled or other-Google-account -> refused with a plain message.
+  - Rate limits 30/h start, 30/h callback, 10/h new accounts, per IP.
+- **Tests:** unit (ID token, client, state and PKCE, entity, config, redaction, access log); integration (flag off, round trip, every account rule, callback refusals, re-confirmation and deletion, password added by reset, promotion, export); concurrency (simultaneous callbacks, callback vs registration); the migration round trip; frontend (button, providers hook, login and register pages, account page, CSP, privacy text).
+- **Done when:**
+  - With no `GOOGLE_*` variable set, nothing changes and every Google route is a 404.
+  - Every account rule above holds in CI, including the takeover case and the administrator refusal.
+  - A Google-only account can delete itself only after re-confirming with Google.
+  - The SRS, API and database docs, the OpenAPI snapshot and the privacy text are updated.
 
 ## VS-047 — Backups, restore drill and monitoring
 **Status:** Not started (final phase: needs a server)
