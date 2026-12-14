@@ -566,7 +566,7 @@ Backend
 - `src/app/identity/application/commands/{login,delete_account,mfa_setup,mfa_regenerate_recovery_codes,promote_to_admin,confirm_password_reset}.py`
 - `src/app/identity/api/{schemas,profile}.py`, `src/app/api/v1/auth.py` (include the new router)
 - `src/app/reporting/infrastructure/export_adapters.py`, `src/app/reporting/application/data_export.py`
-- `src/app/cli` (create-admin message for `NO_PASSWORD`)
+- `src/app/cli.py` (create-admin message for `NO_PASSWORD`)
 - `.env.production.example` (commented example lines only)
 
 Frontend
