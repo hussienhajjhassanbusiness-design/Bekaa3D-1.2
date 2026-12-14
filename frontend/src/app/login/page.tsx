@@ -18,6 +18,9 @@ import { useCooldown } from "@/lib/auth/useCooldown";
 import { AUTH_SESSION_QUERY_KEY } from "@/lib/auth/authSession";
 import { clearUserScopedQueries } from "@/lib/auth/userScopedQueries";
 import { buildRegisterPath, resolveReturnTo } from "@/lib/auth/returnTo";
+import { googleErrorMessage } from "@/lib/auth/googleErrors";
+import { useAuthProviders } from "@/lib/auth/useAuthProviders";
+import { AuthOrDivider, GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
 import { AuthShell, AUTH_INLINE_LINK_CLASSES } from "@/components/auth/AuthShell";
 
 // FVS-003-IMPLEMENTATION-PLAN.md §2 rows 2/3/4b (confirmed BATCH 3B) —
@@ -329,8 +332,22 @@ function LoginPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
-  const [failure, setFailure] = useState<string | null>(null);
+  // VS-051: a failed Continue with Google lands here as ?error=google_*; only our own sentences
+  // are ever shown, and the parameter is removed so a refresh does not repeat the message.
+  const [failure, setFailure] = useState<string | null>(() => googleErrorMessage(searchParams.get("error")));
   const [mfaChallenge, setMfaChallenge] = useState<MfaChallengeState | null>(null);
+  const providers = useAuthProviders();
+  const strippedErrorRef = useRef(false);
+  useEffect(() => {
+    if (strippedErrorRef.current || googleErrorMessage(searchParams.get("error")) === null) {
+      return;
+    }
+    strippedErrorRef.current = true;
+    const rest = new URLSearchParams(searchParams.toString());
+    rest.delete("error");
+    const query = rest.toString();
+    router.replace(query ? `/login?${query}` : "/login");
+  }, [searchParams, router]);
 
   async function navigateAfterAuthentication() {
     // §1/§9 — the login/verify response itself is never trusted as the
@@ -403,6 +420,12 @@ function LoginPage() {
       }
     >
       {failure && <Alert variant="error" message={failure} />}
+      {providers.google && (
+        <>
+          <GoogleSignInButton returnTo={searchParams.get("returnTo")} />
+          <AuthOrDivider />
+        </>
+      )}
       <Form
         schema={loginSchema}
         defaultValues={{ email: "", password: "" }}

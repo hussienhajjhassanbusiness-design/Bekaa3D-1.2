@@ -154,7 +154,7 @@ async def test_a_token_signed_by_another_key_is_refused() -> None:
 
 
 async def test_alg_none_is_refused() -> None:
-    unsigned = jwt.encode(_payload(), None, algorithm="none", headers={"kid": KID})
+    unsigned = jwt.encode(_payload(), "", algorithm="none", headers={"kid": KID})
     with pytest.raises(GoogleTokenInvalidError, match="algorithm"):
         await _verify(unsigned)
 

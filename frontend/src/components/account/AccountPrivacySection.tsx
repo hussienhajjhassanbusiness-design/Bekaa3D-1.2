@@ -1,12 +1,13 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ConfirmDialog } from "@/components/feedback/ConfirmDialog";
 import { Alert } from "@/components/feedback/Alert";
 import { useToast } from "@/components/feedback/ToastProvider";
-import { Button } from "@/components/forms/Button";
+import { Button, buttonLinkClassName } from "@/components/forms/Button";
+import { GoogleLogo } from "@/components/auth/GoogleSignInButton";
 import { PasswordField } from "@/components/forms/PasswordField";
 import {
   ACCOUNT_MESSAGES,
@@ -15,7 +16,8 @@ import {
   describeExportError,
   saveBlob,
 } from "@/lib/account/accountApi";
-import { AUTH_SESSION_QUERY_KEY } from "@/lib/auth/authSession";
+import { AUTH_SESSION_QUERY_KEY, type SafeUser } from "@/lib/auth/authSession";
+import { googleErrorMessage, googleReauthHref } from "@/lib/auth/googleErrors";
 import { createCrossTabSignal } from "@/lib/auth/crossTabSignal";
 import { leaveAfterSignOut } from "@/lib/auth/signOutDestination";
 import { clearUserScopedQueries } from "@/lib/auth/userScopedQueries";
@@ -67,6 +69,26 @@ function DataExport() {
   );
 }
 
+interface Arrival {
+  reauthDone: boolean;
+  googleError: string | null;
+  returnPath: string;
+}
+
+// Read once, at first render. This section only renders after the session has loaded in the
+// browser, so there is no server render for it to disagree with.
+function readArrival(): Arrival {
+  if (typeof window === "undefined") {
+    return { reauthDone: false, googleError: null, returnPath: "/account/profile" };
+  }
+  const params = new URLSearchParams(window.location.search);
+  return {
+    reauthDone: params.get("reauth") === "google",
+    googleError: googleErrorMessage(params.get("google_error")),
+    returnPath: window.location.pathname,
+  };
+}
+
 function DeleteAccount() {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -74,13 +96,35 @@ function DeleteAccount() {
   const inFlight = useRef(false);
   const [password, setPassword] = useState("");
   const [passwordError, setPasswordError] = useState<string | undefined>(undefined);
-  const [error, setError] = useState<string | null>(null);
+  // Google sends the visitor back here with ?reauth=google, or ?google_error=<code> (VS-051).
+  const [arrival] = useState(readArrival);
+  const [error, setError] = useState<string | null>(arrival.googleError);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
+  // VS-051: an account with no password (it signed up with Google) proves it is the owner by
+  // signing in with Google again; the server remembers that for a few minutes.
+  const user = queryClient.getQueryData<SafeUser | null>(AUTH_SESSION_QUERY_KEY);
+  const hasPassword = user?.hasPassword !== false;
+  const [reauthDone, setReauthDone] = useState(arrival.reauthDone);
+  const returnPath = arrival.returnPath;
+  useEffect(() => {
+    // The one-off parameters are spent: drop them so a refresh does not repeat the message.
+    const params = new URLSearchParams(window.location.search);
+    if (params.has("reauth") || params.has("google_error")) {
+      params.delete("reauth");
+      params.delete("google_error");
+      const rest = params.toString();
+      window.history.replaceState(null, "", window.location.pathname + (rest ? `?${rest}` : ""));
+    }
+  }, []);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
+    if (!hasPassword) {
+      if (reauthDone) setConfirming(true);
+      return;
+    }
     if (password === "") {
       setPasswordError(ACCOUNT_MESSAGES.passwordRequired);
       return;
@@ -93,7 +137,7 @@ function DeleteAccount() {
     inFlight.current = true;
     setBusy(true);
     try {
-      await accountApi.deleteAccount(password);
+      await accountApi.deleteAccount(hasPassword ? password : null);
       // 204 cleared the auth cookies: the user is signed out everywhere.
       // Clearing the session wakes the account guard, so tell it to go home.
       leaveAfterSignOut("/");
@@ -107,6 +151,7 @@ function DeleteAccount() {
     } catch (caught) {
       const outcome = describeDeleteAccountError(caught);
       setConfirming(false);
+      if (outcome.reauthNeeded) setReauthDone(false);
       if (outcome.passwordField) setPasswordError(outcome.message);
       else setError(outcome.message);
     } finally {
@@ -131,19 +176,37 @@ function DeleteAccount() {
       </p>
       {error && <Alert variant="error" message={error} />}
       <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
-        <PasswordField
-          label="Current password"
-          autoComplete="current-password"
-          value={password}
-          onChange={(event) => {
-            setPassword(event.target.value);
-            setPasswordError(undefined);
-          }}
-          error={passwordError}
-          disabled={busy}
-        />
+        {hasPassword ? (
+          <PasswordField
+            label="Current password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(event) => {
+              setPassword(event.target.value);
+              setPasswordError(undefined);
+            }}
+            error={passwordError}
+            disabled={busy}
+          />
+        ) : (
+          <>
+            <p className="text-body-md text-on-surface-variant">
+              You signed up with Google, so there is no password to check. Confirm it&apos;s you with Google first.
+            </p>
+            {reauthDone ? (
+              <Alert variant="success" message={ACCOUNT_MESSAGES.reauthDone} />
+            ) : (
+              <div>
+                <a href={googleReauthHref(returnPath)} className={buttonLinkClassName("outline")}>
+                  <GoogleLogo />
+                  Confirm with Google
+                </a>
+              </div>
+            )}
+          </>
+        )}
         <div>
-          <Button type="submit" variant="destructive" disabled={busy}>
+          <Button type="submit" variant="destructive" disabled={busy || (!hasPassword && !reauthDone)}>
             Delete my account
           </Button>
         </div>

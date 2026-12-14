@@ -90,7 +90,7 @@ def begin(client: TestClient, *, path: str = START, return_to: str | None = None
     assert response.status_code == 302, response.text
     location = response.headers["location"]
     assert location.startswith("https://accounts.google.test/"), location
-    return parse_qs(urlparse(location).query)["state"][0]
+    return str(parse_qs(urlparse(location).query)["state"][0])
 
 
 def callback(
@@ -101,7 +101,8 @@ def callback(
         params["state"] = state
     if code and "error" not in params:
         params["code"] = code
-    return client.get(CALLBACK, params=params)
+    response: Response = client.get(CALLBACK, params=params)
+    return response
 
 
 def sign_in(

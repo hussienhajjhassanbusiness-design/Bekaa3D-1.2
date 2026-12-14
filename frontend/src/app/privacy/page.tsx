@@ -18,7 +18,7 @@ const SECTIONS: readonly LegalSection[] = [
   {
     heading: "What we collect",
     covers: [
-      "Account details: your email address and a password (stored only as a one-way hash).",
+      "Account details: your email address and either a password (stored only as a one-way hash) or a link to your Google account (Google's identifier for you; never your Google password).",
       "Order details: delivery or pickup choice, delivery addresses and a contact phone number.",
       "What you send us: contact messages, Bring Your Idea descriptions and images, offers and reviews.",
       "Security data: IP addresses kept only as keyed hashes, and session records.",
@@ -30,6 +30,7 @@ const SECTIONS: readonly LegalSection[] = [
       "To run your account, take and fulfil orders, and reply to your messages.",
       "To contact you about payment for an order (we arrange payment with you directly).",
       "To protect the shop from abuse (rate limits, the verification check on forms).",
+      "While you sign in with Google we set one short-lived security cookie (about 10 minutes) to protect the sign-in; it is deleted when you come back.",
     ],
   },
   {
@@ -38,6 +39,7 @@ const SECTIONS: readonly LegalSection[] = [
       "The courier, for delivery: name, address and phone of that order.",
       "Cloudflare, which runs the verification check on our forms and protects the site.",
       "Our email provider, to send account and order emails.",
+      "Google, only if you choose Continue with Google: we receive your email address and whether Google has verified it. We do not read your contacts, files or anything else from your Google account, and we do not store your Google name or photo.",
     ],
   },
   {

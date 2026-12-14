@@ -123,7 +123,7 @@ async def test_one_reset_token_submitted_twice_at_once_is_redeemed_once(
             )
         )
 
-    assert user is not None
+    assert user is not None and user.password_hash is not None
     # The credential in force belongs to the attempt that actually succeeded -
     # derived from the outcomes, never assumed from argument order.
     assert verify_password(password=successful_password, password_hash=user.password_hash)

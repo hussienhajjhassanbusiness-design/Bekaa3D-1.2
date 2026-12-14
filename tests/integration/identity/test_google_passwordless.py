@@ -38,7 +38,8 @@ PRIVACY = "/account/privacy"
 
 
 def _delete(client: TestClient, body: dict[str, str] | None = None) -> Response:
-    return client.request("DELETE", ME, json=body or {}, headers=csrf(client))
+    response: Response = client.request("DELETE", ME, json=body or {}, headers=csrf(client))
+    return response
 
 
 async def _google_user(

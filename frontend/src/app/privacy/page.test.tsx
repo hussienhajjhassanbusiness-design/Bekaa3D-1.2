@@ -19,3 +19,13 @@ describe("PrivacyPage (/privacy)", () => {
     expect(metadata.robots).toMatchObject({ index: false });
   });
 });
+
+describe("PrivacyPage (/privacy) - Google sign-in (VS-051)", () => {
+  it("says what Google receives and which cookie it sets", () => {
+    render(<PrivacyPage />);
+    expect(screen.getByText(/link to your Google account/i)).toBeInTheDocument();
+    expect(screen.getByText(/only if you choose Continue with Google/i)).toBeInTheDocument();
+    expect(screen.getByText(/do not store your Google name or photo/i)).toBeInTheDocument();
+    expect(screen.getByText(/short-lived security cookie/i)).toBeInTheDocument();
+  });
+});

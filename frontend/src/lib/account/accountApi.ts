@@ -19,8 +19,13 @@ async function exportMyData(): Promise<{ blob: Blob; filename: string }> {
 
 // Not wrapped in the refresh-and-retry: a 401 here can be the wrong password
 // (INVALID_CREDENTIALS), which a silent retry must never resend.
-function deleteAccount(currentPassword: string): Promise<void> {
-  return apiClient.del<void>("/api/v1/me", { csrf: true, body: { current_password: currentPassword } });
+// An account with no password (Google sign-in, VS-051) sends none: it re-confirmed with Google just
+// before, which the server remembers for a few minutes.
+function deleteAccount(currentPassword: string | null): Promise<void> {
+  return apiClient.del<void>("/api/v1/me", {
+    csrf: true,
+    body: currentPassword === null ? {} : { current_password: currentPassword },
+  });
 }
 
 export const accountApi = { exportMyData, deleteAccount };
@@ -51,6 +56,8 @@ export const ACCOUNT_MESSAGES = {
   blocked: "Your account can't be deleted right now. Please contact us for help.",
   deleteLimited: "Too many attempts. Please wait a while and try again.",
   deleted: "Your account has been deleted.",
+  reauthRequired: "Please confirm it's you with Google first, then delete your account.",
+  reauthDone: "Confirmed with Google. You can now delete your account.",
 } as const;
 
 function asApiError(error: unknown): ApiError | undefined {
@@ -71,6 +78,8 @@ export interface DeleteAccountOutcome {
   message: string;
   // The message belongs under the password field.
   passwordField: boolean;
+  // VS-051: the Google re-confirmation is missing or has expired; ask for it again.
+  reauthNeeded?: boolean;
 }
 
 export function describeDeleteAccountError(error: unknown): DeleteAccountOutcome {
@@ -85,6 +94,8 @@ export function describeDeleteAccountError(error: unknown): DeleteAccountOutcome
       return general(ACCOUNT_MESSAGES.sessionExpired);
     case "403 CSRF_INVALID":
       return general(ACCOUNT_MESSAGES.csrf);
+    case "403 REAUTH_REQUIRED":
+      return { message: ACCOUNT_MESSAGES.reauthRequired, passwordField: false, reauthNeeded: true };
     case "409 ACCOUNT_DELETION_BLOCKED": {
       const reason = readProblemString(e, "reason");
       if (reason === "open_order") return general(ACCOUNT_MESSAGES.blockedOpenOrder);
