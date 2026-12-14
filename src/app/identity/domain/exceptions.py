@@ -245,3 +245,19 @@ class AccountDeletionBlockedError(IdentityDomainError):
     def __init__(self, reason: str) -> None:
         super().__init__(f"Account deletion blocked: {reason}.")
         self.reason = reason
+
+
+class ReauthRequiredError(IdentityDomainError):
+    """VS-051: an account with no password must re-confirm with Google before deleting itself."""
+
+
+class GoogleLoginRefusedError(IdentityDomainError):
+    """Google sign-in was refused for a reason the user can be told in plain words.
+
+    `reason` is a `GoogleRefusal` value: it becomes the `?error=` code on the login page and
+    the `reason` in the audit row, so it carries no personal data."""
+
+    def __init__(self, reason: str, *, user_id: UUID | None = None) -> None:
+        super().__init__(f"Google sign-in refused: {reason}.")
+        self.reason = reason
+        self.user_id = user_id

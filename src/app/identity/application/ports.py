@@ -17,12 +17,13 @@ from app.identity.domain.address import Address, AddressDetails
 from app.identity.domain.entities import (
     MfaCredential,
     MfaRecoveryCode,
+    OAuthIdentity,
     PasswordResetToken,
     Session,
     User,
     VerificationToken,
 )
-from app.identity.domain.enums import MfaMethod
+from app.identity.domain.enums import MfaMethod, OAuthProvider
 
 
 class UserStore(Protocol):
@@ -64,11 +65,33 @@ class UserStore(Protocol):
 
     async def add_if_absent(self, *, email: str, password_hash: str) -> User | None: ...
 
+    async def add_verified_without_password(self, *, email: str, at: datetime) -> User | None: ...
+
     async def save(self, user: User) -> None: ...
 
     async def save_anonymised(self, user: User) -> None: ...
 
     async def purge_never_verified_before(self, cutoff: datetime) -> int: ...
+
+
+class OAuthIdentityStore(Protocol):
+    """Implemented by `app.identity.infrastructure.repositories.OAuthIdentityRepository`."""
+
+    async def get_by_subject(
+        self, *, provider: OAuthProvider, subject: str
+    ) -> OAuthIdentity | None: ...
+
+    async def get_for_user(
+        self, *, user_id: UUID, provider: OAuthProvider
+    ) -> OAuthIdentity | None: ...
+
+    async def add_if_absent(
+        self, *, user_id: UUID, provider: OAuthProvider, subject: str, email: str
+    ) -> OAuthIdentity | None: ...
+
+    async def touch_login(self, identity_id: UUID, *, at: datetime) -> None: ...
+
+    async def delete_for_user(self, user_id: UUID) -> int: ...
 
 
 class SessionStore(Protocol):

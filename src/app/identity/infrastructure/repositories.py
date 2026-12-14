@@ -23,15 +23,17 @@ from app.identity.domain.administrators import ADMINISTRATOR_SET_LOCK_KEY
 from app.identity.domain.entities import (
     MfaCredential,
     MfaRecoveryCode,
+    OAuthIdentity,
     PasswordResetToken,
     Session,
     User,
     VerificationToken,
 )
-from app.identity.domain.enums import MfaMethod, UserRole
+from app.identity.domain.enums import MfaMethod, OAuthProvider, UserRole
 from app.identity.infrastructure.models import (
     MfaCredentialModel,
     MfaRecoveryCodeModel,
+    OAuthIdentityModel,
     PasswordResetTokenModel,
     SessionModel,
     UserModel,
@@ -61,6 +63,8 @@ async def _delete_batch_skip_locked(
 # Different things that unfortunately share a word.
 
 LIVE_EMAIL_INDEX = "ix_users_email_live"
+OAUTH_SUBJECT_CONSTRAINT = "uq_oauth_identities_provider_subject"
+OAUTH_USER_CONSTRAINT = "uq_oauth_identities_user_provider"
 
 
 def _violates(error: IntegrityError, constraint: str) -> bool:
@@ -86,6 +90,18 @@ def _user_to_domain(model: UserModel) -> User:
         created_at=model.created_at,
         updated_at=model.updated_at,
         auth_epoch=model.auth_epoch,
+    )
+
+
+def _identity_to_domain(model: OAuthIdentityModel) -> OAuthIdentity:
+    return OAuthIdentity(
+        id=model.id,
+        user_id=model.user_id,
+        provider=OAuthProvider(model.provider),
+        subject=model.subject,
+        email_at_link=str(model.email_at_link),
+        created_at=model.created_at,
+        last_login_at=model.last_login_at,
     )
 
 
@@ -406,6 +422,22 @@ class UserRepository:
         await self._session.refresh(model)
         return _user_to_domain(model)
 
+    async def add_verified_without_password(self, *, email: str, at: datetime) -> User | None:
+        """VS-051: a new, already-verified customer with no password (Google proved the
+        mailbox). None if a live account holds the address; the partial unique index decides,
+        in a SAVEPOINT, exactly as `add_if_absent` does."""
+        model = UserModel(email=email, password_hash=None, email_verified_at=at)
+        try:
+            async with self._session.begin_nested():
+                self._session.add(model)
+                await self._session.flush()
+        except IntegrityError as exc:
+            if not _violates(exc, LIVE_EMAIL_INDEX):
+                raise
+            return None
+        await self._session.refresh(model)
+        return _user_to_domain(model)
+
     async def save(self, user: User) -> None:
         model = await self._session.get(UserModel, user.id)
         if model is None:
@@ -465,6 +497,66 @@ class UserRepository:
         purged_ids = (await self._session.scalars(stmt)).all()
         await self._session.flush()
         return len(purged_ids)
+
+
+class OAuthIdentityRepository:
+    """VS-051: the link between a user and an external login."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
+
+    async def get_by_subject(
+        self, *, provider: OAuthProvider, subject: str
+    ) -> OAuthIdentity | None:
+        stmt = select(OAuthIdentityModel).where(
+            OAuthIdentityModel.provider == provider.value, OAuthIdentityModel.subject == subject
+        )
+        model = await self._session.scalar(stmt)
+        return _identity_to_domain(model) if model else None
+
+    async def get_for_user(self, *, user_id: UUID, provider: OAuthProvider) -> OAuthIdentity | None:
+        stmt = select(OAuthIdentityModel).where(
+            OAuthIdentityModel.user_id == user_id, OAuthIdentityModel.provider == provider.value
+        )
+        model = await self._session.scalar(stmt)
+        return _identity_to_domain(model) if model else None
+
+    async def add_if_absent(
+        self, *, user_id: UUID, provider: OAuthProvider, subject: str, email: str
+    ) -> OAuthIdentity | None:
+        """Link, or None if either unique constraint already holds a row. In a SAVEPOINT, so
+        losing a race rolls back only the insert and the caller re-reads."""
+        model = OAuthIdentityModel(
+            user_id=user_id, provider=provider.value, subject=subject, email_at_link=email
+        )
+        try:
+            async with self._session.begin_nested():
+                self._session.add(model)
+                await self._session.flush()
+        except IntegrityError as exc:
+            if not (
+                _violates(exc, OAUTH_SUBJECT_CONSTRAINT) or _violates(exc, OAUTH_USER_CONSTRAINT)
+            ):
+                raise
+            return None
+        await self._session.refresh(model)
+        return _identity_to_domain(model)
+
+    async def touch_login(self, identity_id: UUID, *, at: datetime) -> None:
+        await self._session.execute(
+            update(OAuthIdentityModel)
+            .where(OAuthIdentityModel.id == identity_id)
+            .values(last_login_at=at)
+        )
+
+    async def delete_for_user(self, user_id: UUID) -> int:
+        """Account erasure and promotion to administrator: the links go."""
+        stmt = (
+            delete(OAuthIdentityModel)
+            .where(OAuthIdentityModel.user_id == user_id)
+            .returning(OAuthIdentityModel.id)
+        )
+        return len((await self._session.scalars(stmt)).all())
 
 
 class SessionRepository:
