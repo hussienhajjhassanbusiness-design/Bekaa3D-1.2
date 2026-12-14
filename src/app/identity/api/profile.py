@@ -16,15 +16,19 @@ from app.identity.api.dependencies import (
 )
 from app.identity.api.schemas import AccountDeletionRequest, UserProfileRead
 from app.identity.application.commands.delete_account import DeleteAccount
+from app.identity.application.services.google_oauth_state import GoogleOAuthStore
 from app.identity.domain.entities import User
+from app.identity.domain.enums import OAuthProvider
 from app.identity.domain.exceptions import (
     AccountDeletionBlockedError,
     AccountDisabledError,
     InvalidCredentialsError,
+    ReauthRequiredError,
 )
 from app.identity.infrastructure.account_erasure import SqlAccountErasure
 from app.identity.infrastructure.addresses import SqlAddressRepository
 from app.identity.infrastructure.repositories import (
+    OAuthIdentityRepository,
     PasswordResetTokenRepository,
     SessionRepository,
     UserRepository,
@@ -44,12 +48,17 @@ router = APIRouter(prefix="/me", tags=["account"])
     summary="Read the authenticated user's own profile",
     responses={401: {"description": "No valid session cookie was presented."}},
 )
-async def read_profile(user: User = Depends(current_user)) -> UserProfileRead:
+async def read_profile(
+    user: User = Depends(current_user), session: AsyncSession = Depends(get_session)
+) -> UserProfileRead:
     """Ownership needs no check here: the subject is taken from the signed
     access token, so there is no identifier a caller could substitute for
     someone else's. V1 exposes no mutable profile field, so there is
     deliberately no counterpart write endpoint (api-endpoints.md 9.1)."""
-    return UserProfileRead.from_user(user)
+    link = await OAuthIdentityRepository(session).get_for_user(
+        user_id=user.id, provider=OAuthProvider.GOOGLE
+    )
+    return UserProfileRead.from_user(user, google_linked=link is not None)
 
 
 async def _deletion_rate_limit(
@@ -73,7 +82,10 @@ async def _deletion_rate_limit(
     summary="Delete the caller's account by anonymising it",
     responses={
         401: {"description": "AUTH_REQUIRED, or INVALID_CREDENTIALS: wrong current password."},
-        403: {"description": "CSRF_INVALID, or EMAIL_VERIFICATION_REQUIRED."},
+        403: {
+            "description": "CSRF_INVALID, EMAIL_VERIFICATION_REQUIRED, or REAUTH_REQUIRED: an "
+            "account with no password must first re-confirm with Google."
+        },
         409: {
             "description": "ACCOUNT_DELETION_BLOCKED; `reason` is open_order, "
             "unsettled_refund or administrator."
@@ -90,6 +102,10 @@ async def delete_my_account(
 ) -> None:
     """All or nothing in the request's transaction (BR-125, BR-126, ADR-047); the cookies go."""
     ip = client_ip(request)
+    store = GoogleOAuthStore(request.app.state.redis)
+    # An account with a password proves it with the password; one without proves it with a
+    # Google sign-in made in the last few minutes (VS-051, ADR-060).
+    reauth_ok = not user.has_password and await store.has_reauth(user.id)
     try:
         await DeleteAccount(
             users=UserRepository(session),
@@ -104,7 +120,15 @@ async def delete_my_account(
             password=body.current_password,
             request_id=getattr(request.state, "request_id", None),
             ip_hash=hash_ip(ip) if ip else None,
+            google_reauth_ok=reauth_ok,
         )
+    except ReauthRequiredError as exc:
+        raise ApiError(
+            status_code=status.HTTP_403_FORBIDDEN,
+            code="REAUTH_REQUIRED",
+            title="Confirm with Google first",
+            detail="Confirm this is you by signing in with Google again, then delete the account.",
+        ) from exc
     except InvalidCredentialsError as exc:
         raise ApiError(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -122,4 +146,6 @@ async def delete_my_account(
             detail="Finish open orders and settle refunds before deleting the account.",
             extensions={"reason": exc.reason},
         ) from exc
+    if reauth_ok:
+        await store.clear_reauth(user.id)
     clear_session_cookies(response)

@@ -8,6 +8,7 @@ the token claims, read through the token-claims port.
 """
 
 from dataclasses import dataclass
+from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -26,9 +27,10 @@ from app.identity.api.dependencies import (
 from app.identity.application.token_claims import AccessTokenClaims
 from app.identity.domain.address import Address
 from app.identity.domain.entities import User
+from app.identity.domain.enums import OAuthProvider
 from app.identity.infrastructure.addresses import SqlAddressRepository
 from app.identity.infrastructure.reports import CustomerCountsRow, customer_counts
-from app.identity.infrastructure.repositories import UserRepository
+from app.identity.infrastructure.repositories import OAuthIdentityRepository, UserRepository
 
 __all__ = [
     "AccessTokenClaims",
@@ -36,6 +38,7 @@ __all__ = [
     "AdminBoundaryRoute",
     "CheckoutAddress",
     "CustomerCountsRow",
+    "GoogleLinkRecord",
     "User",
     "account_is_live",
     "active_administrator_contacts",
@@ -45,6 +48,7 @@ __all__ = [
     "current_user",
     "current_verified_user",
     "customer_counts",
+    "google_link_for_export",
     "lock_checkout_address",
     "lock_live_account",
     "not_found_error",
@@ -92,6 +96,30 @@ async def active_user_emails(session: AsyncSession, user_ids: list[UUID]) -> dic
 async def addresses_for_export(session: AsyncSession, user_id: UUID) -> list[Address]:
     """VS-044: every address of the user, deleted ones included (`deleted_at` set)."""
     return await SqlAddressRepository(session).list_all_for_user(user_id)
+
+
+@dataclass(frozen=True)
+class GoogleLinkRecord:
+    """VS-051: the user's own Google link, for their data export."""
+
+    subject: str
+    email_at_link: str
+    linked_at: datetime
+    last_login_at: datetime | None
+
+
+async def google_link_for_export(session: AsyncSession, user_id: UUID) -> GoogleLinkRecord | None:
+    link = await OAuthIdentityRepository(session).get_for_user(
+        user_id=user_id, provider=OAuthProvider.GOOGLE
+    )
+    if link is None:
+        return None
+    return GoogleLinkRecord(
+        subject=link.subject,
+        email_at_link=link.email_at_link,
+        linked_at=link.created_at,
+        last_login_at=link.last_login_at,
+    )
 
 
 @dataclass(frozen=True)

@@ -5,7 +5,16 @@ from app.identity.api.schemas import UserProfileRead
 from app.identity.domain.entities import User
 from app.identity.domain.enums import UserRole
 
-CONTRACT_FIELDS = {"id", "email", "role", "email_verified", "email_verified_at", "created_at"}
+CONTRACT_FIELDS = {
+    "id",
+    "email",
+    "role",
+    "email_verified",
+    "email_verified_at",
+    "created_at",
+    "has_password",
+    "google_linked",
+}
 
 
 def _user(*, email_verified_at: datetime | None) -> User:

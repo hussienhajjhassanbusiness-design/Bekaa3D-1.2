@@ -29,6 +29,7 @@ from app.identity.domain.exceptions import (
     AccountDeletionBlockedError,
     AccountDisabledError,
     InvalidCredentialsError,
+    ReauthRequiredError,
 )
 from app.platform.application.ports.audit_writer import AuditWriter
 
@@ -58,12 +59,26 @@ class DeleteAccount:
         self._audit = audit
 
     async def execute(
-        self, *, user_id: UUID, password: str, request_id: str | None, ip_hash: str | None
+        self,
+        *,
+        user_id: UUID,
+        password: str | None,
+        request_id: str | None,
+        ip_hash: str | None,
+        google_reauth_ok: bool = False,
     ) -> None:
+        """`password` proves an account that has one; an account with none (VS-051) proves
+        itself by `google_reauth_ok`, which the caller sets only after a fresh Google
+        sign-in for this very user."""
         user = await self._users.get_by_id(user_id)
         if user is None or not user.can_authenticate:
             raise AccountDisabledError(user_id)
-        if not await verify_password_async(password=password, password_hash=user.password_hash):
+        if user.password_hash is None:
+            if not google_reauth_ok:
+                raise ReauthRequiredError()
+        elif password is None or not await verify_password_async(
+            password=password, password_hash=user.password_hash
+        ):
             raise InvalidCredentialsError()
         if (block := administrator_block(user)) is not None:
             raise AccountDeletionBlockedError(block.value)

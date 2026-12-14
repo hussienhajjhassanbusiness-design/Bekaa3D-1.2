@@ -65,7 +65,8 @@ class MfaSetup:
         # Re-authenticate even though the caller already holds a valid session.
         # Enrollment decides what the second factor *is*, so a borrowed or
         # hijacked session must not be enough to point it at an attacker's app.
-        if not await verify_password_async(
+        # No password (a Google-only account) cannot be an administrator: a guard.
+        if user.password_hash is None or not await verify_password_async(
             password=current_password, password_hash=user.password_hash
         ):
             raise InvalidCredentialsError()
