@@ -177,6 +177,24 @@ def _password_reset_email(payload: dict[str, Any], site: _Site) -> Content:
     )
 
 
+def _google_account_linked(payload: dict[str, Any], site: _Site) -> Content:
+    when = _when(payload.get("linked_at"), with_time=True)
+    return Content(
+        subject=f"A Google account was connected to your {BRAND} account",
+        heading="A Google account was connected",
+        paragraphs=[
+            f"Someone just used Continue with Google to sign in to your {BRAND} account, "
+            "so that Google account can now be used to sign in to it.",
+        ],
+        facts=_facts(("When", when)),
+        action=Action("Reset your password", site.url("/forgot-password")),
+        notes=[
+            "If this was you, there is nothing to do.",
+            "If it was not you, reset your password now and contact us.",
+        ],
+    )
+
+
 def _order_payment_confirmed(payload: dict[str, Any], site: _Site) -> Content:
     number = _order_number(payload)
     paragraphs = ["We have received your payment. Thank you for your order."]
@@ -402,6 +420,7 @@ def _generic(template: str, payload: dict[str, Any], site: _Site) -> Content:
 _TEMPLATES: dict[str, Callable[[dict[str, Any], _Site], Content]] = {
     "verification_email": _verification_email,
     "password_reset_email": _password_reset_email,
+    "google_account_linked": _google_account_linked,
     "order_payment_confirmed": _order_payment_confirmed,
     "order_checkout_expired": _order_checkout_expired,
     "order_cash_placed": _order_cash_placed,

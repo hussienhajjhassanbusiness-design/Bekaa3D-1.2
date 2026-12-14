@@ -478,7 +478,7 @@ manual
 |---|---|---:|---|---|
 | `id` | UUID | No | PK | Time-ordered UUID preferred |
 | `email` | CITEXT | No | partial unique | Login identifier |
-| `password_hash` | TEXT | No |  | Argon2id hash |
+| `password_hash` | TEXT | Yes |  | Argon2id hash; `NULL` for an account that only signs in with Google (VS-051) |
 | `role` | `user_role` | No |  | Default `customer` |
 | `email_verified_at` | TIMESTAMPTZ | Yes |  | `NULL` = unverified |
 | `is_active` | BOOLEAN | No |  | Default `TRUE` |

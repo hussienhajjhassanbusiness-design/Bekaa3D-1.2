@@ -196,6 +196,7 @@ async def test_a_reset_ends_every_pre_reset_credential_but_keeps_the_second_fact
     assert live_sessions == 1
 
     await db_session.refresh(user)
+    assert user.password_hash is not None
     assert verify_password(password=NEW_PASSWORD, password_hash=user.password_hash)
 
 

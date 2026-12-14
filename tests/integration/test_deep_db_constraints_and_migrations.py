@@ -88,11 +88,7 @@ async def test_email_uniqueness_is_case_insensitive_and_only_among_live_rows(
             "22P02",
             id="users.role-enum",
         ),
-        pytest.param(
-            "INSERT INTO users (email) VALUES ('n@x.co')",
-            "23502",
-            id="users.password_hash-not-null",
-        ),
+        # users.password_hash is nullable since VS-051 (an account that signs in with Google).
         pytest.param(
             "INSERT INTO users (password_hash) VALUES ('x')", "23502", id="users.email-not-null"
         ),

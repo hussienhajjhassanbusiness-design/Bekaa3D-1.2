@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import Login from "./page";
 import { useLogin } from "@/lib/auth/useLogin";
 import { useMfaVerify } from "@/lib/auth/useMfaVerify";
+import { useAuthProviders } from "@/lib/auth/useAuthProviders";
 
 // FVS-003-IMPLEMENTATION-PLAN.md §2/Part C (confirmed BATCH 3B) — mocks
 // useLogin (the hook, not apiClient/fetch) and next/navigation, matching
@@ -20,6 +21,11 @@ const mockedUseLogin = vi.mocked(useLogin);
 // useMfaVerify.test.ts.
 vi.mock("@/lib/auth/useMfaVerify", () => ({ useMfaVerify: vi.fn() }));
 const mockedUseMfaVerify = vi.mocked(useMfaVerify);
+
+// VS-051 — whether Continue with Google is offered. The hook's own fetch is proven in
+// useAuthProviders.test.ts; here it is a switch.
+vi.mock("@/lib/auth/useAuthProviders", () => ({ useAuthProviders: vi.fn() }));
+const mockedUseAuthProviders = vi.mocked(useAuthProviders);
 
 const mockPush = vi.fn();
 const mockReplace = vi.fn();
@@ -55,6 +61,7 @@ let removeQueries: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
   mockedUseLogin.mockReset();
+  mockedUseAuthProviders.mockReturnValue({ google: false });
   mockedUseMfaVerify.mockReturnValue({ mutateAsync: vi.fn() } as never);
   mockPush.mockReset();
   mockReplace.mockReset();
@@ -723,5 +730,68 @@ describe("Login (/login) — MFA countdown announcements", () => {
     expect(screen.getByTestId("mfa-countdown")).toHaveTextContent("This code has expired.");
     // The verify step itself is unchanged: still the same form, nothing resubmitted.
     expect(screen.getByRole("button", { name: /verify/i })).toBeInTheDocument();
+  });
+});
+
+describe("Login (/login) - Continue with Google (VS-051)", () => {
+  beforeEach(() => {
+    mockedUseLogin.mockReturnValue({ mutateAsync: vi.fn() } as never);
+  });
+
+  it("offers no Google button when the deployment does not", () => {
+    render(<Login />);
+    expect(screen.queryByRole("link", { name: /continue with google/i })).not.toBeInTheDocument();
+  });
+
+  it("offers the Google button above the email form when it is on, keeping the return path", () => {
+    mockedUseAuthProviders.mockReturnValue({ google: true });
+    mockSearchParams = new URLSearchParams("returnTo=%2Fshop%2Fdragon");
+    render(<Login />);
+
+    const button = screen.getByRole("link", { name: /continue with google/i });
+    expect(button).toHaveAttribute("href", "/api/v1/auth/google/start?returnTo=%2Fshop%2Fdragon");
+    expect(screen.getByRole("separator")).toBeInTheDocument();
+    expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
+  });
+
+  it("drops an unsafe return path from the Google link", () => {
+    mockedUseAuthProviders.mockReturnValue({ google: true });
+    mockSearchParams = new URLSearchParams("returnTo=https%3A%2F%2Fevil.example");
+    render(<Login />);
+    expect(screen.getByRole("link", { name: /continue with google/i })).toHaveAttribute(
+      "href",
+      "/api/v1/auth/google/start"
+    );
+  });
+
+  it.each([
+    ["google_cancelled", /Google sign-in was cancelled/],
+    ["google_unverified_email", /hasn.t verified that email/],
+    ["google_admin_not_allowed", /Administrator accounts can.t use Google sign-in/],
+    ["google_account_disabled", /Unable to sign in to this account\./],
+    ["google_other_account_linked", /already connected to a different Google account/],
+    ["google_expired", /took too long or was interrupted/],
+    ["google_rate_limited", /Too many attempts/],
+    ["google_unavailable", /isn.t available right now/],
+    ["google_failed", /couldn.t complete Google sign-in/],
+  ])("explains %s in plain words and removes it from the address", async (code, words) => {
+    mockSearchParams = new URLSearchParams(`error=${code}&returnTo=%2Fshop`);
+    render(<Login />);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(words);
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/login?returnTo=%2Fshop"));
+  });
+
+  it("shows nothing for an error code that is not ours", () => {
+    mockSearchParams = new URLSearchParams("error=<script>alert(1)</script>");
+    render(<Login />);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it("removes only the error parameter when it was the only one", async () => {
+    mockSearchParams = new URLSearchParams("error=google_failed");
+    render(<Login />);
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/login"));
   });
 });

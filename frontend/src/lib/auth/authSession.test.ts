@@ -61,7 +61,18 @@ describe("bootstrapAuthSession", () => {
       emailVerified: true,
       emailVerifiedAt: "2026-01-01T00:00:00Z",
       createdAt: "2025-12-01T00:00:00Z",
+      hasPassword: true,
+      googleLinked: false,
     });
+  });
+
+  it("maps the VS-051 sign-in methods of a Google-only account", async () => {
+    document.cookie = "csrf_token=abc";
+    vi.spyOn(apiClient, "get").mockResolvedValue({ ...RAW_USER, has_password: false, google_linked: true });
+
+    const result = await bootstrapAuthSession();
+
+    expect(result).toEqual(expect.objectContaining({ hasPassword: false, googleLinked: true }));
   });
 
   it("calls GET /api/v1/me directly (not through authenticatedRequest)", async () => {

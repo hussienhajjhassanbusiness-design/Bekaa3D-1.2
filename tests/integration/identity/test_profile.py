@@ -120,7 +120,16 @@ async def test_the_profile_never_exposes_credentials_or_internal_columns(
         _login(client, email)
         body = client.get(PROFILE_PATH).json()
 
-    assert set(body) == {"id", "email", "role", "email_verified", "email_verified_at", "created_at"}
+    assert set(body) == {
+        "id",
+        "email",
+        "role",
+        "email_verified",
+        "email_verified_at",
+        "created_at",
+        "has_password",
+        "google_linked",
+    }
 
 
 @pytest.mark.integration

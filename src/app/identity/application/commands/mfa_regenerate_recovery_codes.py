@@ -50,7 +50,8 @@ class RegenerateRecoveryCodes:
         # Regeneration both voids the codes the administrator is holding and
         # mints replacements, so it is worth a password even though the caller
         # is already Admin + MFA.
-        if not await verify_password_async(
+        # No password (a Google-only account) cannot be an administrator: a guard.
+        if user.password_hash is None or not await verify_password_async(
             password=current_password, password_hash=user.password_hash
         ):
             raise InvalidCredentialsError()

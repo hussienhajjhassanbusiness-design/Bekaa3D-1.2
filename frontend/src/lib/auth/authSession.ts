@@ -21,6 +21,10 @@ export interface SafeUser {
   emailVerified: boolean;
   emailVerifiedAt: string | null;
   createdAt: string;
+  // VS-051: which sign-in methods the account has. Optional so a profile read from an older
+  // API (or a test fixture) means "has a password, no Google link".
+  hasPassword?: boolean;
+  googleLinked?: boolean;
 }
 
 interface RawMeResponse {
@@ -30,6 +34,8 @@ interface RawMeResponse {
   email_verified: boolean;
   email_verified_at: string | null;
   created_at: string;
+  has_password?: boolean;
+  google_linked?: boolean;
 }
 
 function mapRawUser(raw: RawMeResponse): SafeUser {
@@ -40,6 +46,8 @@ function mapRawUser(raw: RawMeResponse): SafeUser {
     emailVerified: raw.email_verified,
     emailVerifiedAt: raw.email_verified_at,
     createdAt: raw.created_at,
+    hasPassword: raw.has_password ?? true,
+    googleLinked: raw.google_linked ?? false,
   };
 }
 

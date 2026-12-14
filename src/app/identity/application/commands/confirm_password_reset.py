@@ -84,6 +84,7 @@ class ConfirmPasswordReset:
             raise InvalidPasswordResetTokenError()
 
         now = datetime.now(UTC)
+        had_password = user.has_password
         # Raises InvalidPasswordResetTokenError (already used) or
         # PasswordResetTokenExpiredError; the entity owns that rule.
         token.mark_used(now)
@@ -111,7 +112,7 @@ class ConfirmPasswordReset:
             # No password material in either direction - the audit log is read by
             # humans and retained permanently. The session count is what an
             # investigator actually needs: how much access this reset cut off.
-            after_data={"sessions_revoked": revoked},
+            after_data={"sessions_revoked": revoked, "had_password": had_password},
             request_id=request_id,
             ip_hash=ip_hash,
         )

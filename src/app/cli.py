@@ -19,7 +19,10 @@ from app.identity.application.commands.promote_to_admin import (
     PromotionOutcome,
     PromotionResult,
 )
-from app.identity.infrastructure.repositories import UserRepository
+from app.identity.infrastructure.repositories import (
+    OAuthIdentityRepository,
+    UserRepository,
+)
 from app.integrations.email.console import ConsoleEmailProvider
 from app.integrations.email.errors import EmailConfigurationError, EmailSendError
 from app.integrations.email.factory import get_email_provider
@@ -32,6 +35,10 @@ _REFUSALS = {
     PromotionOutcome.NOT_FOUND: "no account with that email; register on the site first",
     PromotionOutcome.NOT_LIVE: "that account is deactivated, anonymised or deleted",
     PromotionOutcome.NOT_VERIFIED: "that account's email is not verified; verify it first",
+    PromotionOutcome.NO_PASSWORD: (
+        "that account signed up with Google and has no password; "
+        "use forgot password on the site to set one first"
+    ),
 }
 
 
@@ -41,7 +48,7 @@ async def create_admin(email: str) -> int:
     try:
         async with make_session_factory(engine)() as session, session.begin():
             result: PromotionResult = await PromoteToAdmin(
-                UserRepository(session), SqlAuditWriter(session)
+                UserRepository(session), SqlAuditWriter(session), OAuthIdentityRepository(session)
             ).execute(email=email)
     finally:
         await engine.dispose()

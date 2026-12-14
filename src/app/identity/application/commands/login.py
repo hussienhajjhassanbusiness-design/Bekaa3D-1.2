@@ -79,6 +79,13 @@ class Login:
         # Argon2 is about to authenticate, and it is what the locked row is
         # compared against afterwards - see below.
         verified_hash = user.password_hash
+        if verified_hash is None:
+            # A Google-only account (VS-051): no password exists to match. The dummy verify
+            # keeps this answer exactly as slow as a wrong password, and the error is the
+            # same one, so the response never says this address has an account.
+            await verify_password_async(password=password, password_hash=_DUMMY_PASSWORD_HASH)
+            await self._throttle.record_failure(email=email, ip=ip)
+            raise InvalidCredentialsError()
         if not await verify_password_async(password=password, password_hash=verified_hash):
             await self._throttle.record_failure(email=email, ip=ip)
             raise InvalidCredentialsError()
@@ -122,7 +129,9 @@ class Login:
         # credential-version column instead. `compare_digest` rather than `==`
         # to keep the comparison free of a timing signal, matching
         # `Session.authorize_rotation`.
-        if not secrets.compare_digest(user.password_hash, verified_hash):
+        if user.password_hash is None or not secrets.compare_digest(
+            user.password_hash, verified_hash
+        ):
             # Deliberately the ordinary invalid-credentials answer. A distinct
             # error here would tell the caller that this address exists *and*
             # that its password was being changed at that moment.

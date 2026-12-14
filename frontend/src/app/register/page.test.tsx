@@ -3,6 +3,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Register from "./page";
 import { useRegister } from "@/lib/auth/useRegister";
+import { useAuthProviders } from "@/lib/auth/useAuthProviders";
 import { FAKE_CAPTCHA_TOKEN, fakeCaptcha, resetFakeCaptcha } from "@/test/fakeCaptchaWidget";
 
 // FVS002-T08 — mocks useRegister (the hook, not apiClient/fetch), matching
@@ -22,6 +23,10 @@ vi.mock("@/components/forms/CaptchaWidget", async () => {
 
 const mockedUseRegister = vi.mocked(useRegister);
 
+// VS-051 — whether Continue with Google is offered (useAuthProviders.test.ts proves the fetch).
+vi.mock("@/lib/auth/useAuthProviders", () => ({ useAuthProviders: vi.fn() }));
+const mockedUseAuthProviders = vi.mocked(useAuthProviders);
+
 let mockSearchParams = new URLSearchParams();
 vi.mock("next/navigation", () => ({ useSearchParams: () => mockSearchParams }));
 
@@ -40,6 +45,7 @@ async function fillValidForm(user: ReturnType<typeof userEvent.setup>) {
 
 beforeEach(() => {
   mockedUseRegister.mockReset();
+  mockedUseAuthProviders.mockReturnValue({ google: false });
   resetFakeCaptcha();
   mockSearchParams = new URLSearchParams();
   window.localStorage.clear();
@@ -531,5 +537,38 @@ describe("Register (/register)", () => {
       expect(mutateAsync.mock.calls[1]?.[0]).toMatchObject({ captcha_token: FAKE_CAPTCHA_TOKEN });
       expect(fakeCaptcha.issueCount).toBeGreaterThanOrEqual(2);
     });
+  });
+});
+
+describe("Register (/register) - Continue with Google (VS-051)", () => {
+  beforeEach(() => {
+    mockedUseRegister.mockReturnValue({ mutateAsync: vi.fn() } as never);
+  });
+
+  it("offers no Google button when the deployment does not", () => {
+    render(<Register />);
+    expect(screen.queryByRole("link", { name: /continue with google/i })).not.toBeInTheDocument();
+  });
+
+  it("offers the Google button, with no captcha involved, when it is on", () => {
+    mockedUseAuthProviders.mockReturnValue({ google: true });
+    mockSearchParams = new URLSearchParams("returnTo=%2Fshop%2Fdragon");
+    render(<Register />);
+
+    expect(screen.getByRole("link", { name: /continue with google/i })).toHaveAttribute(
+      "href",
+      "/api/v1/auth/google/start?returnTo=%2Fshop%2Fdragon"
+    );
+    expect(screen.getByText(/no password needed/i)).toBeInTheDocument();
+  });
+
+  it("drops an unsafe return path from the Google link", () => {
+    mockedUseAuthProviders.mockReturnValue({ google: true });
+    mockSearchParams = new URLSearchParams("returnTo=%2F%2Fevil.example");
+    render(<Register />);
+    expect(screen.getByRole("link", { name: /continue with google/i })).toHaveAttribute(
+      "href",
+      "/api/v1/auth/google/start"
+    );
   });
 });

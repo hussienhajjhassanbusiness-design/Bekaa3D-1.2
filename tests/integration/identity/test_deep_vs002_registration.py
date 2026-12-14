@@ -344,6 +344,7 @@ async def test_a_registered_account_is_a_customer_unverified_active_epoch_zero(
         True,
         0,
     )
+    assert row.password_hash is not None
     assert row.password_hash.startswith("$argon2id$")
     assert PASSWORD not in row.password_hash
 

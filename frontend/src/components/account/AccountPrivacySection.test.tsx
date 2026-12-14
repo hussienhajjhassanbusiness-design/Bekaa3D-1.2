@@ -19,9 +19,9 @@ const http = (status: number, code: string, raw: Record<string, unknown> = {}) =
 
 let client: QueryClient;
 
-function renderSection() {
+function renderSection(sessionUser: Record<string, unknown> = { id: "u-1" }) {
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  client.setQueryData(AUTH_SESSION_QUERY_KEY, { id: "u-1" });
+  client.setQueryData(AUTH_SESSION_QUERY_KEY, sessionUser);
   client.setQueryData(["orders", "list"], { items: [] });
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>
@@ -51,6 +51,20 @@ describe("accountApi", () => {
     const del = vi.spyOn(apiClient, "del").mockResolvedValue(undefined);
     await accountApi.deleteAccount("s3cret");
     expect(del).toHaveBeenCalledWith("/api/v1/me", { csrf: true, body: { current_password: "s3cret" } });
+  });
+
+  it("deletes a Google-only account with no password in the body (VS-051)", async () => {
+    const del = vi.spyOn(apiClient, "del").mockResolvedValue(undefined);
+    await accountApi.deleteAccount(null);
+    expect(del).toHaveBeenCalledWith("/api/v1/me", { csrf: true, body: {} });
+  });
+
+  it("asks for the Google re-confirmation again when it is missing or has expired", () => {
+    expect(describeDeleteAccountError(http(403, "REAUTH_REQUIRED"))).toEqual({
+      message: ACCOUNT_MESSAGES.reauthRequired,
+      passwordField: false,
+      reauthNeeded: true,
+    });
   });
 
   it("maps the export and deletion refusals", () => {
@@ -144,5 +158,80 @@ describe("AccountPrivacySection: account deletion", () => {
     await user.click(within(section).getByRole("button", { name: "Delete my account" }));
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete my account" }));
     expect(await within(section).findByText(ACCOUNT_MESSAGES.blockedOpenOrder)).toBeInTheDocument();
+  });
+});
+
+describe("AccountPrivacySection: an account with no password (Google, VS-051)", () => {
+  const googleOnly = { id: "u-1", hasPassword: false, googleLinked: true };
+
+  afterEach(() => {
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("asks to confirm with Google instead of a password, and cannot delete until then", () => {
+    window.history.replaceState(null, "", "/account/profile");
+    renderSection(googleOnly);
+    const section = screen.getByRole("region", { name: "Danger zone" });
+
+    expect(within(section).queryByLabelText("Current password")).toBeNull();
+    expect(within(section).getByRole("link", { name: "Confirm with Google" })).toHaveAttribute(
+      "href",
+      "/api/v1/auth/google/reauth?returnTo=%2Faccount%2Fprofile"
+    );
+    expect(within(section).getByRole("button", { name: "Delete my account" })).toBeDisabled();
+  });
+
+  it("after coming back from Google it deletes with no password, and cleans the address", async () => {
+    window.history.replaceState(null, "", "/account/profile?reauth=google");
+    const remove = vi.spyOn(accountApi, "deleteAccount").mockResolvedValue(undefined);
+    renderSection(googleOnly);
+    const user = userEvent.setup();
+    const section = screen.getByRole("region", { name: "Danger zone" });
+
+    expect(await within(section).findByText(ACCOUNT_MESSAGES.reauthDone)).toBeInTheDocument();
+    expect(window.location.search).toBe("");
+    expect(within(section).queryByRole("link", { name: "Confirm with Google" })).toBeNull();
+
+    await user.click(within(section).getByRole("button", { name: "Delete my account" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete my account" }));
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/"));
+    expect(remove).toHaveBeenCalledWith(null);
+  });
+
+  it("shows what went wrong when Google sent the visitor back with an error", async () => {
+    window.history.replaceState(null, "", "/account/profile?google_error=google_reauth_mismatch");
+    renderSection(googleOnly);
+    const section = screen.getByRole("region", { name: "Danger zone" });
+
+    expect(await within(section).findByText(/wasn.t the Google account linked/)).toBeInTheDocument();
+    expect(window.location.search).toBe("");
+  });
+
+  it("ignores a Google error code that is not ours", () => {
+    window.history.replaceState(null, "", "/account/profile?google_error=%3Cb%3Ex%3C%2Fb%3E");
+    renderSection(googleOnly);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("asks again when the server says the confirmation has expired", async () => {
+    window.history.replaceState(null, "", "/account/profile?reauth=google");
+    vi.spyOn(accountApi, "deleteAccount").mockRejectedValue(http(403, "REAUTH_REQUIRED"));
+    renderSection(googleOnly);
+    const user = userEvent.setup();
+    const section = screen.getByRole("region", { name: "Danger zone" });
+
+    await user.click(await within(section).findByRole("button", { name: "Delete my account" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete my account" }));
+
+    expect(await within(section).findByText(ACCOUNT_MESSAGES.reauthRequired)).toBeInTheDocument();
+    expect(within(section).getByRole("link", { name: "Confirm with Google" })).toBeInTheDocument();
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("an account that has a password still asks for it, even if it is also linked to Google", () => {
+    renderSection({ id: "u-1", hasPassword: true, googleLinked: true });
+    expect(screen.getByLabelText("Current password")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Confirm with Google" })).toBeNull();
   });
 });

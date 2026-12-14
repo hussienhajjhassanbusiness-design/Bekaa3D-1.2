@@ -278,7 +278,7 @@ async def test_a_pre_reset_challenge_never_leaves_a_usable_session_behind(
             select(PasswordResetTokenModel).where(PasswordResetTokenModel.user_id == user_id)
         )
 
-    assert user is not None
+    assert user is not None and user.password_hash is not None
     assert verify_password(password=NEW_PASSWORD, password_hash=user.password_hash)
     assert token is not None and token.used_at is not None
 

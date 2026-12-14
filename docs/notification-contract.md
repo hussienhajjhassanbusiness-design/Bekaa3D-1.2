@@ -241,6 +241,8 @@ provider (`EMAIL_PROVIDER`: `console` or `resend`) delivers it as
 `EMAIL_FROM_NAME <EMAIL_FROM>` with `EMAIL_REPLY_TO` as reply-to.
 
 - Written so far (subject, text and HTML): `verification_email`, `password_reset_email`,
+  `google_account_linked` (VS-051: payload `linked_at`; sent when a Google account is linked to an
+  existing account; a normal-priority email, not in the quota reserve),
   `order_payment_confirmed`, `order_checkout_expired`, `order_cash_placed`,
   `order_awaiting_payment`, `order_refund_issued`, `order_refund_cancelled`,
   `order_cancelled` (with the administrator's reason, ADR-043 R1), `admin_payment_alert`,

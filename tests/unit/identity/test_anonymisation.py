@@ -183,6 +183,7 @@ async def test_success_locks_in_order_then_writes_everything_once() -> None:
         "audit",
     ]
     assert world.saved is not None and world.saved.anonymized_at is not None
+    assert world.saved.password_hash is not None
     assert not verify_password(password=PASSWORD, password_hash=world.saved.password_hash)
     assert world.audit["action"] == "user.anonymized"
     assert world.audit["after_data"] == {

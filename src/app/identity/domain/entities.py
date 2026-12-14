@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
 
-from app.identity.domain.enums import MfaMethod, UserRole
+from app.identity.domain.enums import MfaMethod, OAuthProvider, UserRole
 from app.identity.domain.exceptions import (
     AccountAlreadyAnonymisedError,
     AlreadyVerifiedError,
@@ -23,7 +23,8 @@ from app.identity.domain.exceptions import (
 class User:
     id: UUID
     email: str
-    password_hash: str
+    # None for an account that signed up with Google and never set a password (VS-051).
+    password_hash: str | None
     role: UserRole
     email_verified_at: datetime | None
     is_active: bool
@@ -41,6 +42,10 @@ class User:
     @property
     def is_verified(self) -> bool:
         return self.email_verified_at is not None
+
+    @property
+    def has_password(self) -> bool:
+        return self.password_hash is not None
 
     @property
     def can_authenticate(self) -> bool:
@@ -67,6 +72,13 @@ class User:
         SEC-08 requires that, but revocation spans the whole `sessions` table
         and so belongs to the use case that owns both repositories."""
         self.password_hash = new_password_hash
+        self.updated_at = at
+
+    def remove_password(self, *, at: datetime) -> None:
+        """VS-051: drop the password of an account whose mailbox was never proven by the
+        person who set it (the pre-registration takeover). The caller also ends every
+        session and advances the epoch; this only clears the secret."""
+        self.password_hash = None
         self.updated_at = at
 
     def invalidate_credentials(self, at: datetime) -> None:
@@ -120,6 +132,20 @@ class User:
         self.is_active = False
         self.anonymized_at = at
         self.invalidate_credentials(at)
+
+
+@dataclass
+class OAuthIdentity:
+    """One external login linked to a user (VS-051). `subject` is the provider's stable id
+    for the person (Google's `sub`); the address it reported is kept only for support."""
+
+    id: UUID
+    user_id: UUID
+    provider: OAuthProvider
+    subject: str
+    email_at_link: str
+    created_at: datetime
+    last_login_at: datetime | None
 
 
 @dataclass

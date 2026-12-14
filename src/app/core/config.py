@@ -78,12 +78,33 @@ class Settings(BaseSettings):
     turnstile_secret: str = ""
     turnstile_timeout_seconds: float = 5.0
 
+    # VS-051 "Continue with Google". Off unless the flag is true AND both credentials are set;
+    # `google_login_available` is the one place that decides, and production needs none of
+    # these three to keep working.
+    google_oauth_enabled: bool = False
+    google_client_id: str = ""
+    google_client_secret: SecretStr = SecretStr("")
+
     sentry_dsn: str = ""
     log_level: str = "INFO"
 
     @property
     def is_production(self) -> bool:
         return self.environment == "production"
+
+    @property
+    def google_login_available(self) -> bool:
+        """True only when the flag is on and the OAuth client is fully configured."""
+        return (
+            self.google_oauth_enabled
+            and bool(self.google_client_id.strip())
+            and bool(self.google_client_secret.get_secret_value().strip())
+        )
+
+    @property
+    def google_login_misconfigured(self) -> bool:
+        """The flag is on but a credential is missing: treated as off, and logged at boot."""
+        return self.google_oauth_enabled and not self.google_login_available
 
 
 @lru_cache

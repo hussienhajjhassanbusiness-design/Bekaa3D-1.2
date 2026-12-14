@@ -50,6 +50,15 @@ _SENSITIVE_KEYS = frozenset(
         "contact_phone",
         "contact_phone_snapshot",
         "contact_phone_hash",
+        # VS-051: Google sign-in material. The authorization code, the PKCE verifier, the
+        # ID token and the client secret never reach a log line.
+        "id_token",
+        "authorization_code",
+        "code_verifier",
+        "client_secret",
+        "oauth_state",
+        "nonce",
+        "g_oauth",
     }
 )
 
@@ -70,7 +79,7 @@ _PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     (
         re.compile(
             r"(?i)(?<![\w])(password|new_password|current_password|token|secret|recovery_code"
-            r"|csrf_token|access_token|refresh_token)(['\"]?\s*+[:=]\s*+['\"]?)"
+            r"|csrf_token|access_token|refresh_token|id_token|code_verifier|client_secret)(['\"]?\s*+[:=]\s*+['\"]?)"
             r"([^'\"&\s,;)}\]]++)"
         ),
         r"\1\2" + REDACTED,
@@ -129,10 +138,13 @@ def redact_sensitive(
 
 
 _ADMIN_PREFIX = "/api/v1/admin"
+# VS-051: the Google callback URL carries the one-time authorization code and the state.
+_GOOGLE_PREFIX = "/api/v1/auth/google"
 
 
 class AdminQueryStringFilter(logging.Filter):
-    """Drop the query string from an access-log line for any admin path (BUG-39).
+    """Drop the query string from an access-log line for any admin path (BUG-39), and for
+    the Google sign-in paths, whose callback carries a one-time code (VS-051).
 
     uvicorn logs every request on `uvicorn.access` with the path *and* query
     string, through its own handler and formatter, so `redact_sensitive` never
@@ -152,7 +164,10 @@ class AdminQueryStringFilter(logging.Filter):
         args = record.args
         if isinstance(args, tuple) and len(args) == 5 and isinstance(args[2], str):
             path, separator, _query = args[2].partition("?")
-            if separator and (path == _ADMIN_PREFIX or path.startswith(_ADMIN_PREFIX + "/")):
+            if separator and any(
+                path == prefix or path.startswith(prefix + "/")
+                for prefix in (_ADMIN_PREFIX, _GOOGLE_PREFIX)
+            ):
                 record.args = (args[0], args[1], path, args[3], args[4])
         return True
 

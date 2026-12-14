@@ -15,12 +15,18 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.api.dependencies import client_ip, get_session
 from app.core.rate_limit import enforce_rate_limit
 from app.core.security import hash_ip
-from app.identity.public import User, current_verified_user, require_csrf
+from app.identity.public import (
+    GoogleLinkRecord,
+    User,
+    current_verified_user,
+    google_link_for_export,
+    require_csrf,
+)
 from app.platform.public import SqlAuditWriter
 from app.reporting.api.export_schemas import DataExportRead
 from app.reporting.api.session import query_canceled, report_unavailable, start_snapshot
 from app.reporting.application.data_export import export_sections
-from app.reporting.domain.data_export import FORMAT_VERSION, ExportProfile
+from app.reporting.domain.data_export import FORMAT_VERSION, ExportGoogleLink, ExportProfile
 from app.reporting.infrastructure.export_adapters import export_sources
 
 EXPORT_RATE_LIMIT: Final = 3
@@ -99,7 +105,7 @@ async def _resume(first: bytes, rest: AsyncGenerator[bytes]) -> AsyncIterator[by
         await rest.aclose()
 
 
-def _profile(user: User) -> ExportProfile:
+def _profile(user: User, google: GoogleLinkRecord | None) -> ExportProfile:
     return ExportProfile(
         id=user.id,
         email=user.email,
@@ -107,6 +113,15 @@ def _profile(user: User) -> ExportProfile:
         email_verified=user.is_verified,
         email_verified_at=user.email_verified_at,
         created_at=user.created_at,
+        has_password=user.has_password,
+        google=None
+        if google is None
+        else ExportGoogleLink(
+            subject=google.subject,
+            email_at_link=google.email_at_link,
+            linked_at=google.linked_at,
+            last_login_at=google.last_login_at,
+        ),
     )
 
 
@@ -136,8 +151,9 @@ async def export_my_data(
     """The first page is read before the audit row is written, so a failed read is a 503
     with no audit row, and nothing is sent unless the audit row commits."""
     now = datetime.now(UTC)
+    google = await google_link_for_export(session, user.id)
     chunks = _export_stream(
-        request.app.state.db_session_factory, user.id, export_head(_profile(user), now)
+        request.app.state.db_session_factory, user.id, export_head(_profile(user, google), now)
     )
     try:
         first = await anext(chunks)
