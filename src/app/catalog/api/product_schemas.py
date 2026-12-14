@@ -17,6 +17,7 @@ from app.catalog.api.schemas import MAX_NAME_LENGTH, ReferenceName
 from app.catalog.domain.enums import AcceptedPaymentMethods, ProductType, PurchaseMode
 from app.catalog.domain.product import Dimensions, Product, ProductAttributes
 from app.catalog.domain.product_image import ProductImage
+from app.catalog.domain.product_video import MAX_VIDEO_URL_LENGTH, canonical_video_url
 from app.core.text import (
     CONTROL_CHARACTER_MESSAGE,
     has_control_characters,
@@ -50,6 +51,10 @@ SeoDescription = Annotated[
     str, Field(max_length=MAX_SEO_DESCRIPTION_LENGTH), AfterValidator(reject_control_characters)
 ]
 HttpUrlText = Annotated[str, Field(max_length=MAX_URL_LENGTH, pattern=r"^https?://\S+$")]
+# ADR-059: any allowlisted YouTube/Vimeo link form is accepted and stored canonical.
+VideoUrl = Annotated[
+    str, Field(max_length=MAX_VIDEO_URL_LENGTH), AfterValidator(canonical_video_url)
+]
 Slug = Annotated[str, Field(min_length=1, max_length=MAX_NAME_LENGTH)]
 LeadTimeDays = Annotated[StrictInt, Field(ge=0, le=PG_INT_MAX)]
 PositiveInt = Annotated[StrictInt, Field(gt=0, le=PG_INT_MAX)]
@@ -80,6 +85,7 @@ class _ProductFields(BaseModel):
     seo_title: SeoTitle | None = None
     seo_description: SeoDescription | None = None
     og_image_url: HttpUrlText | None = None
+    video_url: VideoUrl | None = None
     purchase_mode: PurchaseMode | None = None
     accepted_payment_methods: AcceptedPaymentMethods | None = None
     material_id: UUID | None = None
@@ -179,6 +185,7 @@ class AdminProductDetail(BaseModel):
     seo_title: str | None
     seo_description: str | None
     og_image_url: str | None
+    video_url: str | None
     price: PriceRead
     is_visible: bool
     is_featured: bool

@@ -12,6 +12,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.platform.application.services.settings_reader import SettingsReader
+from app.platform.domain.email_quota import WARN_PERCENT_SETTING, EmailUsage
 from app.platform.domain.entities import AuditLogEntry, IpHashSalt
 from app.platform.domain.idempotency import (
     IDEMPOTENCY_TTL,
@@ -23,6 +24,7 @@ from app.platform.domain.idempotency import (
     request_hash,
 )
 from app.platform.infrastructure.audit_writer import SqlAuditWriter, SqlOutboxWriter
+from app.platform.infrastructure.email_usage import read_email_usage
 from app.platform.infrastructure.idempotency import SqlIdempotencyStore
 from app.platform.infrastructure.repositories import (
     AuditLogRepository,
@@ -33,10 +35,12 @@ from app.platform.infrastructure.repositories import (
 
 __all__ = [
     "IDEMPOTENCY_TTL",
+    "WARN_PERCENT_SETTING",
     "AuditLogEntry",
     "AuditLogRepository",
     "Claim",
     "Conflict",
+    "EmailUsage",
     "InProgress",
     "IpHashSalt",
     "NewClaim",
@@ -50,6 +54,7 @@ __all__ = [
     "delete_idempotency_records",
     "idempotency_store",
     "ip_hash_salt_store",
+    "read_email_usage",
     "request_hash",
     "settings_reader",
 ]

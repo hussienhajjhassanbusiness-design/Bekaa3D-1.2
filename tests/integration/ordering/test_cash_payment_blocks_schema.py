@@ -135,11 +135,11 @@ CASES: list[Case] = [
         lambda c, a: ([], pickup_order(c, a, contact_phone_snapshot="03 123 456")),
     ),
     Case(
-        "order-phone-foreign",
+        "order-phone-no-country-code",
         "orders",
         "ck_orders_contact_phone_e164",
         "23514",
-        lambda c, a: ([], pickup_order(c, a, contact_phone_snapshot="+33612345678")),
+        lambda c, a: ([], pickup_order(c, a, contact_phone_snapshot="+0612345678")),
     ),
     Case(
         "order-hash-not-hex",

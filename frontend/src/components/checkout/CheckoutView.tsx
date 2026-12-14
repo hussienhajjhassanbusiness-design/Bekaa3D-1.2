@@ -7,7 +7,7 @@ import { Alert } from "@/components/feedback/Alert";
 import { EmptyState } from "@/components/feedback/EmptyState";
 import { Button, buttonLinkClassName } from "@/components/forms/Button";
 import { TextAreaField } from "@/components/forms/TextAreaField";
-import { TextField } from "@/components/forms/TextField";
+import { PhoneField } from "@/components/forms/PhoneField";
 import { Container } from "@/components/ui/Container";
 import { Icon } from "@/components/ui/Icon";
 import { addressKeys } from "@/lib/addresses/addressKeys";
@@ -25,7 +25,6 @@ import { useCheckoutAttemptTracker } from "@/lib/checkout/checkoutIdempotency";
 import { adaptCheckoutRead, type CheckoutResultModel } from "@/lib/checkout/checkoutModel";
 import {
   EMPTY_CHECKOUT_FORM,
-  MAX_CONTACT_PHONE,
   MAX_CUSTOMER_NOTE,
   buildCheckoutRequest,
   mergeAcceptedPrices,
@@ -528,15 +527,11 @@ export function CheckoutView() {
             </p>
             {form.stlPhoneRequired && (
               <div className="mt-6">
-                <TextField
+                <PhoneField
                   label="Contact phone"
-                  hint="A Lebanese number, for example 70 123 456. We'll contact you on it to arrange payment."
-                  type="tel"
-                  autoComplete="tel"
-                  inputMode="tel"
-                  maxLength={MAX_CONTACT_PHONE}
+                  hint="Pick your country, then type your number. We'll contact you on it to arrange payment."
                   value={form.contactPhone}
-                  onChange={(event) => update({ contactPhone: event.target.value })}
+                  onChange={(contactPhone) => update({ contactPhone })}
                   error={fieldErrors.contactPhone}
                   disabled={submitting}
                 />

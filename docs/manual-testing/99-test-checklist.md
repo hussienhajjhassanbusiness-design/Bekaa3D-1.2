@@ -173,7 +173,7 @@ ClamAV must be healthy for uploads.
 - [ ] **NEG-13** [06](06-negotiation.md) — Customer counters 650 → `200`, `awaiting_admin`
 - [ ] **NEG-14** [06](06-negotiation.md) — Admin accepts with `expected_amount_cents: 650` → `200`, `accepted`, `agreed_amount` 650, `checkout_expires_at` ≈ now + 24 h, `responds_by: null`; customer `offer_accepted` email
 - [ ] **NEG-15** [06](06-negotiation.md) — Customer withdraws the accepted offer → `409 INVALID_STATE_TRANSITION`, `offer_status: accepted`
-- [ ] **NEG-16** [06](06-negotiation.md) — Second customer offers 600 on `dragon-stl`; admin rejects with a reason → `200`, `rejected`, `cooldown_until` ≈ now + 7 days; `offer_rejected` email
+- [ ] **NEG-16** [06](06-negotiation.md) — Second customer offers 600 on `dragon-stl`; admin rejects with a reason → `200`, `rejected`, `cooldown_until` ≈ now + 7 days; in-app `offer.rejected`, no email
 - [ ] **NEG-17** [06](06-negotiation.md) — Second customer offers again → `422 OFFER_COOLDOWN_ACTIVE`, `cooldown_until`
 - [ ] **NEG-18** [06](06-negotiation.md) — Second customer offers on `phone-stand-stl`, then withdraws → `200`, `withdrawn`; admins get an in-app `offer.withdrawn`
 - [ ] **NEG-19** [06](06-negotiation.md) — Admin sets `accepting_orders` false; customer submits an offer; admin counters an existing one → submit `503 ORDERS_PAUSED`; the counter still works (BR-040). Set it back
@@ -256,15 +256,15 @@ ClamAV must be healthy for uploads.
 - [ ] **FUL-08** [05](05-fulfillment.md) — Customer: `GET /admin/orders` → `404 NOT_FOUND`
 - [ ] **FUL-09** [05](05-fulfillment.md) — ORD-15 (cash, delivery) line: `in_production` → `200`; no customer email; order `in_progress`
 - [ ] **ORD-40** [03](03-ordering.md) — After FUL-09 moved ORD-15's line to `in_production`, the customer reads the order → the line still reads `pending`; `can_cancel: false`; no history entry for `in_production`
-- [ ] **FUL-10** [05](05-fulfillment.md) — Same line: `ready_to_ship` → `200`; `order_ready` email queued
-- [ ] **FUL-11** [05](05-fulfillment.md) — Same line: `shipped` → `200`; `order_shipped` email
+- [ ] **FUL-10** [05](05-fulfillment.md) — Same line: `ready_to_ship` → `200`; in-app `order.ready_to_ship`, no email
+- [ ] **FUL-11** [05](05-fulfillment.md) — Same line: `shipped` → `200`; in-app `order.shipped`, no email
 - [ ] **FUL-12** [05](05-fulfillment.md) — Same line: `delivered` → `409 INVALID_STATE_TRANSITION`, `reason: cash_handover_required`
 - [ ] **FUL-13** [05](05-fulfillment.md) — A fresh `pending` line: `shipped` (skipping steps) → `409`, `reason: not_a_legal_edge`, `fulfillment_status: pending`
 - [ ] **FUL-14** [05](05-fulfillment.md) — Unpaid online order line: `in_production` → `409`, `reason: payment_required`
 - [ ] **FUL-15** [05](05-fulfillment.md) — A `ready_to_ship` line: `cancelled` without `cancel_reason` → `409`, `reason: cancel_reason_required`
 - [ ] **FUL-16** [05](05-fulfillment.md) — A `ready_to_ship` line: `cancelled` with `cancel_reason: no_show` → `409`, `reason: cancel_reason_not_allowed`
-- [ ] **FUL-17** [05](05-fulfillment.md) — ORD-21's line (paid by PAY-01, delivery) through `in_production`, `ready_to_ship`, `shipped`, `delivered` → `200`; `order_delivered` email; order `completed` when every line is terminal
-- [ ] **FUL-18** [05](05-fulfillment.md) — A paid `shipped` line: `returned`, then `shipped` again → both `200`; `order_shipped` announced again
+- [ ] **FUL-17** [05](05-fulfillment.md) — ORD-21's line (paid by PAY-01, delivery) through `in_production`, `ready_to_ship`, `shipped`, `delivered` → `200`; in-app `order.delivered`, no email; order `completed` when every line is terminal
+- [ ] **FUL-18** [05](05-fulfillment.md) — A paid `shipped` line: `returned`, then `shipped` again → both `200`; `order.shipped` announced again in-app
 - [ ] **FUL-19** [05](05-fulfillment.md) — ORD-15 after FUL-11 (line `shipped`): handover with 4799 → `422 CASH_AMOUNT_MISMATCH`, `amount_due` 4800; nothing written
 - [ ] **FUL-20** [05](05-fulfillment.md) — Handover with exactly 4800 → `200`; line `delivered`; order `completed`; one `cash` payment `paid`; `order_delivered` email with a `cash_receipt`
 - [ ] **FUL-21** [05](05-fulfillment.md) — Handover again → `409`, `reason: already_recorded`

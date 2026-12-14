@@ -25,6 +25,7 @@ import unicodedata
 from dataclasses import dataclass
 from typing import Any, Final, TypeGuard
 
+from app.core.phone import InvalidPhoneNumberError, normalise_phone
 from app.core.text import has_control_characters, json_contains_nul
 from app.platform.domain.enums import SettingType
 from app.platform.domain.exceptions import InvalidSettingValueError, SettingNotFoundError
@@ -39,7 +40,6 @@ SettingValue = bool | int | str | dict[str, Any] | list[Any] | None
 # one of them.
 # ASCII digits only: `\d` would also match Arabic-Indic and full-width digits,
 # which no dialler or wa.me link accepts (BUG-34).
-_E164 = re.compile(r"^\+[1-9][0-9]{0,14}$")
 
 _FORMAT_FREE: Final = "free"
 _FORMAT_E164: Final = "e164"
@@ -210,6 +210,40 @@ _DEFINITIONS: Final[tuple[SettingDefinition, ...]] = (
         unit="unpaid manual orders per customer",
         minimum=1,
         maximum=10,
+    ),
+    # ADR-058: the outbox's sending quota, counted per UTC day and month.
+    SettingDefinition(
+        key="email_monthly_limit",
+        type=SettingType.INTEGER,
+        description=(
+            "Emails the outbox may send per UTC month; the last 5 percent is kept for "
+            "verification, password reset and urgent payment alerts (ADR-058)."
+        ),
+        default=1_000,
+        unit="emails per UTC month",
+        minimum=20,  # so the 5 percent reserve is at least one email
+        maximum=1_000_000,
+    ),
+    SettingDefinition(
+        key="email_daily_limit",
+        type=SettingType.INTEGER,
+        description="Emails the outbox may send per UTC day (ADR-058).",
+        default=100,
+        unit="emails per UTC day",
+        minimum=1,
+        maximum=100_000,
+    ),
+    SettingDefinition(
+        key="email_warn_percent",
+        type=SettingType.INTEGER,
+        description=(
+            "Share of the monthly email limit at which administrators are warned in-app; "
+            "a second warning follows at 95 percent (ADR-058)."
+        ),
+        default=80,
+        unit="percent",
+        minimum=1,
+        maximum=94,  # below the fixed 95 percent warning
     ),
     SettingDefinition(
         key="cash_max_order_total",
@@ -396,18 +430,24 @@ def _validate_string(
     if not "".join(ch for ch in trimmed if unicodedata.category(ch) != "Cf").strip():
         reasons.append("value must not be empty or whitespace only")
         return None
+    if definition.text_format == _FORMAT_E164:
+        trimmed = _e164(trimmed, reasons)
     if definition.max_length is not None and len(trimmed) > definition.max_length:
         reasons.append(f"value must be at most {definition.max_length} characters")
-    if definition.text_format == _FORMAT_E164 and not _E164.match(trimmed):
-        reasons.append(
-            "value must be a canonical E.164 number: a leading '+', then up to 15 digits, "
-            "with no spaces or separators"
-        )
     if definition.text_format == _FORMAT_HERO_IMAGE_KEY and not _HERO_IMAGE_KEY_SHAPE.match(
         trimmed
     ):
         reasons.append("value must be a hero image storage key")
     return trimmed
+
+
+def _e164(text: str, reasons: list[str]) -> str:
+    """Stored canonical, so a `wa.me` link never depends on how it was typed (ADR-038 d24)."""
+    try:
+        return normalise_phone(text)
+    except InvalidPhoneNumberError:
+        reasons.append("value must be a valid phone number with its country code")
+        return text
 
 
 def validate_value(key: str, value: SettingValue) -> SettingValue:

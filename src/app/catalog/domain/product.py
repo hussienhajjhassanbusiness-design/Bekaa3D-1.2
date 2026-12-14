@@ -6,6 +6,7 @@ from uuid import UUID
 
 from app.catalog.domain.enums import AcceptedPaymentMethods, ProductType, PurchaseMode
 from app.catalog.domain.exceptions import ArchivedValueNotMutableError, ProductValidationError
+from app.catalog.domain.product_video import InvalidVideoUrlError, canonical_video_url
 
 ENTITY_TYPE = "Product"
 CURRENCY = "USD"
@@ -61,6 +62,7 @@ class ProductAttributes:
     seo_title: str | None = None
     seo_description: str | None = None
     og_image_url: str | None = None
+    video_url: str | None = None
     is_visible: bool = False
     is_featured: bool = False
     is_available: bool = True
@@ -105,6 +107,7 @@ def check_product(product_type: ProductType, attrs: ProductAttributes) -> None:
         errors["price"] = "amount_cents must be zero or more"
     if attrs.currency != CURRENCY:
         errors["price"] = f"currency must be {CURRENCY}"
+    _check_video(errors, attrs.video_url)
     if product_type is ProductType.PHYSICAL:
         for name in PHYSICAL_REQUIRED_FIELDS:
             if getattr(attrs, name) is None:
@@ -119,6 +122,18 @@ def check_product(product_type: ProductType, attrs: ProductAttributes) -> None:
                 errors[name] = "is not allowed on a digital file product"
     if errors:
         raise ProductValidationError(errors)
+
+
+def _check_video(errors: dict[str, str], video_url: str | None) -> None:
+    """Stored links are canonical (ADR-059); the API canonicalises before this runs."""
+    if video_url is None:
+        return
+    try:
+        if canonical_video_url(video_url) == video_url:
+            return
+    except InvalidVideoUrlError:
+        pass
+    errors["video_url"] = "must be a YouTube or Vimeo video link"
 
 
 def _check_bound(errors: dict[str, str], name: str, value: int | None, minimum: int) -> None:

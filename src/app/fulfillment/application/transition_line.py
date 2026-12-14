@@ -40,14 +40,16 @@ async def transition_line(
     request_id: str | None,
     ip_hash: str | None,
     cancel_reason: CancelReason | None = None,
+    message: str | None = None,
 ) -> OrderStatus:
+    """`message` (the customer's) is for `-> cancelled` only; `note` goes to the history."""
     if target is OrderItemStatus.CANCELLED:
         outcome = await cancel_line_by_admin(
             CancelDeps(orders, payments, audit, notices),
             order_id=order_id,
             item_id=item_id,
             cancel_reason=cancel_reason,
-            ctx=CancelContext(admin_id, at, note, request_id, ip_hash),
+            ctx=CancelContext(admin_id, at, note, request_id, ip_hash, message),
         )
         return outcome.order_status
     locked = await orders.lock(order_id)

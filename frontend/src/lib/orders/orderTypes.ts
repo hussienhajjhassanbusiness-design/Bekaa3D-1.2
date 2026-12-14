@@ -95,6 +95,8 @@ export interface OrderLineReadDTO {
   // STL: when the administrator emailed the file (ADR-019 manual delivery).
   fulfilled_at: string | null;
   cancelled_at: string | null;
+  // The administrator's reason, when they cancelled this line.
+  cancel_message?: string | null;
   // Physical only: the first "I got it" / first problem report (VS-029b).
   receipt_confirmed_at: string | null;
   problem_reported_at: string | null;

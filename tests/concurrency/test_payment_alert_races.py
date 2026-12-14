@@ -85,4 +85,5 @@ async def test_two_late_captures_at_once_alert_each_admin_exactly_once(
     assert (state.status, state.captured_amount_cents) == ("failed", 900)
     assert (state.late_audits, state.alerts) == (1, 1)
     assert len(per_admin) == len(admins) >= 2
-    assert all((row.notifications, row.emails) == (1, 1) for row in per_admin), per_admin
+    # A late capture is in-app only (ADR-058): one notice, no email.
+    assert all((row.notifications, row.emails) == (1, 0) for row in per_admin), per_admin

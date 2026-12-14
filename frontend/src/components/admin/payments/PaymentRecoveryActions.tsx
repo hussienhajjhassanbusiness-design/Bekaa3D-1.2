@@ -11,10 +11,15 @@ import { TextAreaField } from "@/components/forms/TextAreaField";
 import { TextField } from "@/components/forms/TextField";
 import { adminPaymentsApi } from "@/lib/admin/payments/adminPaymentsApi";
 import { REFUND_TEXT_MAX } from "@/lib/admin/payments/adminPaymentPresentation";
-import type { AdminPaymentDetailDTO } from "@/lib/admin/payments/adminPaymentTypes";
+import type {
+  AdminPaymentDetailDTO,
+  ReceivedVia,
+  RecordCaptureRequestDTO,
+} from "@/lib/admin/payments/adminPaymentTypes";
 import { useRefundAttemptTracker } from "@/lib/admin/payments/refundIdempotency";
 import { useAdminFinancialWrite } from "@/lib/admin/payments/useAdminPayments";
 import { plural } from "@/lib/shared/plural";
+import { ReceivedViaFields, receivedViaErrors, receivedViaBody, type ReceivedViaErrors } from "./ReceivedViaFields";
 
 const REASON_MIN = 10;
 export const RELEASE_HINT = "Cancels this unpaid order when the customer won't pay. Nothing is charged.";
@@ -159,20 +164,28 @@ function RecordCapture({ detail, open, setOpen }: Control) {
   const [cents, setCents] = useState<number | null>(null);
   const [reference, setReference] = useState("");
   const [reason, setReason] = useState("");
-  const [errors, setErrors] = useState<{ amount?: string; reference?: string; reason?: string }>({});
+  const [via, setVia] = useState<ReceivedVia | "">("");
+  const [viaOther, setViaOther] = useState("");
+  const [errors, setErrors] = useState<
+    { amount?: string; reference?: string; reason?: string } & ReceivedViaErrors
+  >({});
   const [refundId, setRefundId] = useState<string | null>(null);
+  // manual: the transaction code or link is optional and the method is required (ADR-049 d15).
+  const manual = detail.payment.provider === "manual";
 
   async function confirm() {
     const next: typeof errors = {};
     if (cents === null || cents <= 0) next.amount = "Enter the amount the dashboard shows captured.";
-    if (!reference.trim()) next.reference = "Enter the dashboard reference.";
+    if (!manual && !reference.trim()) next.reference = "Enter the dashboard reference.";
+    if (manual) Object.assign(next, receivedViaErrors(via, viaOther));
     if (reason.trim().length < REASON_MIN) next.reason = `Explain in at least ${REASON_MIN} characters.`;
     setErrors(next);
     if (Object.keys(next).length > 0) return;
-    const body = {
+    const body: RecordCaptureRequestDTO = {
       captured_amount_cents: cents ?? 0,
       captured_currency: detail.payment.currency,
-      dashboard_reference: reference.trim(),
+      ...(reference.trim() ? { dashboard_reference: reference.trim() } : {}),
+      ...(manual ? receivedViaBody(via, viaOther) : {}),
       reason: reason.trim(),
     };
     const key = tracker.keyFor(JSON.stringify({ payment: detail.payment.id, ...body }));
@@ -231,8 +244,11 @@ function RecordCapture({ detail, open, setOpen }: Control) {
           onChangeCents={setCents}
           error={errors.amount}
         />
+        {manual && (
+          <ReceivedViaFields via={via} viaOther={viaOther} onVia={setVia} onViaOther={setViaOther} errors={errors} />
+        )}
         <TextField
-          label="Dashboard reference"
+          label={manual ? "Transaction code or link (optional)" : "Dashboard reference"}
           maxLength={255}
           value={reference}
           onChange={(e) => setReference(e.target.value)}

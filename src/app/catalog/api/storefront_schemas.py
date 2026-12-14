@@ -11,6 +11,7 @@ from app.catalog.api.product_image_schemas import media_url
 from app.catalog.api.product_schemas import DimensionsRead, PriceRead
 from app.catalog.domain.enums import AcceptedPaymentMethods, ProductType, PurchaseMode
 from app.catalog.domain.product_image import ProductImage
+from app.catalog.domain.product_video import VideoProvider, parse_video_url
 from app.catalog.domain.promotions import AppliedPromotion, DiscountType
 from app.catalog.domain.storefront import FacetRef, StorefrontProduct
 
@@ -29,6 +30,20 @@ class PublicImage(BaseModel):
             alt_text=image.alt_text,
             is_cover=image.is_cover,
         )
+
+
+class ProductVideoRead(BaseModel):
+    """ADR-059: the page embeds `embed_url` only; it is always on one of the two player hosts."""
+
+    provider: VideoProvider
+    embed_url: str
+
+    @classmethod
+    def from_url(cls, video_url: str | None) -> Self | None:
+        if video_url is None:
+            return None
+        video = parse_video_url(video_url)
+        return cls(provider=video.provider, embed_url=video.embed_url)
 
 
 class CategorySummary(BaseModel):
@@ -153,6 +168,7 @@ class ProductDetail(ProductListItem):
     seo_title: str | None
     seo_description: str | None
     og_image_url: str | None
+    video: ProductVideoRead | None
     dimensions: DimensionsRead | None
     production_lead_time_days: int | None
     batch_size: int | None
@@ -176,6 +192,7 @@ class ProductDetail(ProductListItem):
                 "seo_title": a.seo_title,
                 "seo_description": a.seo_description,
                 "og_image_url": a.og_image_url,
+                "video": ProductVideoRead.from_url(a.video_url),
                 "dimensions": DimensionsRead(**a.dimensions.as_dict()) if a.dimensions else None,
                 "production_lead_time_days": a.production_lead_time_days,
                 "batch_size": a.batch_size,

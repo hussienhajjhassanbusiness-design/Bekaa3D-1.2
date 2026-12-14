@@ -113,7 +113,8 @@ async def test_customer_accept_freezes_the_agreed_amount(
     state = await offer_state(db_engine, offer)
     assert state["accepted_at"] == at
     effects = await side_effects(db_engine, offer)
-    assert (effects["audits"], effects["emails"]) == (["offer.accepted"], ["offer_accepted"])
+    # The customer accepted, so no email: the administrators hear in-app (ADR-058).
+    assert (effects["audits"], effects["emails"]) == (["offer.accepted"], [])
 
 
 async def test_accept_caps_the_agreed_amount_at_todays_list_price(

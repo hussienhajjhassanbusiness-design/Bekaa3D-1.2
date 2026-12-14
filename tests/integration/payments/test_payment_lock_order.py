@@ -28,7 +28,8 @@ from tests.integration.payments.verification_support import (
 
 pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("configured_app")]
 _WRITE = re.compile(r"^(INSERT INTO|UPDATE|DELETE FROM) (\w+)")
-# VS-024 3.5: the late-capture alert's audit row, then a notification and an email per admin.
+# VS-024 3.5: the late-capture alert's audit row, then a notification per admin (no email,
+# ADR-058).
 ALERT = "alert"
 
 
@@ -72,7 +73,7 @@ async def test_apply_locks_orders_then_lines_then_payments_and_nothing_else(
     await create_user(db_session, role=UserRole.ADMIN)
     admins = len(await active_administrator_contacts(db_session))
     await db_session.commit()
-    alert = ["INSERT audit_logs", *["INSERT notifications", "INSERT email_outbox"] * admins]
+    alert = ["INSERT audit_logs", *["INSERT notifications"] * admins]
     expected_writes = [w for e in expected_writes for w in (alert if e == ALERT else [e])]
     with captured(db_engine.sync_engine) as statements:
         async with async_sessionmaker(db_engine)() as session, session.begin():

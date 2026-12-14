@@ -1,7 +1,7 @@
 "use client";
 
 import { fieldControlClasses } from "@/components/forms/fieldStyles";
-import type { FormEvent } from "react";
+import type { FormEvent, ReactNode } from "react";
 import { TextField } from "@/components/forms/TextField";
 import { SelectField } from "@/components/forms/SelectField";
 import { MoneyInput } from "@/components/forms/MoneyInput";
@@ -26,6 +26,8 @@ export interface ProductFormProps {
   isSubmitting?: boolean;
   submitLabel?: string;
   onSubmit: () => void;
+  // Rendered after the video section, e.g. the new-product image picker.
+  extraSection?: ReactNode;
 }
 
 const PURCHASE_MODE_OPTIONS: { value: PurchaseMode; label: string }[] = [
@@ -60,6 +62,7 @@ export function ProductForm({
   isSubmitting = false,
   submitLabel = "Save",
   onSubmit,
+  extraSection,
 }: ProductFormProps) {
   function patch(partial: Partial<ProductFormValues>) {
     onChange({ ...value, ...partial });
@@ -250,6 +253,22 @@ export function ProductForm({
             </div>
           </section>
         )}
+
+        <section className="flex flex-col gap-4 rounded-card border border-outline-variant/40 bg-surface-container-lowest p-5 shadow-sm tablet:p-6">
+          <h2 className="font-headline text-headline-md text-on-surface">Video</h2>
+          <TextField
+            label="Video link (optional)"
+            type="url"
+            inputMode="url"
+            placeholder="https://www.youtube.com/watch?v=…"
+            hint="A YouTube or Vimeo link. It plays on the product page; video files can't be uploaded."
+            value={value.videoUrl}
+            onChange={(e) => patch({ videoUrl: e.target.value })}
+            error={fieldErrors?.videoUrl}
+          />
+        </section>
+
+        {extraSection}
 
         <section className="flex flex-col gap-4 rounded-card border border-outline-variant/40 bg-surface-container-lowest p-5 shadow-sm tablet:p-6">
           <h2 className="font-headline text-headline-md text-on-surface">SEO</h2>

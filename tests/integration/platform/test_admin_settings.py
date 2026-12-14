@@ -145,12 +145,12 @@ async def test_the_list_returns_every_setting_ordered_by_key(db_session: AsyncSe
 
     with TestClient(app) as client:
         await _admin_session(client, db_session)
-        body = client.get(SETTINGS_PATH).json()
+        body = client.get(SETTINGS_PATH, params={"limit": 100}).json()
 
     keys = [item["key"] for item in body["items"]]
     assert set(keys) == set(REGISTRY)
     assert keys == sorted(keys)
-    # Twelve rows fit inside the default page of 20.
+    # Twenty-two rows (ADR-058) need more than the default page of 20.
     assert body["next_cursor"] is None
 
 

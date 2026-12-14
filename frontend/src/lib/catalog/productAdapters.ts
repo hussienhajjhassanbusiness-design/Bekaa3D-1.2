@@ -10,6 +10,7 @@ import type {
   PublicImage,
   PurchaseMode,
 } from "./productTypes";
+import { safeVideoEmbedUrl } from "./productVideo";
 
 // #ARCHITECTURE-PRODUCT-DISPLAY-MODEL
 //
@@ -79,6 +80,7 @@ export interface ProductCapabilitiesModel {
 export interface ProductDetailModel extends ProductCardModel {
   description: string | null;
   images: readonly ProductGalleryImageModel[];
+  videoEmbedUrl: string | null;
   dimensions: ProductDimensionsModel | null;
   productionLeadTimeDays: number | null;
   batchSize: number | null;
@@ -149,6 +151,7 @@ export function toProductDetailModel(detail: ProductDetail): ProductDetailModel 
       src: image.url,
       alt: image.alt_text ?? detail.name,
     })),
+    videoEmbedUrl: safeVideoEmbedUrl(detail.video?.embed_url),
     dimensions: toDimensions(detail.dimensions),
     productionLeadTimeDays: detail.production_lead_time_days,
     batchSize: detail.batch_size,

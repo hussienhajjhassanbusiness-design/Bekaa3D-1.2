@@ -46,6 +46,8 @@ class AdminPaymentRow:
     late_captured_at: datetime | None
     unprocessed_event_count: int
     needs_manual_confirmation: bool
+    received_via: str | None = None
+    received_via_other: str | None = None
 
 
 @dataclass(frozen=True)
@@ -94,6 +96,8 @@ _COLUMNS = (
     _P.late_captured_at,
     _unprocessed.label("unprocessed_event_count"),
     _awaiting_manual.label("needs_manual_confirmation"),
+    _P.received_via,
+    _P.received_via_other,
 )
 
 

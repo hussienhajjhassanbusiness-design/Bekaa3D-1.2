@@ -146,7 +146,7 @@ sequenceDiagram
     Note over API: no payment row, no hold - email order_cash_placed
     A->>API: POST /admin/orders/{id}/items/{item}/transition in_production
     A->>API: ... ready_to_ship, then shipped
-    Note over API: emails order_ready, order_shipped (in_production is silent)
+    Note over API: in-app order.ready_to_ship, order.shipped (in_production is silent)
     A->>API: POST /admin/orders/{id}/cash-handover {amount_cents = live total}
     API-->>A: 200, lines delivered, one cash payment paid, order completed
     C->>API: POST /me/orders/{id}/confirm-receipt (optional)
@@ -452,11 +452,11 @@ docker compose start worker
   `#token=`. Send it to `POST /auth/verify-email` or `/auth/password-reset/confirm`.
 - To see every email a flow produced: `select template, status, payload from email_outbox order by created_at desc limit 10;`
 - Templates in use: `verification_email`, `password_reset_email`, `order_awaiting_payment`,
-  `order_cash_placed`, `order_payment_confirmed`, `order_checkout_expired`, `order_ready`,
-  `order_shipped`, `order_ready_for_pickup`, `order_delivered`, `order_picked_up`,
+  `order_cash_placed`, `order_payment_confirmed`, `order_checkout_expired`,
+  `order_ready_for_pickup`, `order_delivered` / `order_picked_up` (cash handover only),
   `order_stl_delivered`, `order_cancelled`, `order_refund_issued`, `order_refund_cancelled`,
-  `offer_countered`, `offer_accepted`, `offer_rejected`, `offer_expiring_soon`,
-  `admin_payment_alert`.
+  `offer_countered`, `offer_accepted` (administrator's accept only), `admin_payment_alert`
+  (chargeback and refund integrity only) and `admin_email_digest` (ADR-058).
 
 ### 4.7 Rate limits and the Redis reset
 

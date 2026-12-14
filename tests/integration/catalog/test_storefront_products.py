@@ -340,7 +340,7 @@ LIST_KEYS = {
     "review_count", "is_featured", "list_price", "promotion",
 }  # fmt: skip
 DETAIL_KEYS = LIST_KEYS | {
-    "description", "images", "seo_title", "seo_description", "og_image_url", "dimensions",
+    "description", "images", "seo_title", "seo_description", "og_image_url", "video", "dimensions",
     "production_lead_time_days", "batch_size", "max_quantity_per_line", "capabilities",
 }  # fmt: skip
 
@@ -466,3 +466,32 @@ async def test_a_disabled_material_still_shows_on_its_product(db_session: AsyncS
     with client_for(main_app) as client:
         detail = _get(client, f"{PRODUCTS}/{product.slug}")
     assert detail["material"]["id"] == str(refs.materials[0].id)
+
+
+@pytest.mark.parametrize(
+    ("stored", "provider", "embed"),
+    [
+        (
+            "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+            "youtube",
+            "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ",
+        ),
+        (
+            "https://vimeo.com/76979871/a1b2c3d4e5",
+            "vimeo",
+            "https://player.vimeo.com/video/76979871?h=a1b2c3d4e5&dnt=1",
+        ),
+    ],
+)
+async def test_a_video_is_served_only_as_a_privacy_player_embed(
+    db_session: AsyncSession, stored: str, provider: str, embed: str
+) -> None:
+    """ADR-059: the stored watch link never reaches the page, only the player URL."""
+    refs = await seed_refs(db_session)
+    product = await seed_product(db_session, refs, type=ProductType.STL, video_url=stored)
+    plain = await seed_product(db_session, refs)
+    with client_for(main_app) as client:
+        detail = _get(client, f"{PRODUCTS}/{product.slug}")
+        without = _get(client, f"{PRODUCTS}/{plain.slug}")
+    assert detail["video"] == {"provider": provider, "embed_url": embed}
+    assert without["video"] is None

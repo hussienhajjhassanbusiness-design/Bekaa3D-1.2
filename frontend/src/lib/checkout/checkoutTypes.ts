@@ -45,7 +45,7 @@ export interface CheckoutRequestDTO {
   payment_provider?: string;
   fulfillment_method?: FulfillmentMethod;
   address_id?: string;
-  // <= 32 chars, a Lebanese number; the server normalises it to E.164.
+  // <= 32 chars, `+<code> <number>` from any country; the server normalises it to E.164.
   contact_phone?: string;
   // <= 1000 chars.
   customer_note?: string;

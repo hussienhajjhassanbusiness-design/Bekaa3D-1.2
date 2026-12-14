@@ -5,7 +5,7 @@ import { Alert } from "@/components/feedback/Alert";
 import { LoadingSpinner } from "@/components/feedback/LoadingSpinner";
 import { Icon } from "@/components/ui/Icon";
 import { describeAdminError } from "@/lib/admin/adminErrorMessages";
-import { TODO_ITEMS, useAdminToDo } from "@/lib/admin/todo/adminTodoApi";
+import { TODO_ITEMS, describeEmailUsage, useAdminToDo, type EmailUsageDTO } from "@/lib/admin/todo/adminTodoApi";
 
 // /admin: what needs doing, one card per work list, each linking to it (walkthrough A2).
 export function AdminToDoView() {
@@ -58,6 +58,21 @@ export function AdminToDoView() {
           })}
         </ul>
       )}
+      {data && <EmailUsageTile usage={data.emails} />}
     </>
+  );
+}
+
+// ADR-058: sends against the limits; it links to Settings, where the limits are changed.
+function EmailUsageTile({ usage }: { usage: EmailUsageDTO }) {
+  const { line, note } = describeEmailUsage(usage);
+  return (
+    <Link
+      href="/admin/settings"
+      className="mt-6 flex flex-col gap-1 rounded-card border border-outline-variant/40 bg-surface-container-lowest p-5 shadow-sm transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+    >
+      <span className="font-headline text-title-sm text-on-surface">{line}</span>
+      <span className="text-body-md text-on-surface-variant">{note}</span>
+    </Link>
   );
 }

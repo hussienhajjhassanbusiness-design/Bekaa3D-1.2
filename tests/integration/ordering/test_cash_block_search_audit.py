@@ -7,7 +7,7 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
-from app.core.phone import normalise_lebanese_phone
+from app.core.phone import normalise_phone
 from app.core.security import hash_phone
 from app.main import app as main_app
 from tests.integration.deep_support import client_for, create_user, csrf, mfa_admin
@@ -53,5 +53,5 @@ async def test_a_search_is_audited_without_the_phone_or_its_hash(
         "block_ids": block_ids,
     }
     stored = json.dumps([row.before_data, row.after_data])
-    for secret in (phone, normalise_lebanese_phone(phone), spaced(phone), hash_phone(phone)):
+    for secret in (phone, normalise_phone(phone), spaced(phone), hash_phone(phone)):
         assert secret not in stored

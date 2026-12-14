@@ -503,7 +503,7 @@ async def test_confirm_refusals_status_provider_reference_cash_reason_and_limit(
     )
     assert (mismatch.status_code, mismatch.json()["code"]) == (409, "PAYMENT_REFERENCE_MISMATCH")
     assert (cash_response.status_code, cash_response.json()["reason"]) == (409, "cash_payment")
-    assert (no_reason.status_code, no_reason.json()["code"]) == (422, "VALIDATION_ERROR")
+    assert (no_reason.status_code, no_reason.json()["code"]) == (422, "CONFIRM_REASON_REQUIRED")
     assert unknown.status_code == 404
     assert (limited.status_code, limited.json()["code"]) == (429, "RATE_LIMITED")
 

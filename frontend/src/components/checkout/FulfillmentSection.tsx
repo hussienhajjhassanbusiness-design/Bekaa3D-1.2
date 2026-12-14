@@ -4,12 +4,11 @@ import Link from "next/link";
 import { useId } from "react";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { Button } from "@/components/forms/Button";
-import { TextField } from "@/components/forms/TextField";
+import { PhoneField } from "@/components/forms/PhoneField";
 import { Icon } from "@/components/ui/Icon";
 import type { AddressModel } from "@/lib/addresses/addressModel";
 import { FULFILLMENT_COPY } from "@/lib/checkout/checkoutCopy";
 import type { PickupOption } from "@/lib/checkout/checkoutEligibility";
-import { MAX_CONTACT_PHONE } from "@/lib/checkout/checkoutPayload";
 import type { FulfillmentMethod } from "@/lib/checkout/checkoutTypes";
 import { CheckoutAddressDialog } from "./CheckoutAddressDialog";
 import { CheckoutStepHeading } from "./CheckoutStepHeading";
@@ -235,15 +234,11 @@ function PickupDetails({ pickup, contactPhone, onContactPhoneChange, errors, dis
           )}
         </div>
       </div>
-      <TextField
+      <PhoneField
         label="Contact phone"
-        hint="A Lebanese number, for example 70 123 456. We'll use it to arrange your pickup."
-        type="tel"
-        autoComplete="tel"
-        inputMode="tel"
-        maxLength={MAX_CONTACT_PHONE}
+        hint="Pick your country, then type your number. We'll use it to arrange your pickup."
         value={contactPhone}
-        onChange={(event) => onContactPhoneChange(event.target.value)}
+        onChange={onContactPhoneChange}
         error={errors.contactPhone}
         disabled={disabled}
       />

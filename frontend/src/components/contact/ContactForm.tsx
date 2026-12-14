@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { z } from "zod";
-import { useFormContext } from "react-hook-form";
+import { Controller, useFormContext } from "react-hook-form";
 import { Form } from "@/components/forms/Form";
 import { TextField } from "@/components/forms/TextField";
+import { PhoneField } from "@/components/forms/PhoneField";
 import { TextAreaField } from "@/components/forms/TextAreaField";
 import { Button } from "@/components/forms/Button";
 import { Alert } from "@/components/feedback/Alert";
@@ -68,6 +69,7 @@ const SUCCESS_MESSAGE = "Thanks — your message has been sent. We'll reply by e
 function ContactFields({ captcha }: { captcha: ReactNode }) {
   const {
     register,
+    control,
     formState: { errors, isSubmitting },
   } = useFormContext<ContactFormValues>();
   return (
@@ -94,14 +96,22 @@ function ContactFields({ captcha }: { captcha: ReactNode }) {
           />
         </div>
         <div className="min-w-0">
-          <TextField
-            label="Phone (optional)"
-            type="tel"
-            autoComplete="tel"
-            maxLength={CONTACT_LIMITS.phone}
-            error={errors.phone?.message}
-            {...register("phone")}
-          />
+<Controller
+              name="phone"
+              control={control}
+              render={({ field }) => (
+                <PhoneField
+                  label="Phone (optional)"
+                  error={errors.phone?.message}
+                  name={field.name}
+                  value={field.value ?? ""}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  ref={field.ref}
+                  disabled={field.disabled}
+                />
+              )}
+            />
         </div>
         <div className="min-w-0">
           <TextField

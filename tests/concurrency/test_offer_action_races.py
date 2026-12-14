@@ -221,12 +221,13 @@ async def test_overlapping_checkout_expiry_runs_close_once(db_engine: AsyncEngin
     assert await _rounds_and_audits(db_engine, offer) == (2, 1)
 
 
-async def _reminder_emails(engine: AsyncEngine, offer: uuid.UUID) -> int:
+async def _reminders(engine: AsyncEngine, offer: uuid.UUID) -> int:
+    """In-app since ADR-058: the reminder is a notification, never an email."""
     async with engine.connect() as conn:
         sent = await conn.scalar(
             text(
-                "SELECT count(*) FROM email_outbox WHERE payload->>'offer_id' = :s "
-                "AND template = 'offer_expiring_soon'"
+                "SELECT count(*) FROM notifications WHERE payload->>'offer_id' = :s "
+                "AND payload->>'event' = 'offer.expiring_soon'"
             ),
             {"s": str(offer)},
         )
@@ -235,14 +236,12 @@ async def _reminder_emails(engine: AsyncEngine, offer: uuid.UUID) -> int:
 
 def _remind(offer: uuid.UUID, now: datetime) -> Action:
     def run(deps: OfferDeps) -> Awaitable[object]:
-        return remind_offer(
-            deps.offers, deps.products, deps.notifier, deps.mailer, offer_id=offer, now=now
-        )
+        return remind_offer(deps.offers, deps.products, deps.notifier, offer_id=offer, now=now)
 
     return run
 
 
-async def test_two_reminder_runs_at_once_send_one_email(db_engine: AsyncEngine) -> None:
+async def test_two_reminder_runs_at_once_send_one_reminder(db_engine: AsyncEngine) -> None:
     """ADR-035 d3: clearing `remind_at` under the row lock is the receipt."""
     now = datetime.now(UTC)
     _, _, offer = await _seed(
@@ -250,7 +249,7 @@ async def test_two_reminder_runs_at_once_send_one_email(db_engine: AsyncEngine) 
     )
     results = await _race(db_engine, _remind(offer, now), _remind(offer, now))
     assert sorted(map(bool, results)) == [False, True]
-    assert await _reminder_emails(db_engine, offer) == 1
+    assert await _reminders(db_engine, offer) == 1
 
 
 async def test_a_reminder_racing_an_accept_never_undoes_it(db_engine: AsyncEngine) -> None:
@@ -296,7 +295,7 @@ async def test_the_job_skips_a_locked_offer_instead_of_waiting(
 
     async def written() -> tuple[int, int, int]:
         rounds, audits = await _rounds_and_audits(db_engine, offer)
-        return rounds, audits, await _reminder_emails(db_engine, offer)
+        return rounds, audits, await _reminders(db_engine, offer)
 
     async with factory() as holder, holder.begin():
         await holder.execute(text("SELECT 1 FROM offers WHERE id = :o FOR UPDATE"), {"o": offer})

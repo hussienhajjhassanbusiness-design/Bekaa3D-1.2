@@ -65,6 +65,7 @@ class ExportOrderLine:
     cancelled_at: datetime | None
     receipt_confirmed_at: datetime | None
     problem_reported_at: datetime | None
+    cancel_message: str | None = None  # what the administrator told the customer (ADR-043 R1)
 
 
 @dataclass(frozen=True)

@@ -21,8 +21,9 @@ const NOTE_MAX = 500;
 // One button per server-provided `available_actions` entry, nothing else
 // (ADR-025): no locally assumed state machine, no "next" fallback. Each
 // opens an explicit confirmation with an optional history note (<= 500);
-// a cancel whose action lists `cancel_reasons` requires one of exactly
-// those. STL lines get only "Mark STL emailed" (ADR-019: manual email, no
+// a cancel instead takes an optional reason the customer sees and an
+// optional internal note, and one of exactly the action's `cancel_reasons`
+// when it lists any. STL lines get only "Mark STL emailed" (ADR-019: manual email, no
 // upload or download).
 // The server's order, except that cancelling always comes last (walkthrough A8).
 export function mainActionsFirst(actions: readonly AvailableActionReadDTO[]): AvailableActionReadDTO[] {
@@ -33,6 +34,7 @@ export function LineActions({ orderId, line }: { orderId: string; line: AdminOrd
   const write = useAdminOrderWrite();
   const [action, setAction] = useState<AvailableActionReadDTO | null>(null);
   const [note, setNote] = useState("");
+  const [message, setMessage] = useState("");
   const [reason, setReason] = useState<CancelReason | "">("");
   const [fieldError, setFieldError] = useState<string | null>(null);
 
@@ -44,6 +46,7 @@ export function LineActions({ orderId, line }: { orderId: string; line: AdminOrd
     write.reset();
     setFieldError(null);
     setNote("");
+    setMessage("");
     setReason("");
     setAction(next);
   }
@@ -54,15 +57,19 @@ export function LineActions({ orderId, line }: { orderId: string; line: AdminOrd
       setFieldError("Choose a cancel reason.");
       return;
     }
-    if (note.length > NOTE_MAX) {
-      setFieldError(`Keep the note to ${NOTE_MAX} characters or fewer.`);
+    if (note.length > NOTE_MAX || message.length > NOTE_MAX) {
+      setFieldError(`Keep the text to ${NOTE_MAX} characters or fewer.`);
       return;
     }
-    const body = {
-      target_status: action.target_status,
-      ...(note.trim() ? { reason: note.trim() } : {}),
-      ...(reason ? { cancel_reason: reason } : {}),
-    };
+    const cancel = action.target_status === "cancelled";
+    const body = cancel
+      ? {
+          target_status: action.target_status,
+          ...(message.trim() ? { reason: message.trim() } : {}),
+          ...(note.trim() ? { internal_note: note.trim() } : {}),
+          ...(reason ? { cancel_reason: reason } : {}),
+        }
+      : { target_status: action.target_status, ...(note.trim() ? { reason: note.trim() } : {}) };
     if (await write.run(() => adminOrdersApi.transitionLine(orderId, line.id, body))) {
       setAction(null);
     }
@@ -120,8 +127,18 @@ export function LineActions({ orderId, line }: { orderId: string; line: AdminOrd
             ))}
           </SelectField>
         )}
+        {cancelling && (
+          <TextAreaField
+            label="Reason (the customer will see this)"
+            rows={2}
+            value={message}
+            maxLength={NOTE_MAX}
+            onChange={(event) => setMessage(event.target.value)}
+            error={fieldError && message.length > NOTE_MAX ? fieldError : undefined}
+          />
+        )}
         <TextAreaField
-          label="Note for the order history (optional)"
+          label={cancelling ? "Internal note (admins only)" : "Note for the order history (optional)"}
           rows={2}
           value={note}
           maxLength={NOTE_MAX}

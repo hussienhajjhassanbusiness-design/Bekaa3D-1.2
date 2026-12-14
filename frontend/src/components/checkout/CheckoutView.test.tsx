@@ -369,7 +369,7 @@ describe("CheckoutView submission", () => {
       {
         payment_method: "online",
         fulfillment_method: "pickup",
-        contact_phone: "70 123 456",
+        contact_phone: "+961 70 123 456",
         accept_terms: true,
       },
     ]);
@@ -567,7 +567,7 @@ describe("CheckoutView submission", () => {
     await u.click(screen.getByRole("button", { name: "Place order" }));
     await waitFor(() =>
       expect(screen.getByLabelText("Contact phone")).toHaveAccessibleDescription(
-        /Enter a valid Lebanese phone number\./
+        /Enter a valid phone number for the country you picked\./
       )
     );
     expect(screen.queryByText("RAW MSG")).not.toBeInTheDocument();
@@ -753,7 +753,7 @@ describe("CheckoutView: manual provider (VS-050, ADR-049)", () => {
       payment_method: "online",
       accept_terms: true,
       accept_digital_final_sale: true,
-      contact_phone: "70 123 456",
+      contact_phone: "+961 70 123 456",
     });
     expect(sentKeys()[1]).not.toBe(sentKeys()[0]);
   });

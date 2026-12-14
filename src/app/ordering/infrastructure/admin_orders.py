@@ -77,6 +77,7 @@ _LINE_COLUMNS = (
     _I.batch_size_snapshot,
     _I.receipt_confirmed_at,
     _I.problem_reported_at,
+    _I.cancel_message,
 )
 _CASH_DUE = and_(_O.payment_method == PaymentMethod.CASH, _O.status == OrderStatus.IN_PROGRESS)
 # Paid (or cash) and a printed line not started yet; `in_progress` excludes unpaid online orders.

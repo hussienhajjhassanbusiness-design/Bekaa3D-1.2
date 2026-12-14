@@ -25,6 +25,13 @@ class AlertKind(StrEnum):
     CHARGEBACK_EXCESS = "chargeback_excess"  # the bank took more than was left to refund
 
 
+# Emailed at once (ADR-058 d3): money has left, or the refund ledger disagrees with itself.
+# Every other kind is in-app only, summarised by the daily digest.
+EMAILED_KINDS = frozenset(
+    {AlertKind.CHARGEBACK, AlertKind.CHARGEBACK_EXCESS, AlertKind.REFUND_INTEGRITY}
+)
+
+
 # What an admin needs to act, and nothing else: no redirect URL, provider reference or
 # customer data ever reaches a notification, email or audit row (VS-024 2.1).
 DETAIL_KEYS = frozenset(

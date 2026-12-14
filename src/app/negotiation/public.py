@@ -32,7 +32,7 @@ from app.negotiation.domain.exceptions import (
     OfferNotFoundError,
 )
 from app.negotiation.domain.offers import Offer
-from app.negotiation.infrastructure.adapters import EngagementOfferNotifier, PlatformOfferMailer
+from app.negotiation.infrastructure.adapters import EngagementOfferNotifier
 from app.negotiation.infrastructure.data_export import ExportOfferRow, offers_for_export
 from app.negotiation.infrastructure.offers import SqlOfferStore
 from app.negotiation.infrastructure.reports import live_offer_counts
@@ -133,7 +133,6 @@ async def expire_overdue_offers(
             SqlOfferStore(session),
             await cart_product_reader(session),
             EngagementOfferNotifier(session),
-            PlatformOfferMailer(session),
             offer_id=offer_id,
             now=now,
         )

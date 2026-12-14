@@ -22,6 +22,15 @@ function dto(overrides: Partial<NotificationReadDTO> = {}): NotificationReadDTO 
 }
 
 describe("adaptNotification", () => {
+  it("words the email usage notice (ADR-058) with the counts", () => {
+    const result = adaptNotification(
+      dto({ payload: { event: "email.quota_warning", threshold_percent: 80, sent: 800, limit: 1000, period: "2026-12" } }),
+    );
+    expect(result.title).toBe("Email limit nearly used");
+    expect(result.body).toContain("800 of 1000 emails");
+    expect(result.body).not.toContain("email.quota_warning");
+  });
+
   it("maps id and read straight through", () => {
     const result = adaptNotification(dto({ id: "n2", read: true }));
     expect(result.id).toBe("n2");
@@ -105,6 +114,8 @@ describe("adaptNotification: readable texts per payload.event (notification-cont
     ],
     ["order", { event: "order.shipped", order_number: "B3D-1" }, "Order shipped", "Order B3D-1 is on its way."],
     ["order", { event: "order.cancelled", order_number: "B3D-1", order_cancelled: false }, "Order cancelled", "Some items in order B3D-1 were cancelled."],
+    ["order", { event: "order.cancelled", order_number: "B3D-1", order_cancelled: true, message: " Colour discontinued " }, "Order cancelled", "Order B3D-1 was cancelled. Reason: Colour discontinued"],
+    ["order", { event: "order.cancelled", order_number: "B3D-1", message: null }, "Order cancelled", "Order B3D-1 was cancelled."],
     ["download", { event: "stl.delivered", order_number: "B3D-1", product_name: "Dragon" }, "Digital file sent", "We've emailed you the digital file for “Dragon” (order B3D-1)."],
     ["offer", { event: "offer.rejected", product_name: "Dragon" }, "Offer declined", "Your offer on “Dragon” was declined."],
     ["refund", { event: "refund.cancelled", order_number: "B3D-1", amount_cents: 500, currency: "USD" }, "Refund cancelled", "A refund of $5.00 on order B3D-1 was cancelled."],

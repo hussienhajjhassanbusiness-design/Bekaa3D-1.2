@@ -128,10 +128,11 @@ Sent by Next on every route (`src/lib/config/securityHeaders.ts`, wired in `next
 | `Referrer-Policy` | `strict-origin-when-cross-origin` (payment providers and WhatsApp learn only the origin) |
 | `X-Frame-Options` | `DENY` |
 | `Permissions-Policy` | `camera=(), microphone=(), geolocation=(), usb=(), payment=(), interest-cohort=()` |
-| `Content-Security-Policy` (production builds only) | `default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; frame-src https://challenges.cloudflare.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'` |
+| `Content-Security-Policy` (production builds only) | `default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; frame-src https://challenges.cloudflare.com https://www.youtube-nocookie.com https://player.vimeo.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'` |
 | `Strict-Transport-Security` | **from the reverse proxy** (see the nginx sketch) |
 
 - **Turnstile** needs exactly `script-src` and `frame-src` `https://challenges.cloudflare.com`; verified in production mode (the widget's iframe rendered, no CSP violation).
+- **Product videos** (ADR-059) need only `frame-src` `https://www.youtube-nocookie.com` and `https://player.vimeo.com`: the players run inside their own frames.
 - **Payment redirects** are top-level navigations to the provider's `redirect_url`, which CSP does not restrict. When VS-032 adds a real provider, check whether it needs a `frame-src` or `form-action` entry.
 - **Media** is same-origin; `img-src https:` keeps product images working if a deployment serves `/media` from a separate HTTPS origin.
 - FOLLOW-UP: `script-src 'unsafe-inline'` remains because the App Router's bootstrap scripts are inline. A nonce-based CSP needs middleware and dynamic rendering of every page.

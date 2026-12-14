@@ -521,7 +521,7 @@ Because `CITEXT` is used, the implementation may use a direct unique partial ind
 | `user_id` | UUID | No | FK → `users.id` |
 | `label` | TEXT | No | 1-50 characters |
 | `recipient_name` | TEXT | Yes¹ | 1-100 characters |
-| `phone` | TEXT | Yes¹ | Lebanese number in E.164 (`^\+961[0-9]{7,8}$`); the courier's contact |
+| `phone` | TEXT | Yes¹ | Any country's number in E.164 (`^\+[1-9][0-9]{6,14}$`, ADR-038 d24); the courier's contact |
 | `governorate` | TEXT | No | One of the nine governorate slugs (CHECK) |
 | `city` | TEXT | Yes¹ |  |
 | `area` | TEXT | Yes |  |
@@ -799,6 +799,7 @@ Products referencing a material prevent destructive removal.
 | `seo_title` | TEXT | Yes |  |
 | `seo_description` | TEXT | Yes |  |
 | `og_image_url` | TEXT | Yes |  |
+| `video_url` | TEXT | Yes | CHECK canonical YouTube/Vimeo link (ADR-059) |
 | `search_vector` | TSVECTOR | No | generated/stored |
 | `price_cents` | BIGINT | No | CHECK ≥ 0 |
 | `currency` | CHAR(3) | No | CHECK = `USD` in V1 |
@@ -1059,10 +1060,10 @@ fulfillment_method = 'delivery' → recipient_name, governorate, city, landmark_
 (digital_terms_accepted_at IS NULL) = (digital_terms_version IS NULL)
 ```
 
-As built (VS-028 PR A, migration `fcd589e89e59`), the two spellings cash matching depends on:
+As built (VS-028 PR A, migration `fcd589e89e59`; any country since `48cd79f0ba48`, ADR-038 d24), the two spellings cash matching depends on:
 
 ```text
-ck_orders_contact_phone_e164: contact_phone_snapshot IS NULL OR contact_phone_snapshot ~ '^\+961[0-9]{7,8}$'
+ck_orders_contact_phone_e164: contact_phone_snapshot IS NULL OR contact_phone_snapshot ~ '^\+[1-9][0-9]{6,14}$'
 ck_orders_phone_hash_format:  contact_phone_hash IS NULL OR contact_phone_hash ~ '^[0-9a-f]{64}$'
 ```
 
@@ -1134,6 +1135,7 @@ As built (VS-030, migration `c01e53ab3e0f`): `uq_orders_id_user UNIQUE (id, user
 | `payment_method` | `payment_method` | No | copy of the order's; composite FK `(order_id, payment_method)` → `orders(id, payment_method)` |
 | `accepted_payment_methods_snapshot` | `accepted_payment_methods` | Yes | physical lines only: what the product accepted at checkout (ADR-048) |
 | `cancel_reason` | `cancel_reason` | Yes | set only with `fulfillment_status = 'cancelled'` from `ready_to_ship`, `returned` or `ready_for_pickup`, or `other` from `shipped` on an unpaid $0 cash line (VS-031) |
+| `cancel_message` | TEXT | Yes | what the administrator told the customer on cancel, 1-500 characters, only on a `cancelled` line (`ck_order_items_cancel_message_state`; ADR-043 R1, migration `b6c1d8e4f2a7`) |
 | `receipt_confirmed_at` | TIMESTAMPTZ | Yes | physical only: customer pressed "I got it" (ADR-024) |
 | `problem_reported_at` | TIMESTAMPTZ | Yes | physical only: customer reported a problem (ADR-024) |
 | `created_at` | TIMESTAMPTZ | No |  |
@@ -1312,6 +1314,8 @@ ix_cash_payment_blocks_phone_active: (contact_phone_hash) WHERE cleared_at IS NU
 | `provider` | `payment_provider` | No | `mock` in development; `cash` for a recorded cash payment; `manual` in production (SRS §30.4, ADR-049), chosen at checkout or retry |
 | `order_payment_method` | `payment_method` | No | copy of the order's; composite FK `(order_id, order_payment_method)` → `orders(id, payment_method)` |
 | `provider_payment_id` | TEXT | Yes | provider reference; for `manual`, what the administrator typed at confirm (trimmed, case kept), or none |
+| `received_via` | TEXT | Yes | `manual` only, once it holds money (paid or late-captured): `whish`, `omt`, `bank_transfer` or `other`, written by the confirm that took the money (ADR-049 d15, migration `b6c1d8e4f2a7`) |
+| `received_via_other` | TEXT | Yes | the method's name, 1-100 characters, exactly when `received_via = 'other'` (`ck_payments_received_via_shape`) |
 | `status` | `payment_status` | No |  |
 | `amount_cents` | BIGINT | No | CHECK ≥ 0 |
 | `currency` | CHAR(3) | No | CHECK = `USD` |

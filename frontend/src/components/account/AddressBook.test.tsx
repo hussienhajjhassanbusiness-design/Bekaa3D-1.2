@@ -108,7 +108,7 @@ describe("AddressBook", () => {
     expect(create).toHaveBeenCalledWith({
       label: "Office",
       recipient_name: "Jane Doe",
-      phone: "71 123 456",
+      phone: "+961 71 123 456",
       governorate: "north",
       city: "Tripoli",
       area: null,
@@ -146,7 +146,7 @@ describe("AddressBook", () => {
     await user.click(screen.getByRole("button", { name: "Save address" }));
 
     const dialog = screen.getByRole("dialog");
-    expect(await within(dialog).findByText(/enter a lebanese phone number/i)).toBeInTheDocument();
+    expect(await within(dialog).findByText(/enter a valid phone number/i)).toBeInTheDocument();
     expect(within(dialog).getByLabelText(/^phone/i)).toHaveAttribute("aria-invalid", "true");
     expect(within(dialog).getByRole("alert")).toHaveTextContent(/check the highlighted fields/i);
     expect(screen.queryByText(/invalid value|RAW/)).not.toBeInTheDocument();

@@ -135,7 +135,7 @@ async def test_create_with_is_default_moves_the_default(db_session: AsyncSession
 @pytest.mark.parametrize(
     ("field", "value"),
     [
-        ("phone", "+33 6 12 34 56 78"),
+        ("phone", "+33 6 12"),
         ("phone", "123"),
         ("governorate", "paris"),
         ("label", "   "),

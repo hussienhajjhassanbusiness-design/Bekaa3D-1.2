@@ -49,6 +49,9 @@ EXPECTED = {
     "ADMIN_PAGE_MAX": 100,
     "REASON_MIN": 10,
     "REASON_MAX": 1000,
+    # ADR-049 d15: the transaction code or link, and the "other" channel name.
+    "PROVIDER_REFERENCE_MAX": 255,
+    "RECEIVED_VIA_OTHER_MAX": 100,
     # VS-030 plan 2 and 5.
     "REFUND_WRITE_RATE_LIMIT": 60,
     "REFUND_READ_RATE_LIMIT": 300,

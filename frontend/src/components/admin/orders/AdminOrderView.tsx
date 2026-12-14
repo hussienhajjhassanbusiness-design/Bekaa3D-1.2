@@ -2,6 +2,7 @@
 
 import { AdminBackLink, AdminSection as Section, AdminRow as Row } from "@/components/admin/adminUi";
 import Link from "next/link";
+import { ContactPhoneLinks } from "@/components/admin/ContactPhoneLinks";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { InternalNoteEditor } from "@/components/admin/InternalNoteEditor";
 import { PriceDisplay } from "@/components/catalog/PriceDisplay";
@@ -249,6 +250,9 @@ function LineRow({ line }: { line: AdminOrderLineReadDTO }) {
           {line.cancel_reason && (
             <span className="text-xs text-on-surface-variant">{describeCancelReason(line.cancel_reason)}</span>
           )}
+          {line.cancel_message && (
+            <span className="text-xs text-on-surface-variant">Customer was told: “{line.cancel_message}”</span>
+          )}
           {line.fulfilled_at && line.product_type === "stl" && (
             <span className="text-xs text-on-surface-variant">Emailed {formatOrderDate(line.fulfilled_at)}</span>
           )}
@@ -287,7 +291,11 @@ function Fulfillment({ order }: { order: AdminOrderDetailDTO }) {
             </span>
           </Row>
         )}
-        {order.contact_phone && <Row label="Contact phone">{order.contact_phone}</Row>}
+        {order.contact_phone && (
+          <Row label="Contact phone">
+            <ContactPhoneLinks phone={order.contact_phone} />
+          </Row>
+        )}
         {order.estimated_dispatch_at && order.status !== "cancelled" && (
           <Row label={readyDateLabel(order.fulfillment_method)}>{formatOrderDate(order.estimated_dispatch_at)}</Row>
         )}

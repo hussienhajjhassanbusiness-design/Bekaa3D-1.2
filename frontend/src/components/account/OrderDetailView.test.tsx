@@ -248,6 +248,20 @@ describe("OrderDetailView", () => {
       expect(items).toHaveTextContent(/cancelled on 12 november 2026/i);
     });
 
+    it("shows the administrator's reason on a cancelled line, and none when there is none", () => {
+      renderOrder(
+        detailDTO({
+          lines: [
+            lineDTO({ fulfillment_status: "cancelled", cancelled_at: "2026-11-12T12:00:00Z", cancel_message: "Colour discontinued" }),
+            lineDTO({ id: "l2", fulfillment_status: "cancelled", cancelled_at: "2026-11-12T12:00:00Z", cancel_message: null }),
+          ],
+        })
+      );
+      const items = section("Items");
+      expect(items).toHaveTextContent("Reason: Colour discontinued");
+      expect(items.textContent?.match(/Reason:/g)).toHaveLength(1);
+    });
+
     it("degrades an unknown line status safely", () => {
       renderOrder(detailDTO({ lines: [lineDTO({ fulfillment_status: "lost_in_space" as never })] }));
       expect(section("Items")).toHaveTextContent("Status unavailable");

@@ -74,12 +74,12 @@ describe("/admin/cash-blocks", () => {
     renderPage();
     await user.type(screen.getByLabelText("Find by contact phone"), "123");
     await user.click(screen.getByRole("button", { name: "Search" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Enter a valid Lebanese phone number.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Enter a valid phone number with its country code.");
     await user.clear(screen.getByLabelText("Find by contact phone"));
     await user.type(screen.getByLabelText("Find by contact phone"), "70123456");
     await user.click(screen.getByRole("button", { name: "Search" }));
     expect(await screen.findByText("B3D-FOUND")).toBeInTheDocument();
-    expect(searchSpy).toHaveBeenLastCalledWith({ phone: "70123456", active: true });
+    expect(searchSpy).toHaveBeenLastCalledWith({ phone: "+961 70123456", active: true });
   });
 
   it("cleared blocks offer no action; ?customer_id narrows the list", async () => {

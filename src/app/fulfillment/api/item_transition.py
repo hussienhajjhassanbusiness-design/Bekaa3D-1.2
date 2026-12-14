@@ -2,11 +2,11 @@
 physical): one line, one edge; the answer is the whole `AdminOrderDetail`."""
 
 from datetime import UTC, datetime
-from typing import Annotated, Any
+from typing import Annotated, Any, Self
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request, Response, status
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import get_session
@@ -47,13 +47,37 @@ class OrderItemTransitionRequest(BaseModel):
     target_status: OrderItemStatus
     reason: Annotated[
         MultilineStr | None,
-        Field(max_length=limits.NOTE_MAX, description="A note kept in the status history."),
+        Field(
+            max_length=limits.NOTE_MAX,
+            description="For `-> cancelled`, shown to the customer on their order and in the "
+            "cancellation notice; for any other target, a note kept in the status history.",
+        ),
+    ] = None
+    internal_note: Annotated[
+        MultilineStr | None,
+        Field(
+            max_length=limits.NOTE_MAX,
+            description="`-> cancelled` only: admins only, kept in the status history.",
+        ),
     ] = None
     cancel_reason: CancelReason | None = Field(
         default=None,
         description="Required for `-> cancelled` from `ready_to_ship`, `returned`, "
         "`ready_for_pickup` or `shipped`; `no_show` from `ready_for_pickup` only (VS-031).",
     )
+
+    @model_validator(mode="after")
+    def _internal_note_only_on_cancel(self) -> Self:
+        if self.internal_note is not None and self.target_status is not OrderItemStatus.CANCELLED:
+            raise ValueError("internal_note is accepted only with target_status `cancelled`")
+        return self
+
+    def texts(self) -> tuple[str | None, str | None]:
+        """(customer message, history note): `reason` is the customer's on a cancel only."""
+        reason = (self.reason or "").strip() or None
+        if self.target_status is not OrderItemStatus.CANCELLED:
+            return None, reason
+        return reason, (self.internal_note or "").strip() or None
 
 
 async def _rate_limit(
@@ -99,6 +123,7 @@ async def transition_item(
     session: AsyncSession = Depends(get_session),
 ) -> AdminOrderDetail:
     request_id, ip_hash = audit_context(request)
+    message, note = body.texts()
     try:
         await transition_line(
             SqlDeliveryOrders(session),
@@ -110,10 +135,11 @@ async def transition_item(
             target=body.target_status,
             admin_id=claims.user_id,
             at=datetime.now(UTC),
-            note=(body.reason or "").strip() or None,
+            note=note,
             request_id=request_id,
             ip_hash=ip_hash,
             cancel_reason=body.cancel_reason,
+            message=message,
         )
     except LineNotFoundError as exc:
         raise not_found_error() from exc

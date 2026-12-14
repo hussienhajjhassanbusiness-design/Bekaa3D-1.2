@@ -72,6 +72,9 @@ class OrderLineRead(BaseModel):
     )
     fulfilled_at: datetime | None = Field(description="STL: when the file was emailed.")
     cancelled_at: datetime | None
+    cancel_message: str | None = Field(
+        description="What the administrator told the customer when cancelling this line."
+    )
     receipt_confirmed_at: datetime | None = Field(description='Physical: the first "I got it".')
     problem_reported_at: datetime | None = Field(description="Physical: the first problem report.")
 
@@ -90,6 +93,7 @@ class OrderLineRead(BaseModel):
             fulfillment_status=line.fulfillment_status,
             fulfilled_at=line.fulfilled_at,
             cancelled_at=line.cancelled_at,
+            cancel_message=line.cancel_message,
             receipt_confirmed_at=line.receipt_confirmed_at,
             problem_reported_at=line.problem_reported_at,
         )

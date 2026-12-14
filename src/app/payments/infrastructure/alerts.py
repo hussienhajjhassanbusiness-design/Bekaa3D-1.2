@@ -1,6 +1,6 @@
-"""Operator alerts (VS-024 plan 3.5): an audit row, then an in-app notification and an
-outbox email per active, verified administrator, then an error log. Each delivery runs
-in its own SAVEPOINT, so a failed alert never rolls back the money write around it."""
+"""Operator alerts (VS-024 plan 3.5): an audit row, then an in-app notification per active,
+verified administrator (and an email for `EMAILED_KINDS`, ADR-058), then an error log. Each
+delivery runs in its own SAVEPOINT, so a failed alert never rolls back the money write."""
 
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -14,7 +14,7 @@ from app.engagement.public import NotificationType, create_notification
 from app.identity.public import active_administrator_contacts
 from app.ordering.public import LockedOrder
 from app.payments.application.services.refunds import create_late_capture_refund
-from app.payments.domain.alerts import AlertKind, alert_payload, repeat_window
+from app.payments.domain.alerts import EMAILED_KINDS, AlertKind, alert_payload, repeat_window
 from app.payments.domain.payments import Payment
 from app.payments.infrastructure.refunds import SqlRefundStore
 from app.platform.public import SqlAuditWriter, SqlOutboxWriter
@@ -68,7 +68,7 @@ class SqlPaymentAlerts:
             return False
         failed = 0
         for admin_id, email in contacts:
-            failed += await self._deliver(admin_id, email, payload)
+            failed += await self._deliver(admin_id, email, payload, emailed=kind in EMAILED_KINDS)
         await logger.aerror(
             "payment_alert",
             kind=str(kind),
@@ -101,8 +101,11 @@ class SqlPaymentAlerts:
             since=None if window is None else datetime.now(UTC) - window,
         )
 
-    async def _deliver(self, admin_id: UUID, email: str, payload: dict[str, Any]) -> int:
-        """How many of the two deliveries failed; each failure rolls back alone."""
+    async def _deliver(
+        self, admin_id: UUID, email: str, payload: dict[str, Any], *, emailed: bool
+    ) -> int:
+        """How many deliveries failed; each rolls back alone. A failed notification falls back
+        to the email: an alert raised once ever would otherwise reach nobody (ADR-058)."""
         failed = 0
         try:
             async with self._session.begin_nested():
@@ -117,6 +120,8 @@ class SqlPaymentAlerts:
             await logger.awarning(
                 "payment_alert_delivery_failed", channel="notification", admin_id=str(admin_id)
             )
+        if not emailed and not failed:
+            return failed
         try:
             async with self._session.begin_nested():
                 await SqlOutboxWriter(self._session).add(

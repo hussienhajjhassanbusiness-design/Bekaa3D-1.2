@@ -379,11 +379,12 @@ async def cancel_lines(
     at: datetime,
     note: str | None,
     by_customer: bool,
+    message: str | None = None,
 ) -> None:
     """VS-031's cancel writer: each line from the state it was decided on, with its reason,
-    and history. No recompute: the caller does that last. Caller holds the locks."""
+    the customer's `message`, and history (`note`, admins only). Caller holds the locks."""
     store = SqlOrderStore(session)
-    if await store.cancel_order_lines(cancels, at=at) != len(cancels):
+    if await store.cancel_order_lines(cancels, at=at, message=message) != len(cancels):
         raise InvalidLineTransitionError(TransitionRefusal.NOT_A_LEGAL_EDGE.value)
     if by_customer:
         await store.set_customer_cancelled(locked.order.id, at=at)

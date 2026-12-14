@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from uuid import UUID
 
 from app.core.config import Settings, get_settings
-from app.core.phone import E164_PATTERN
+from app.core.phone import InvalidPhoneNumberError, canonical_phone
 
 
 def csrf_token_for_session(session_id: UUID) -> str:
@@ -105,7 +105,11 @@ def check_phone_hash_salt(settings: Settings) -> None:
 def hash_phone(e164: str) -> str:
     """HMAC-SHA256 of a normalised E.164 phone keyed by PHONE_HASH_SALT, lowercase hex
     (ADR-024 d6). A raw spelling raises ValueError, so two spellings never hash apart."""
-    if E164_PATTERN.fullmatch(e164) is None:
-        raise ValueError("hash_phone takes a normalised E.164 Lebanese number")
+    try:
+        canonical = canonical_phone(e164)
+    except InvalidPhoneNumberError:
+        canonical = None
+    if canonical != e164:
+        raise ValueError("hash_phone takes a normalised E.164 number")
     key = get_settings().phone_hash_salt.get_secret_value().encode("utf-8")
     return hmac.new(key, e164.encode("utf-8"), hashlib.sha256).hexdigest()

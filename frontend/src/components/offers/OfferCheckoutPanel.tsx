@@ -7,7 +7,7 @@ import { ConsentCheckboxGroup, type ConsentKey } from "@/components/checkout/Con
 import { Alert } from "@/components/feedback/Alert";
 import { AwaitAdminContactNotice } from "@/components/checkout/CheckoutConfirmation";
 import { Button } from "@/components/forms/Button";
-import { TextField } from "@/components/forms/TextField";
+import { PhoneField } from "@/components/forms/PhoneField";
 import { ACCOUNT_TEXT_LINK } from "@/components/account/accountUi";
 import { Icon } from "@/components/ui/Icon";
 import { AUTH_SESSION_QUERY_KEY } from "@/lib/auth/authSession";
@@ -19,7 +19,6 @@ import { describeOfferCheckoutError, type OfferCheckoutErrorOutcome } from "@/li
 import { offerKeys } from "@/lib/offers/offerKeys";
 import { formatMoney } from "@/lib/offers/offerModel";
 import { OFFER_CHECKOUT_BODY, type OfferCheckoutRequestDTO, type OfferDetailReadDTO } from "@/lib/offers/offerTypes";
-import { MAX_CONTACT_PHONE } from "@/lib/checkout/checkoutPayload";
 import { useOfferCheckout } from "@/lib/offers/useOffers";
 import { formatOrderDateTime } from "@/lib/orders/orderFormat";
 
@@ -263,16 +262,12 @@ export function OfferCheckoutPanel({ offer }: { offer: OfferDetailReadDTO }) {
           </div>
         )}
         {phoneRequired && (
-          <TextField
+          <PhoneField
             label="Contact phone"
-            hint="A Lebanese number, for example 70 123 456. We'll contact you on it to arrange payment."
-            type="tel"
-            autoComplete="tel"
-            inputMode="tel"
-            maxLength={MAX_CONTACT_PHONE}
+            hint="Pick your country, then type your number. We'll contact you on it to arrange payment."
             value={phone}
-            onChange={(event) => {
-              setPhone(event.target.value);
+            onChange={(next) => {
+              setPhone(next);
               setPhoneError(undefined);
             }}
             error={phoneError}

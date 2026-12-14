@@ -8,7 +8,6 @@ from uuid import UUID
 from app.negotiation.application.ports import (
     AuditWriter,
     CartProductReader,
-    OfferMailer,
     OfferNotifier,
     OfferStore,
     PaymentInFlight,
@@ -21,8 +20,6 @@ from app.negotiation.domain.offers import (
     is_overdue,
     is_reminder_due,
 )
-
-EXPIRING_SOON_TEMPLATE = "offer_expiring_soon"
 
 
 async def expire_offer(
@@ -102,12 +99,12 @@ async def remind_offer(
     offers: OfferStore,
     products: CartProductReader,
     notifier: OfferNotifier,
-    mailer: OfferMailer,
     *,
     offer_id: UUID,
     now: datetime,
 ) -> bool:
-    """The "expiring soon" email, once per customer turn: clearing `remind_at` is the receipt."""
+    """The "expiring soon" notice, in-app only (ADR-058), once per customer turn: clearing
+    `remind_at` is the receipt."""
     offer = await offers.lock_unless_locked(offer_id)
     if offer is None or offer.remind_at is None or offer.remind_at > now:
         return False
@@ -123,7 +120,6 @@ async def remind_offer(
         "currency": offer.currency,
         "responds_by": _iso(offer.responds_by),
     }
-    await mailer.send(offer.user_id, EXPIRING_SOON_TEMPLATE, body)
     await notifier.notify_customer(offer.user_id, {"event": "offer.expiring_soon"} | body)
     return True
 

@@ -23,6 +23,15 @@ class PaymentProvider(StrEnum):
     MANUAL = "manual"
 
 
+class ReceivedVia(StrEnum):
+    """How a `manual` payment's money arrived, typed at confirm (ADR-049 d15)."""
+
+    WHISH = "whish"
+    OMT = "omt"
+    BANK_TRANSFER = "bank_transfer"
+    OTHER = "other"
+
+
 class RefundKind(StrEnum):
     """VS-030: a chargeback is its own record (`chargebacks`), never a refund kind (ADR-042)."""
 

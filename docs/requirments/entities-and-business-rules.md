@@ -153,7 +153,7 @@ Default selection is a property, not a lifecycle state.
 - **[Domain]** Lebanese landmark notes are supported as a functional address field.
 - **[Application]** Delivery checkout requires a valid address.
 - **[Application]** Pickup and digital-only checkout do not require an address.
-- **[Domain]** The address phone is a Lebanese number; it is the courier's contact and is snapshotted onto delivery Orders.
+- **[Domain]** The address phone is any country's number, stored E.164 (ADR-038 d24); it is the courier's contact and is snapshotted onto delivery Orders.
 - **[Application]** Editing an Address must not change an existing Order’s address snapshot.
 
 **Deletion strategy:**

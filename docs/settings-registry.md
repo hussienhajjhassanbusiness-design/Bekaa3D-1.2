@@ -26,7 +26,7 @@ rather than inferred from the specification. Changing one is a migration if you
 want the new value to apply to a fresh deployment, or a `PATCH` if you want it
 to apply now.
 
-## The nineteen settings
+## The twenty-two settings
 
 | Key | Type | Unit | Default | Range | Public |
 |---|---|---|---|---|:-:|
@@ -41,6 +41,9 @@ to apply now.
 | `cash_payment_enabled` | boolean | — | `true` | — | ✅ |
 | `cash_max_open_orders` | integer | unpaid, uncancelled cash orders, plus those the customer cancelled in the last 24 h (ADR-038 d23), / customer or contact phone | `1` | 1 – 10 | ❌ |
 | `manual_max_open_orders` | integer | unpaid orders whose latest attempt is `manual`, / customer | `3` | 1 – 10 | ❌ — checked at cart and offer checkout on `manual`, under a per-customer advisory lock; a retry adds no order (VS-050 audit Q-1, ADR-049 d14) |
+| `email_monthly_limit` | integer | emails per UTC month | `1000` | 20 – 1 000 000 | ❌ — `dispatch_outbox` stops at it until the next month; its last 5 % is kept for verification, password reset and the chargeback and refund-integrity alerts (ADR-058) |
+| `email_daily_limit` | integer | emails per UTC day | `100` | 1 – 100 000 | ❌ — `dispatch_outbox` stops at it until the next UTC day (ADR-058) |
+| `email_warn_percent` | integer | percent of `email_monthly_limit` | `80` | 1 – 94 | ❌ — one in-app notice to administrators per month at it, and another at 95 % (ADR-058) |
 | `cash_max_order_total` | money | cents (USD) | `10000` (100 USD) | 1 – 1 000 000 cents | ✅ |
 | `pickup_address` | string | — | `null` | ≤ 500 chars | ✅ |
 | `pickup_hours` | string | — | `null` | ≤ 200 chars | ✅ |
@@ -136,7 +139,7 @@ VS-028 changed the allowlist this way (ADR-024): `free_shipping_threshold` left 
 `cash_payment_enabled` and `cash_max_order_total` joined it, through the registry and
 `PublicSettingsRead` together, as described above.
 
-Of today's nineteen seeded keys, the twelve not in the seven-key list are internal. `daily_download_cap` was deleted by VS-023b (ADR-019: no files are downloaded).
+Of today's twenty-two seeded keys, the fifteen not in the seven-key list are internal. `daily_download_cap` was deleted by VS-023b (ADR-019: no files are downloaded).
 Its migration, `7a1c3e9b5d24`, re-seeds it on downgrade.
 
 ## Validation

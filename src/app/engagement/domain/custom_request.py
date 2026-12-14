@@ -6,7 +6,7 @@ from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID
 
-from app.engagement.domain.contact_message import EMAIL_MAX, phone_shaped
+from app.engagement.domain.contact_message import EMAIL_MAX, e164_or_raw, is_e164
 from app.engagement.domain.enums import CustomRequestOutcome, CustomRequestStatus
 from app.engagement.domain.exceptions import (
     AttachmentRejectedError,
@@ -88,7 +88,7 @@ class CustomRequestDetails:
         details = cls(
             name=name.strip(),
             email=email.strip(),
-            phone=phone.strip(),
+            phone=e164_or_raw(phone.strip()),
             project_title=project_title.strip(),
             description=description.strip(),
             preferred_material=_optional(preferred_material),
@@ -107,7 +107,7 @@ class CustomRequestDetails:
         problems = [field for field, value, most in required if not 1 <= len(value) <= most]
         if not 3 <= len(self.email) <= EMAIL_MAX or "@" not in self.email[1:]:
             problems.append("email")
-        if len(self.phone) > PHONE_MAX or not phone_shaped(self.phone):
+        if len(self.phone) > PHONE_MAX or not is_e164(self.phone):
             problems.append("phone")
         optional = (
             ("preferred_material", self.preferred_material, PREFERENCE_MAX),

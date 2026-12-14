@@ -86,6 +86,14 @@ class EmailOutboxMessage:
         self.status = OutboxStatus.FAILED
         self._redact_payload()
 
+    def defer(self, error: str, *, until: datetime, at: datetime) -> None:
+        """Not an attempt: the provider refused for quota or rate (ADR-058 d8), so the row
+        waits, still pending and unredacted, with its attempts untouched."""
+        self.last_error = self.scrub(error)[:1000]
+        self.updated_at = at
+        self.status = OutboxStatus.PENDING
+        self.send_after = until
+
     def abandon(self, reason: str, *, at: datetime) -> None:
         """Never sent: the recipient no longer exists (VS-045). Terminal, so redacted."""
         self.status = OutboxStatus.FAILED

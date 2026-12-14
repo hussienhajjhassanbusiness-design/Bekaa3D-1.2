@@ -36,7 +36,6 @@ from app.negotiation.domain.offers import (
 
 COUNTERED_TEMPLATE = "offer_countered"
 ACCEPTED_TEMPLATE = "offer_accepted"
-REJECTED_TEMPLATE = "offer_rejected"
 
 
 @dataclass(frozen=True)
@@ -121,7 +120,9 @@ async def accept_offer(
         "checkout_expires_at": _iso(accepted.checkout_expires_at),
     }
     await _write(deps, who, offer, accepted, round_, "offer.accepted", details, now)
-    await _tell(deps, who, accepted, product.name, "offer.accepted", details, ACCEPTED_TEMPLATE)
+    # SRS 16.1 (ADR-058): emailed only when the administrator accepted; the customer knows.
+    template = ACCEPTED_TEMPLATE if who.actor is OfferActor.ADMIN else None
+    await _tell(deps, who, accepted, product.name, "offer.accepted", details, template)
     if who.actor is OfferActor.CUSTOMER:
         # ADR-035 d7: the customer's own list shows the checkout deadline too.
         body = {
@@ -148,7 +149,8 @@ async def reject_offer(
     details = {"cooldown_until": _iso(rejected.cooldown_until)}
     await _write(deps, who, offer, rejected, round_, "offer.rejected", details, now)
     name = await _product_name(deps, offer)
-    await _tell(deps, who, rejected, name, "offer.rejected", details, REJECTED_TEMPLATE)
+    # In-app only since ADR-058 (SRS 16.1).
+    await _tell(deps, who, rejected, name, "offer.rejected", details, None)
     return rejected
 
 

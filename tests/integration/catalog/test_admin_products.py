@@ -801,3 +801,49 @@ async def test_bad_list_parameters_are_422(
         await mfa_admin(client, db_session)
         response = client.get(PRODUCTS, params=params)
     assert_problem(response, 422, "VALIDATION_ERROR")
+
+
+# --- video link (ADR-059) ---------------------------------------------------
+
+
+async def test_a_video_link_is_canonicalised_on_create_and_cleared_by_patch(
+    db_session: AsyncSession,
+) -> None:
+    refs = await _refs(db_session)
+    with client_for(main_app) as client:
+        await mfa_admin(client, db_session)
+        stl = _create(client, _stl(refs, video_url="https://youtu.be/dQw4w9WgXcQ?si=x"))
+        physical = _create(client, _physical(refs, video_url="https://vimeo.com/76979871"))
+        cleared = _patch(client, stl, video_url=None)
+    assert stl["video_url"] == "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+    assert physical["video_url"] == "https://vimeo.com/76979871"
+    assert cleared.status_code == 200, cleared.text
+    assert cleared.json()["video_url"] is None
+    [created, patched] = await _audit(db_session, stl["id"])
+    assert created.after_data is not None and patched.after_data is not None
+    assert created.after_data["video_url"] == "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+    assert patched.after_data["video_url"] is None
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://evil.example/watch?v=dQw4w9WgXcQ",
+        "http://www.youtube.com/watch?v=dQw4w9WgXcQ",
+        "https://www.youtube.com.evil.example/watch?v=dQw4w9WgXcQ",
+        "javascript:alert(1)",
+        "https://vimeo.com/" + "1" * 600,
+    ],
+)
+async def test_a_video_link_off_the_allowlist_is_a_field_error(
+    db_session: AsyncSession, url: str
+) -> None:
+    refs = await _refs(db_session)
+    with client_for(main_app) as client:
+        await mfa_admin(client, db_session)
+        created = client.post(PRODUCTS, json=_stl(refs, video_url=url), headers=csrf(client))
+        product = _create(client, _physical(refs))
+        patched = _patch(client, product, video_url=url)
+    for response in (created, patched):
+        assert_problem(response, 422, "VALIDATION_ERROR")
+        assert ("body", "video_url") in _locs(response)

@@ -135,7 +135,8 @@ async def test_a_late_capture_alerts_every_admin_once_with_only_what_they_need(
     seeded = await _late_capture(db_engine, db_session, mock)
     for admin_id, _ in admins:
         row = await _row(db_engine, DELIVERIES, p=seeded.payment_id, u=admin_id)
-        assert (row.raised, row.notifications, row.emails) == (1, 1, 1)
+        # In-app only since ADR-058: the daily digest summarises it.
+        assert (row.raised, row.notifications, row.emails) == (1, 1, 0)
     async with db_engine.connect() as conn:
         payloads = [
             *(
@@ -160,7 +161,7 @@ async def test_a_late_capture_alerts_every_admin_once_with_only_what_they_need(
                 )
             ),
         ]
-    assert len(payloads) == 2 * len(admins) + 1
+    assert len(payloads) == len(admins) + 1  # notifications and the audit row; no email
     expected = {
         "kind": "late_capture",
         "payment_id": str(seeded.payment_id),
@@ -292,7 +293,6 @@ def _breaking(target: str) -> Any:
     ("target", "attribute"),
     [
         ("notification", "create_notification"),
-        ("email", "SqlOutboxWriter"),
         ("recipients", "active_administrator_contacts"),
     ],
 )
@@ -319,9 +319,44 @@ async def test_a_failing_alert_never_rolls_back_the_late_capture(
     admin_id = admins[0][0]
     row = await _row(db_engine, DELIVERIES, p=seeded.payment_id, u=admin_id)
     expected = {
+        # A late capture alerts once ever: a failed notification falls back to the email.
         "notification": (1, 0, 1),
-        "email": (1, 1, 0),
         # The alert's own savepoint rolled back: no audit row, so the next run retries.
         "recipients": (0, 0, 0),
     }[target]
     assert (row.raised, row.notifications, row.emails) == expected
+
+
+# Written out here rather than imported, so the test states the rule (ADR-058 d3).
+EMAILED = {AlertKind.CHARGEBACK, AlertKind.CHARGEBACK_EXCESS, AlertKind.REFUND_INTEGRITY}
+
+
+async def _raise(engine: AsyncEngine, kind: AlertKind, payment_id: uuid.UUID) -> None:
+    async with _factory(engine)() as session, session.begin():
+        assert await SqlPaymentAlerts(session).raise_alert(
+            kind, payment_id=payment_id, order_id=None, details={}, dedupe_window=timedelta(0)
+        )
+
+
+@pytest.mark.parametrize("kind", list(AlertKind))
+async def test_only_chargeback_and_refund_integrity_alerts_are_emailed(
+    db_engine: AsyncEngine, db_session: AsyncSession, kind: AlertKind
+) -> None:
+    """Every kind is in-app for every administrator; only three also email at once."""
+    admins = await _admins(db_session)
+    payment_id = uuid.uuid4()
+    await _raise(db_engine, kind, payment_id)
+    for admin_id, _ in admins:
+        row = await _row(db_engine, DELIVERIES, p=payment_id, u=admin_id)
+        assert (row.raised, row.notifications, row.emails) == (1, 1, int(kind in EMAILED))
+
+
+async def test_a_failing_alert_email_keeps_the_notification(
+    db_engine: AsyncEngine, db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    admins = await _admins(db_session)
+    monkeypatch.setattr(alerts, "SqlOutboxWriter", _breaking("email"))
+    payment_id = uuid.uuid4()
+    await _raise(db_engine, AlertKind.CHARGEBACK, payment_id)
+    row = await _row(db_engine, DELIVERIES, p=payment_id, u=admins[0][0])
+    assert (row.raised, row.notifications, row.emails) == (1, 1, 0)

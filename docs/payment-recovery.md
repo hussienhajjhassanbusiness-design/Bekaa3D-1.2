@@ -65,7 +65,7 @@ For a provider **without** a status API (or one no longer configured) only; a st
 
 ## Alerts
 
-Every active, verified administrator receives each alert as an in-app `payment.alert.<kind>` notification and an `admin_payment_alert` email (sent once VS-021 delivers email), and an error log `payment_alert` carries the kind, ids and counts. Alerts carry only the order number, reason, attempt status, provider and the amounts an admin needs: never a redirect URL, provider reference or customer contact.
+Every active, verified administrator receives each alert as an in-app `payment.alert.<kind>` notification; only `chargeback`, `chargeback_excess` and `refund_integrity` also send an immediate `admin_payment_alert` email (and any kind is emailed to an administrator whose notification failed). Every other alert, `manual_payment_due` included, is counted in the daily `admin_email_digest` instead ([ADR-058](adr/ADR-058-email-reduction-and-sending-quota.md)). An error log `payment_alert` carries the kind, ids and counts. Alerts carry only the order number, reason, attempt status, provider and the amounts an admin needs: never a redirect URL, provider reference or customer contact.
 
 | Kind | Repeats |
 |---|---|

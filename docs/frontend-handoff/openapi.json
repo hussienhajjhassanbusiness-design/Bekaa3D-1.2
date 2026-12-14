@@ -96,7 +96,7 @@
             "type": "string"
           },
           "phone": {
-            "description": "Lebanese; stored and returned as E.164.",
+            "description": "Any country (no `+` means Lebanese); stored and returned as E.164.",
             "maxLength": 32,
             "title": "Phone",
             "type": "string"
@@ -867,7 +867,21 @@
               }
             ]
           },
+          "internal_note": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Admins only, in the status history.",
+            "title": "Internal Note"
+          },
           "reason": {
+            "description": "Shown to the customer on their order and in the cancellation notice.",
             "maxLength": 500,
             "minLength": 1,
             "title": "Reason",
@@ -1187,6 +1201,18 @@
             ],
             "title": "Batch Size"
           },
+          "cancel_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the customer was told on cancel.",
+            "title": "Cancel Message"
+          },
           "cancel_reason": {
             "anyOf": [
               {
@@ -1337,6 +1363,7 @@
           "delivered_by",
           "cancelled_at",
           "cancel_reason",
+          "cancel_message",
           "offer_id",
           "lead_time_days",
           "batch_size",
@@ -2006,6 +2033,29 @@
             ],
             "title": "Provider Payment Id"
           },
+          "received_via": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReceivedVia"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`manual` only: how the money arrived, typed at confirm."
+          },
+          "received_via_other": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The channel's name when `received_via` is `other`.",
+            "title": "Received Via Other"
+          },
           "status": {
             "$ref": "#/components/schemas/PaymentStatus"
           },
@@ -2232,6 +2282,18 @@
           },
           "type": {
             "$ref": "#/components/schemas/ProductType"
+          },
+          "video_url": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video Url"
           },
           "weight_grams": {
             "anyOf": [
@@ -2467,6 +2529,17 @@
             "title": "Version",
             "type": "integer"
           },
+          "video_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video Url"
+          },
           "weight_grams": {
             "anyOf": [
               {
@@ -2493,6 +2566,7 @@
           "seo_title",
           "seo_description",
           "og_image_url",
+          "video_url",
           "price",
           "is_visible",
           "is_featured",
@@ -2778,6 +2852,18 @@
             "minimum": 1.0,
             "title": "Version",
             "type": "integer"
+          },
+          "video_url": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video Url"
           },
           "weight_grams": {
             "anyOf": [
@@ -3363,6 +3449,10 @@
             "title": "Digital Files To Email",
             "type": "integer"
           },
+          "emails": {
+            "$ref": "#/components/schemas/EmailUsageRead",
+            "description": "Emails sent, for the usage tile (ADR-058)."
+          },
           "new_contact_messages": {
             "description": "`GET /admin/contact-messages?status=new`.",
             "title": "New Contact Messages",
@@ -3389,7 +3479,8 @@
           "digital_files_to_email",
           "orders_to_start",
           "new_contact_messages",
-          "new_custom_requests"
+          "new_custom_requests",
+          "emails"
         ],
         "title": "AdminToDo",
         "type": "object"
@@ -6290,6 +6381,39 @@
         "title": "DroppedLineRead",
         "type": "object"
       },
+      "EmailUsageRead": {
+        "description": "ADR-058: sent counts per UTC month and day, against the two settings.",
+        "properties": {
+          "daily_limit": {
+            "description": "Setting `email_daily_limit`.",
+            "title": "Daily Limit",
+            "type": "integer"
+          },
+          "monthly_limit": {
+            "description": "Setting `email_monthly_limit`.",
+            "title": "Monthly Limit",
+            "type": "integer"
+          },
+          "sent_this_month": {
+            "minimum": 0.0,
+            "title": "Sent This Month",
+            "type": "integer"
+          },
+          "sent_today": {
+            "minimum": 0.0,
+            "title": "Sent Today",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sent_this_month",
+          "monthly_limit",
+          "sent_today",
+          "daily_limit"
+        ],
+        "title": "EmailUsageRead",
+        "type": "object"
+      },
       "ExportAddress": {
         "properties": {
           "area": {
@@ -6899,6 +7023,17 @@
       },
       "ExportOrderLine": {
         "properties": {
+          "cancel_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Message"
+          },
           "cancelled_at": {
             "anyOf": [
               {
@@ -7391,14 +7526,46 @@
                 "type": "null"
               }
             ],
-            "description": "The transfer's own reference; optional for `manual` only, unique per provider when given (ADR-049). Notes go in `reason`.",
+            "description": "The transaction code or link; optional for `manual` only, unique per provider when given (ADR-049). Notes go in `reason`.",
             "title": "Provider Reference"
           },
           "reason": {
-            "maxLength": 1000,
-            "minLength": 10,
-            "title": "Reason",
-            "type": "string"
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A note, audited: optional for `manual`, at least 10 characters for any other provider (ADR-049 d15).",
+            "title": "Reason"
+          },
+          "received_via": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReceivedVia"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Required for `manual`, refused for any other provider (ADR-049 d15)."
+          },
+          "received_via_other": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Required exactly when `received_via` is `other`.",
+            "title": "Received Via Other"
           },
           "verified_amount_cents": {
             "minimum": 0.0,
@@ -7414,8 +7581,7 @@
           }
         },
         "required": [
-          "verified_amount_cents",
-          "reason"
+          "verified_amount_cents"
         ],
         "title": "ManualPaymentConfirmRequest",
         "type": "object"
@@ -8009,7 +8175,7 @@
                 "type": "null"
               }
             ],
-            "description": "Lebanese; required when the provider is `manual` (the administrator calls it to arrange payment), refused otherwise (VS-050 Q1).",
+            "description": "Any country, stored as E.164; required when the provider is `manual` (the administrator calls it to arrange payment), refused otherwise (VS-050 Q1).",
             "title": "Contact Phone"
           },
           "payment_provider": {
@@ -8776,6 +8942,19 @@
             ],
             "description": "Required for `-> cancelled` from `ready_to_ship`, `returned`, `ready_for_pickup` or `shipped`; `no_show` from `ready_for_pickup` only (VS-031)."
           },
+          "internal_note": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`-> cancelled` only: admins only, kept in the status history.",
+            "title": "Internal Note"
+          },
           "reason": {
             "anyOf": [
               {
@@ -8786,7 +8965,7 @@
                 "type": "null"
               }
             ],
-            "description": "A note kept in the status history.",
+            "description": "For `-> cancelled`, shown to the customer on their order and in the cancellation notice; for any other target, a note kept in the status history.",
             "title": "Reason"
           },
           "target_status": {
@@ -8801,6 +8980,18 @@
       },
       "OrderLineRead": {
         "properties": {
+          "cancel_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the administrator told the customer when cancelling this line.",
+            "title": "Cancel Message"
+          },
           "cancelled_at": {
             "anyOf": [
               {
@@ -8908,6 +9099,7 @@
           "fulfillment_status",
           "fulfilled_at",
           "cancelled_at",
+          "cancel_message",
           "receipt_confirmed_at",
           "problem_reported_at"
         ],
@@ -9393,6 +9585,27 @@
             ],
             "title": "Provider Payment Id"
           },
+          "received_via": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReceivedVia"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "received_via_other": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Received Via Other"
+          },
           "status": {
             "title": "Status",
             "type": "string"
@@ -9741,6 +9954,16 @@
           },
           "type": {
             "$ref": "#/components/schemas/ProductType"
+          },
+          "video": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProductVideoRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -9766,6 +9989,7 @@
           "seo_title",
           "seo_description",
           "og_image_url",
+          "video",
           "dimensions",
           "production_lead_time_days",
           "batch_size",
@@ -10105,6 +10329,24 @@
         "title": "ProductType",
         "type": "string"
       },
+      "ProductVideoRead": {
+        "description": "ADR-059: the page embeds `embed_url` only; it is always on one of the two player hosts.",
+        "properties": {
+          "embed_url": {
+            "title": "Embed Url",
+            "type": "string"
+          },
+          "provider": {
+            "$ref": "#/components/schemas/VideoProvider"
+          }
+        },
+        "required": [
+          "provider",
+          "embed_url"
+        ],
+        "title": "ProductVideoRead",
+        "type": "object"
+      },
       "PromotionScope": {
         "enum": [
           "all",
@@ -10416,6 +10658,17 @@
         "title": "ReadinessRead",
         "type": "object"
       },
+      "ReceivedVia": {
+        "description": "How a `manual` payment's money arrived, typed at confirm (ADR-049 d15).",
+        "enum": [
+          "whish",
+          "omt",
+          "bank_transfer",
+          "other"
+        ],
+        "title": "ReceivedVia",
+        "type": "string"
+      },
       "RecentPurchase": {
         "properties": {
           "gross": {
@@ -10585,6 +10838,31 @@
             "minLength": 10,
             "title": "Reason",
             "type": "string"
+          },
+          "received_via": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReceivedVia"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Required for `manual`, refused for any other provider (ADR-049 d15)."
+          },
+          "received_via_other": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Required exactly when `received_via` is `other`.",
+            "title": "Received Via Other"
           }
         },
         "required": [
@@ -12131,6 +12409,14 @@
         ],
         "title": "VerifyEmailRequest",
         "type": "object"
+      },
+      "VideoProvider": {
+        "enum": [
+          "youtube",
+          "vimeo"
+        ],
+        "title": "VideoProvider",
+        "type": "string"
       },
       "WebhookAck": {
         "properties": {
@@ -13893,7 +14179,7 @@
                 }
               }
             },
-            "description": "VALIDATION_ERROR: not a Lebanese phone, or a bad cursor."
+            "description": "VALIDATION_ERROR: not a valid phone number, or a bad cursor."
           },
           "429": {
             "content": {
@@ -19942,7 +20228,7 @@
                 }
               }
             },
-            "description": "PAYMENT_AMOUNT_MISMATCH (with `expected_amount_cents`, `currency`): nothing is written; PAYMENT_REFERENCE_REQUIRED (no reference, not `manual`); or VALIDATION_ERROR."
+            "description": "PAYMENT_AMOUNT_MISMATCH (with `expected_amount_cents`, `currency`): nothing is written; PAYMENT_REFERENCE_REQUIRED (no reference, not `manual`); CONFIRM_REASON_REQUIRED (no reason of 10+ characters, not `manual`); RECEIVED_VIA_REQUIRED (`manual` without `received_via`); RECEIVED_VIA_NOT_ALLOWED (`received_via` on another provider); or VALIDATION_ERROR."
           },
           "429": {
             "content": {
@@ -20216,7 +20502,7 @@
                 }
               }
             },
-            "description": "PAYMENT_REFERENCE_REQUIRED (no reference, not `manual`), or VALIDATION_ERROR."
+            "description": "PAYMENT_REFERENCE_REQUIRED (no reference, not `manual`), RECEIVED_VIA_REQUIRED (`manual` without `received_via`), RECEIVED_VIA_NOT_ALLOWED (`received_via` on another provider), or VALIDATION_ERROR."
           },
           "429": {
             "content": {

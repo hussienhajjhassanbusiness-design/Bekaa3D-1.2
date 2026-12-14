@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.ordering.application.ports import PaymentAttemptRef
 from app.ordering.public import LiveAttemptExistsError
 from app.payments.application.ports import PaymentProviderPort
-from app.payments.domain.enums import PaymentProvider, PaymentStatus
+from app.payments.domain.enums import PaymentProvider, PaymentStatus, ReceivedVia
 from app.payments.domain.outcome import LIVE
 from app.payments.domain.payments import Payment
 from app.payments.infrastructure.models import PaymentModel
@@ -32,6 +32,8 @@ _COLUMNS = (
     _P.initiated_at,
     _P.captured_amount_cents,
     _P.captured_currency,
+    _P.received_via,
+    _P.received_via_other,
 )
 _SELECT = (*_COLUMNS, _P.provider_metadata["redirect_url"].astext.label("redirect_url"))
 
@@ -183,6 +185,16 @@ class SqlPaymentStore:
             update(_P)
             .where(_P.id == payment_id, _P.provider_payment_id.is_(None))
             .values(provider_payment_id=provider_payment_id, updated_at=at)
+        )
+
+    async def set_received_via(
+        self, payment_id: UUID, via: ReceivedVia, other: str | None, *, at: datetime
+    ) -> None:
+        """Under the payment lock; the first confirm that took the money keeps it."""
+        await self._session.execute(
+            update(_P)
+            .where(_P.id == payment_id, _P.received_via.is_(None))
+            .values(received_via=via.value, received_via_other=other, updated_at=at)
         )
 
     async def lock_for_order(self, order_id: UUID) -> list[Payment]:

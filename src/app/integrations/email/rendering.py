@@ -282,6 +282,34 @@ def _order_refund_cancelled(payload: dict[str, Any], site: _Site) -> Content:
     )
 
 
+def _order_cancelled(payload: dict[str, Any], site: _Site) -> Content:
+    """The administrator's message is shown as typed, on one line (ADR-043 R1)."""
+    number = _order_number(payload)
+    whole = payload.get("order_cancelled") is True
+    paragraphs = [
+        "We have cancelled your order." if whole else "We have cancelled part of your order."
+    ]
+    if message := _text(payload.get("message")):
+        paragraphs.append(f"Reason: {message}")
+    items = payload.get("items")
+    rows = items if isinstance(items, list) else []
+    names = [_text(row.get("product_name")) for row in rows if isinstance(row, dict)]
+    return Content(
+        subject=f"Order {number} was cancelled"
+        if whole
+        else f"Part of order {number} was cancelled",
+        heading="Order cancelled" if whole else "Items cancelled",
+        paragraphs=paragraphs,
+        facts=_facts(
+            ("Order", number),
+            ("Cancelled", ", ".join(n for n in names if n) or None),
+            ("Refund", _money(payload.get("refund_cents"), payload.get("currency"))),
+            ("Amount due", _money(payload.get("amount_due_cents"), payload.get("currency"))),
+        ),
+        action=_view_order(site, payload),
+    )
+
+
 _ALERT_KINDS = {
     "manual_payment_due": "a payment to arrange",
     "manual_confirmation_due": "a payment to confirm",
@@ -322,6 +350,34 @@ def _admin_payment_alert(payload: dict[str, Any], site: _Site) -> Content:
     )
 
 
+def _admin_email_digest(payload: dict[str, Any], site: _Site) -> Content:
+    """ADR-058 d4: the daily summary that replaced most alert emails; counts only."""
+    waiting, alerts = (
+        _count(payload.get("transfer_orders_waiting")),
+        _count(payload.get("open_alerts")),
+    )
+    usage = (
+        f"Emails this month: {_count(payload.get('emails_sent_this_month'))} / "
+        f"{_count(payload.get('email_monthly_limit'))} · today: "
+        f"{_count(payload.get('emails_sent_today'))} / {_count(payload.get('email_daily_limit'))}"
+    )
+    return Content(
+        subject=f"[{BRAND}] Daily summary",
+        heading="Daily summary",
+        paragraphs=["What is waiting for you in the admin area today."],
+        facts=_facts(
+            ("Transfer orders waiting", str(waiting)),
+            ("Open alerts", str(alerts)),
+            ("Emails", usage),
+        ),
+        action=Action("Open the admin area", site.url("/admin")),
+    )
+
+
+def _count(value: Any) -> int:
+    return value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else 0
+
+
 def _generic(template: str, payload: dict[str, Any], site: _Site) -> Content:
     """Every template without its own wording yet (the follow-up in the VS-021 plan)."""
     if template == "order_stl_delivered":
@@ -352,7 +408,9 @@ _TEMPLATES: dict[str, Callable[[dict[str, Any], _Site], Content]] = {
     "order_awaiting_payment": _order_awaiting_payment,
     "order_refund_issued": _order_refund_issued,
     "order_refund_cancelled": _order_refund_cancelled,
+    "order_cancelled": _order_cancelled,
     "admin_payment_alert": _admin_payment_alert,
+    "admin_email_digest": _admin_email_digest,
 }
 
 DEDICATED_TEMPLATES = frozenset(_TEMPLATES)

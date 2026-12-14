@@ -97,6 +97,15 @@ const EVENT_TEXTS: Readonly<Record<string, EventText>> = {
     title: "Manual payment due",
     body: (p) => `${Order(p)} is waiting for payment. Contact the customer to arrange it.`,
   },
+  "email.quota_warning": {
+    title: "Email limit nearly used",
+    body: (p) => {
+      const sent = p["sent"];
+      const limit = p["limit"];
+      const used = typeof sent === "number" && typeof limit === "number" ? `${sent} of ${limit} emails` : "Most of the emails";
+      return `${used} for this month have been sent. At 95% only sign-up, password and urgent payment emails go out; you can raise the limit in Settings.`;
+    },
+  },
   "offer.submitted": {
     title: "New offer",
     body: (p) => {
@@ -147,8 +156,12 @@ const EVENT_TEXTS: Readonly<Record<string, EventText>> = {
   },
   "order.cancelled": {
     title: "Order cancelled",
-    body: (p) =>
-      p["order_cancelled"] === false ? `Some items in ${order(p)} were cancelled.` : `${Order(p)} was cancelled.`,
+    body: (p) => {
+      const what =
+        p["order_cancelled"] === false ? `Some items in ${order(p)} were cancelled.` : `${Order(p)} was cancelled.`;
+      const message = typeof p["message"] === "string" ? p["message"].trim() : "";
+      return message ? `${what} Reason: ${message}` : what;
+    },
   },
   "order.ready_to_ship": { title: "Order ready to ship", body: (p) => `${Order(p)} is ready and will ship soon.` },
   "order.shipped": { title: "Order shipped", body: (p) => `${Order(p)} is on its way.` },

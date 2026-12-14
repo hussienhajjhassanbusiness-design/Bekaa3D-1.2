@@ -228,7 +228,7 @@ Every rule is numbered for traceability. `BR-` prefix.
 | BR-051 | Money is stored as integer cents with an explicit currency code; floats are never used.                                       |
 | BR-052 | Online payment goes through one or more providers behind a provider abstraction. V1's production provider is `manual`: the administrator arranges payment with the customer directly and confirms it (§30.4, ADR-049). A mock provider serves development and tests. |
 | BR-053 | A payment callback is a notification, never proof of payment.                                                                 |
-| BR-054 | Payment is confirmed only by independent server-side verification (status query or, failing that, manual admin confirmation). For the `manual` provider, manual admin confirmation is the only path; its provider reference is optional and unique per provider when given (ADR-049). For a cash order, the administrator recording the cash collected at handover is that manual confirmation (BR-143). |
+| BR-054 | Payment is confirmed only by independent server-side verification (status query or, failing that, manual admin confirmation). For the `manual` provider, manual admin confirmation is the only path: it records how the money arrived (Whish, OMT, a bank transfer, or another named method), an optional transaction code or link as the provider reference (unique per provider when given) and an optional note, all audited with the administrator, time and amount; another provider's manual confirmation needs its reference and a reason (ADR-049 d5, d15). For a cash order, the administrator recording the cash collected at handover is that manual confirmation (BR-143). |
 | BR-055 | The confirmed amount must match the amount due — the order total online, the sum of live line totals in cash; a lesser amount is never treated as paid. |
 | BR-056 | Duplicate webhook deliveries are idempotent and never apply a payment twice.                                                  |
 | BR-057 | No STL is sent before verified online payment. Physical production may start once an online order is paid or a cash order is placed. |
@@ -249,6 +249,7 @@ Every rule is numbered for traceability. `BR-` prefix.
 | BR-067 | Once the administrator marks any line "start printing" (`in_production`), self-cancellation closes and cancellation becomes an admin decision. |
 | BR-068 | STL lines are never self-cancellable.                                                                                            |
 | BR-069 | A customer whose STL line was refunded may purchase the product again.                                                           |
+| BR-158 | An administrator's cancel (whole order or one line) carries a reason the customer sees, on their order page and in the cancellation email and notification; it is required for a whole-order cancel and optional for one line. A separate internal note, optional, stays in the admin-only status history and is never shown to the customer ([ADR-043](adr/ADR-043-cancellation-and-returns.md) R1). |
 
 ### 3.6 Delivery & Fulfillment
 
@@ -262,7 +263,7 @@ Every rule is numbered for traceability. `BR-` prefix.
 | BR-075 | Fulfillment is entirely manual; no courier integration exists in V1.           |
 | BR-076 | Removed by ADR-024 — there is no free-shipping threshold.                      |
 | BR-077 | A returned item is not terminal; it may be re-shipped, reprinted, or refunded, or — for an unpaid cash line — cancelled with no refund. |
-| BR-078 | Every physical order carries a contact phone: the address's phone for delivery, a phone entered at checkout for pickup. It is the courier's and administrator's contact. |
+| BR-078 | Every physical order carries a contact phone: the address's phone for delivery, a phone entered at checkout for pickup. It is the courier's and administrator's contact. Every phone the platform takes (contact phone, address, contact form, custom request, admin search) may be any country's, is entered with a country code (Lebanon `+961` by default) and is validated and stored in E.164 ([ADR-038](adr/ADR-038-physical-checkout-and-cash-eligibility.md) d24). |
 
 ### 3.7 Offers
 
@@ -555,7 +556,7 @@ F-080 to F-082 and F-084 to F-088 (STL upload, bundles, versions, downloads, dow
 7. Pays online; system verifies independently.
 8. Order enters the admin queue.
 9. Admin marks start printing (internal, not shown to the customer) → ready → shipped, or → ready for pickup.
-10. Customer receives emails and notifications at ready ("your order is finished"), shipped or ready for pickup, and delivered or picked up.
+10. Customer receives in-app notifications at ready ("your order is finished"), shipped or ready for pickup, and delivered or picked up; of these only ready for pickup is also emailed (§16.1, ADR-058).
 11. Admin marks delivered or picked up; order completes. The customer may press "I got it" or "Report a problem" from the order page; neither is required.
 
 ### 5.3 Order via WhatsApp
@@ -616,6 +617,8 @@ F-080 to F-082 and F-084 to F-088 (STL upload, bundles, versions, downloads, dow
 **Physical only:** purchase mode, accepted payment methods (online, cash, or both; BR-019), material, colour, dimensions, production lead time (days), batch size, maximum quantity per line, weight (optional; unused since the courier prices delivery, ADR-024).
 
 Availability is common to both types (owner decision, 2026-10-07): with manual STL delivery (ADR-019) the administrator must be able to pause STL sales.
+
+**Optional video (both types):** one YouTube or Vimeo link, never an uploaded file, embedded on the product page through the privacy players (owner decision, 2026-12-12; ADR-059).
 
 **STL only:** no file attributes — the files stay on the administrator's drive (ADR-019). The description should say what the customer will receive.
 
@@ -716,7 +719,7 @@ A mixed order can have its physical half cancelled while the digital half still 
 
 `pending` (received) → `in_production` (start printing) → `ready_to_ship` (finished) → `shipped` → `delivered`
 
-`in_production` is internal: the customer sees it as "Received" and gets no email or notification for it. The customer is emailed and notified at `ready_to_ship` ("your order is finished"), `shipped` and `delivered`.
+`in_production` is internal: the customer sees it as "Received" and gets no email or notification for it. The customer is notified in-app at `ready_to_ship` ("your order is finished"), `shipped` and `delivered`; a cash order's `delivered` comes with the handover's receipt email (§16.1, ADR-058).
 
 Exits: cancellation while `pending` (customer or admin) or later before shipping (admin only; a paid line creates a refund obligation, an unpaid cash line does not). From `shipped`, a failed or refused delivery moves to `returned`, which may then be re-shipped, reprinted, refunded (paid line), or cancelled (unpaid cash line, no refund). From `delivered`, an upheld claim on a paid line moves to `refunded`.
 
@@ -740,11 +743,11 @@ Batch size matters: if one print takes six hours and four fit on the bed, ten un
 
 ### 8.7 Admin Capabilities
 
-View and filter the queue, including a "cash due" filter for unpaid cash orders, an "Awaiting payment" filter for unpaid online orders and a "to start" filter (BR-148, ADR-057); see what needs doing on the "To do" page; inspect customer and order detail; transition line statuses of cash orders and paid online orders; record cash at handover (§9.8); add internal notes (never customer-visible); cancel lines or orders; issue refunds; view the pending-refund obligations queue; work the STL delivery queue (§10.2); list and clear cash payment blocks.
+View and filter the queue, including a "cash due" filter for unpaid cash orders, an "Awaiting payment" filter for unpaid online orders and a "to start" filter (BR-148, ADR-057); see what needs doing on the "To do" page; inspect customer and order detail, with the contact phone as a call link and a WhatsApp chat link; transition line statuses of cash orders and paid online orders; record cash at handover (§9.8); add internal notes (never customer-visible); cancel lines or orders, with a reason the customer sees and an optional internal note (BR-158); issue refunds; view the pending-refund obligations queue; work the STL delivery queue (§10.2); list and clear cash payment blocks.
 
 ### 8.8 Receipt Confirmation and Problem Reports
 
-The delivered and picked-up emails have "I got it" and "Report a problem" buttons. They only open the order page; the action itself is a signed-in request there, never a link that changes state, because email scanners follow links. "I got it" records `receipt_confirmed_at` on the delivered lines. "Report a problem" records `problem_reported_at` and creates a contact message linked to the order for the administrator. Neither changes a line's state, and the order completes without them.
+The delivered and picked-up notifications, and the cash-handover receipt email, have "I got it" and "Report a problem" buttons. They only open the order page; the action itself is a signed-in request there, never a link that changes state, because email scanners follow links. "I got it" records `receipt_confirmed_at` on the delivered lines. "Report a problem" records `problem_reported_at` and creates a contact message linked to the order for the administrator. Neither changes a line's state, and the order completes without them.
 
 ### 8.9 What the Customer Sees
 
@@ -928,7 +931,7 @@ Bring Your Idea is the primary lead channel for custom printing — the business
 
 Guest submission is permitted. Requiring registration would suppress exactly the casual enquiries this channel exists to capture.
 
-**Fields:** name, email, phone, project title, description, preferred material, preferred colour, dimensions, reference images.
+**Fields:** name, email, phone (any country, stored E.164; BR-078), project title, description, preferred material, preferred colour, dimensions, reference images.
 
 **Protections:** captcha, per-IP and per-email rate limiting, file type validation by content inspection (not extension), size and count caps, image re-encoding to strip embedded payloads, malware scanning, private storage.
 
@@ -968,7 +971,7 @@ Passwords hashed with Argon2id. Tokens delivered as httpOnly, Secure, SameSite c
 
 ### 14.4 Addresses
 
-Multiple saved addresses with a default. Fields: label, recipient name, Lebanese phone number, governorate, city, area, street, and **landmark notes** — Lebanese addressing is landmark-based, so free-text notes are functionally required rather than decorative. The phone is the courier's contact for delivery and is snapshotted onto the order (BR-078).
+Multiple saved addresses with a default. Fields: label, recipient name, phone number (any country, stored E.164; BR-078), governorate, city, area, street, and **landmark notes** — Lebanese addressing is landmark-based, so free-text notes are functionally required rather than decorative. The phone is the courier's contact for delivery and is snapshotted onto the order (BR-078).
 
 ### 14.5 Data Rights
 
@@ -1012,33 +1015,38 @@ There is no inventory dashboard, as products are made on demand.
 
 ### 16.1 Email Catalogue
 
+Email is kept for what the customer must act on or keep as a record; every other event is an in-app notification only ([ADR-058](adr/ADR-058-email-reduction-and-sending-quota.md)).
+
 | Trigger                     | Recipient |
 | --------------------------- | --------- |
 | Registration verification   | Customer  |
 | Verification resend         | Customer  |
 | Password reset              | Customer  |
-| Order confirmation (online, or "pay in cash on delivery / at pickup") | Customer |
-| Payment receipt (online)    | Customer  |
+| Order confirmation: placed for cash on delivery / at pickup, or placed awaiting a transfer the administrator arranges | Customer |
+| Payment confirmed (receipt) | Customer  |
 | STL file sent               | Customer  |
-| Order finished (ready)      | Customer  |
-| Order shipped               | Customer  |
 | Ready for pickup            | Customer  |
-| Order delivered / picked up, with the cash receipt for a cash order and "I got it" / "Report a problem" buttons | Customer |
+| Cash handover: delivered / picked up, with the cash receipt and "I got it" / "Report a problem" buttons | Customer |
 | Order cancelled (for a cash order with lines left, restating the new amount due) | Customer |
 | Refund issued               | Customer  |
 | Refund cancelled (an administrator voids a refund) | Customer  |
-| Offer countered             | Customer  |
-| Offer accepted              | Customer  |
-| Offer rejected              | Customer  |
-| Offer expiring soon         | Customer  |
+| Checkout expired (an unpaid order released) | Customer |
+| Offer countered (by the administrator) | Customer |
+| Offer accepted (by the administrator) | Customer |
+| Payment alert: chargeback (and its excess) or refund integrity | Every administrator |
+| Daily digest: transfer orders waiting, open alerts, emails sent this month and today | Every administrator |
 
-A deactivated customer gets none of the four offer emails: the in-app notification is still written, and the offer expires normally (ADR-035 d10).
+In-app only: order finished (ready), order shipped, order delivered / picked up for an online order, offer rejected, offer expiring soon, offer accepted by the customer, and every other payment alert (`manual_payment_due` included), which the daily digest summarises.
+
+A deactivated customer gets none of the offer emails: the in-app notification is still written, and the offer expires normally (ADR-035 d10).
 
 WhatsApp-only orders generate no system email — those conversations happen entirely off-platform. "Start printing" sends nothing; it is internal. Every email about a delivery order says "delivery fee paid to the courier on delivery".
 
 ### 16.2 Delivery Architecture
 
 Emails are written to an **outbox table inside the business transaction** and delivered afterwards by a worker. This guarantees that a transient email failure can never roll back a payment, and that a queued message is never silently lost. Retry uses exponential backoff with a failure alert threshold.
+
+Sending respects the provider's quota (ADR-058): `email_daily_limit` and `email_monthly_limit` count emails sent per UTC day and month. At a limit the worker leaves messages pending until the next day or month instead of spending their retries, the last 5 % of the month is kept for verification, password reset and the chargeback and refund-integrity alerts, and a provider rate-limit refusal (`429`) defers the message without counting an attempt. Administrators see the usage on the admin "To do" page and in the digest, and get an in-app notice at `email_warn_percent` (default 80 %) and at 95 % of the month.
 
 ---
 
@@ -1449,6 +1457,7 @@ Admin routes are mounted on a separate router with separate authentication and r
 | `expire_offers`             | 5 min   | Expires offers whose turn deadline passed. Without it, negotiations never close.                                                                             |
 | `release_stale_checkouts`   | 5 min   | Cancels unpaid online orders past hold only on an explicit `failed` or `expired` answer for the latest attempt; skips (and alerts on) every other answer, a failed or timed-out query, a provider without a status API, or an unprocessed webhook event; never touches cash orders. The `manual` provider has no one to ask: at the end of `manual_payment_hold_period` the job answers `expired` itself and releases the order (ADR-049). An administrator releases what it skips, from the hold deadline plus 24 h (ADR-036), or a `manual` order at any time (ADR-049). Without it, abandoned checkouts hold their STLs until released by hand. |
 | `reconcile_payments`        | 15 min  | Queries the provider for stuck online payments. **Most important job in the system** — without it a lost callback leaves a customer charged with nothing delivered. |
+| `send_admin_digest`         | Daily   | From 06:00 UTC (hourly after, to catch up; once per UTC day): one email per administrator with transfer orders waiting, their open alerts and the emails sent this month and today ([ADR-058](adr/ADR-058-email-reduction-and-sending-quota.md)). Without it, non-urgent payment alerts reach administrators in-app only. |
 | `purge_unverified_accounts` | Daily   | Removes never-verified accounts.                                                                                                                             |
 | `purge_expired_attachments` | Daily   | Deletes expired reference images from disk and database.                                                                                                     |
 | `reap_orphan_files`         | Daily   | Reconciles filesystem against database. Filesystem writes are not transactional with Postgres, so orphans occur.                                             |

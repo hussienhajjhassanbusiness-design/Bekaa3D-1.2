@@ -9,7 +9,6 @@ import { NotFoundContent } from "@/components/feedback/NotFoundContent";
 import { ProductForm } from "@/components/admin/ProductForm";
 import { ImageGallery } from "@/components/admin/ImageGallery";
 import { FileUploader, type UploadDriver } from "@/components/forms/FileUploader";
-import type { UploadValidationConfig } from "@/components/forms/uploadTypes";
 import { useAdminProduct } from "@/lib/admin/products/useAdminProduct";
 import { useAdminProductUpdate } from "@/lib/admin/products/useAdminProductMutations";
 import { useProductFormReferenceData } from "@/lib/admin/products/useProductFormReferenceData";
@@ -25,20 +24,16 @@ import {
   toUpdateBody,
   toGalleryImages,
   physicalRequiredFieldErrors,
+  videoUrlFieldErrors,
   isValidSlugFormat,
   describeProductError,
   type ProductFieldErrors,
 } from "@/lib/admin/products/productAdminAdapter";
 import { describeAdminError } from "@/lib/admin/adminErrorMessages";
 import type { ProductFormValues } from "@/lib/admin/products/productAdminTypes";
+import { PRODUCT_IMAGE_UPLOAD_CONFIG } from "@/lib/admin/products/pendingImages";
 
 const LOAD_ERROR_MESSAGE = "Couldn't load this product. Please try again.";
-
-const PRODUCT_IMAGE_UPLOAD_CONFIG: UploadValidationConfig = {
-  allowedMimeTypes: ["image/jpeg", "image/png", "image/webp"],
-  maxBytes: 10 * 1024 * 1024,
-  maxFiles: 20,
-};
 
 function isNotFound(error: unknown): boolean {
   return (
@@ -115,7 +110,7 @@ export default function AdminProductEditPage() {
     }
     if (!form!.categoryId) errors.categoryId = "Select a category.";
     if (form!.priceCents === null) errors.priceCents = "Enter a price.";
-    Object.assign(errors, physicalRequiredFieldErrors(form!));
+    Object.assign(errors, physicalRequiredFieldErrors(form!), videoUrlFieldErrors(form!));
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
       return;

@@ -14,6 +14,7 @@ function product(over: Partial<RawAdminProductDetail> = {}): RawAdminProductDeta
     seo_title: null,
     seo_description: null,
     og_image_url: null,
+    video_url: null,
     is_visible: true,
     is_featured: false,
     is_available: true,

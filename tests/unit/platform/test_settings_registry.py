@@ -41,6 +41,9 @@ REQUIRED_KEYS = (
     "session_retention_period",
     "custom_request_attachment_retention",
     "homepage_hero_image",
+    "email_monthly_limit",
+    "email_daily_limit",
+    "email_warn_percent",
 )
 
 
@@ -89,6 +92,9 @@ def test_no_internal_setting_is_marked_public() -> None:
         "custom_request_attachment_retention",
         # Its URL is public through GET /api/v1/home/hero-image; the setting is not.
         "homepage_hero_image",
+        "email_monthly_limit",
+        "email_daily_limit",
+        "email_warn_percent",
     }
     for key in internal:
         assert REGISTRY[key].is_public is False, f"{key} must not be public"
@@ -300,26 +306,39 @@ def test_public_strings_may_be_null_while_the_client_values_are_awaited() -> Non
 # --------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("number", ["+96170123456", "+15551234567", "+9"])
+@pytest.mark.parametrize("number", ["+96170123456", "+12025550143", "+33612345678"])
 def test_the_whatsapp_number_accepts_canonical_e164(number: str) -> None:
     assert validate_value("whatsapp_number", number) == number
 
 
 @pytest.mark.parametrize(
+    ("number", "e164"),
+    [
+        pytest.param("96170123456", "+96170123456", id="no-plus"),
+        pytest.param("70 123 456", "+96170123456", id="lebanese-national"),
+        pytest.param("+961 70 123 456", "+96170123456", id="spaces"),
+        pytest.param("+961-70-123456", "+96170123456", id="dashes"),
+        pytest.param("+33 6 12 34 56 78", "+33612345678", id="foreign"),
+    ],
+)
+def test_the_whatsapp_number_is_stored_canonical(number: str, e164: str) -> None:
+    """ADR-038 d24: separators are presentation, so they are dropped, never stored: two
+    spellings of one number would give a `wa.me` link that works for only one."""
+    assert validate_value("whatsapp_number", number) == e164
+
+
+@pytest.mark.parametrize(
     "number",
     [
-        pytest.param("96170123456", id="no-plus"),
         pytest.param("+0170123456", id="leading-zero-country-code"),
-        pytest.param("+961 70 123 456", id="spaces"),
-        pytest.param("+961-70-123456", id="dashes"),
         pytest.param("+9617012345678901", id="too-many-digits"),
+        pytest.param("+9", id="too-short"),
+        pytest.param("+15551234567", id="unassigned-range"),
         pytest.param("+", id="plus-only"),
         pytest.param("+96170abc456", id="letters"),
     ],
 )
-def test_the_whatsapp_number_rejects_non_canonical_forms(number: str) -> None:
-    """Separators are presentation. Storing them would mean two spellings of one
-    number and a `wa.me` link that works for one of them and not the other."""
+def test_the_whatsapp_number_rejects_what_is_not_a_phone(number: str) -> None:
     with pytest.raises(InvalidSettingValueError):
         validate_value("whatsapp_number", number)
 
@@ -354,6 +373,9 @@ def test_each_setting_declares_the_type_its_consumers_expect() -> None:
         "session_retention_period": SettingType.DURATION,
         "custom_request_attachment_retention": SettingType.DURATION,
         "homepage_hero_image": SettingType.STRING,
+        "email_monthly_limit": SettingType.INTEGER,
+        "email_daily_limit": SettingType.INTEGER,
+        "email_warn_percent": SettingType.INTEGER,
     }
     assert {key: definition.type for key, definition in REGISTRY.items()} == expected
 
@@ -473,3 +495,22 @@ def test_the_hero_image_accepts_a_generated_storage_key(extension: str) -> None:
 def test_the_hero_image_refuses_anything_but_a_storage_key(value: str) -> None:
     with pytest.raises(InvalidSettingValueError):
         validate_value("homepage_hero_image", value)
+
+
+@pytest.mark.parametrize(
+    ("key", "default", "low", "high"),
+    [
+        ("email_monthly_limit", 1_000, 20, 1_000_000),  # 5 % of 20 is one email
+        ("email_daily_limit", 100, 1, 100_000),
+        ("email_warn_percent", 80, 1, 94),  # below the fixed 95 % notice
+    ],
+)
+def test_the_email_limits_default_and_bound_as_adr_058_says(
+    key: str, default: int, low: int, high: int
+) -> None:
+    assert (REGISTRY[key].default, REGISTRY[key].is_public) == (default, False)
+    assert validate_value(key, low) == low
+    assert validate_value(key, high) == high
+    for refused in (low - 1, high + 1):
+        with pytest.raises(InvalidSettingValueError):
+            validate_value(key, refused)

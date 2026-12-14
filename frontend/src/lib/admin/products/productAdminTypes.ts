@@ -41,6 +41,7 @@ export interface RawAdminProductDetail {
   seo_title: string | null;
   seo_description: string | null;
   og_image_url: string | null;
+  video_url: string | null;
   is_visible: boolean;
   is_featured: boolean;
   is_available: boolean;
@@ -94,6 +95,7 @@ export interface ProductFormValues {
   seoTitle: string;
   seoDescription: string;
   ogImageUrl: string;
+  videoUrl: string;
   isVisible: boolean;
   isFeatured: boolean;
   isAvailable: boolean;
@@ -119,6 +121,7 @@ export const EMPTY_PRODUCT_FORM_VALUES: ProductFormValues = {
   seoTitle: "",
   seoDescription: "",
   ogImageUrl: "",
+  videoUrl: "",
   isVisible: false,
   isFeatured: false,
   isAvailable: true,

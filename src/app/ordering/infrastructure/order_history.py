@@ -65,6 +65,7 @@ _LINE_COLUMNS = (
     _I.offer_id,
     _I.receipt_confirmed_at,
     _I.problem_reported_at,
+    _I.cancel_message,
 )
 
 
