@@ -177,3 +177,24 @@ def test_phone_redaction_is_linear_on_huge_digit_runs() -> None:
     redact_text("961" * 100_000)
     redact_text("+961" + "1" * 200_000)
     assert time.perf_counter() - started < 1.0
+
+
+def test_google_sign_in_material_is_redacted_by_key_and_inside_text() -> None:
+    event = {
+        "event": "x",
+        "id_token": "eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiIxIn0.c2ln",
+        "code_verifier": "verifier-value",
+        "client_secret": "secret-value",
+        "authorization_code": "4/0Aabc",
+        "oauth_state": "state-value",
+        "nonce": "nonce-value",
+        "g_oauth": "cookie-value",
+    }
+    redacted = redact_sensitive(None, "info", dict(event))
+    for key in event:
+        if key != "event":
+            assert redacted[key] == REDACTED, key
+    text = redact_text("failed: id_token=abc.def.ghi code_verifier=xyz client_secret=hunter2")
+    assert "hunter2" not in text
+    assert "xyz" not in text
+    assert "abc.def.ghi" not in text
