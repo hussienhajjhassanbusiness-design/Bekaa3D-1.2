@@ -169,6 +169,7 @@ The 6F local smoke ran `next build` + `next start` against the local backend (`A
 **Backend**
 - [ ] `ENVIRONMENT=production`, `DEBUG=false`, every secret generated for this environment.
 - [ ] `alembic upgrade head` before the new API version starts (backend README "Migrations"). Never run `scripts/dev_seed.py` (it refuses outside development/test).
+- [ ] Continue with Google (VS-051) is optional: leave `GOOGLE_OAUTH_ENABLED` unset, or set it with `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`; the frontend needs no build variable and no CSP change.
 - [ ] `PAYMENT_PROVIDER=none` until VS-032. `CAPTCHA_PROVIDER=turnstile` with `TURNSTILE_SECRET`. `SCANNER=clamav`. A real `EMAIL_PROVIDER`.
 - [ ] `FRONTEND_BASE_URL` = the public origin (email links), `MEDIA_PUBLIC_URL=/media`.
 - [ ] uvicorn trusts the proxy's forwarded headers (section 3).

@@ -30,6 +30,11 @@ def _secure() -> bool:
     return get_settings().environment != "development"
 
 
+def cookie_secure() -> bool:
+    """The `Secure` flag every cookie here uses; the Google sign-in cookie shares it."""
+    return _secure()
+
+
 def set_access_cookie(response: Response, access_token: str) -> None:
     """Replace only the access cookie, leaving the session's refresh and CSRF
     cookies alone.

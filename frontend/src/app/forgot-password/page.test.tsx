@@ -53,6 +53,12 @@ describe("ForgotPassword (/forgot-password)", () => {
     expect(screen.getByRole("button", { name: /send reset link/i })).toBeInTheDocument();
   });
 
+  it("tells a Google-only account this is also how it adds a password (VS-051)", () => {
+    mockedUsePasswordResetRequest.mockReturnValue({ mutateAsync: vi.fn() } as never);
+    render(<ForgotPassword />);
+    expect(screen.getByText(/signed up with Google, this is also how you add a password/i)).toBeInTheDocument();
+  });
+
   it("rejects a malformed email client-side without calling the mutation", async () => {
     const user = userEvent.setup();
     const mutateAsync = vi.fn();

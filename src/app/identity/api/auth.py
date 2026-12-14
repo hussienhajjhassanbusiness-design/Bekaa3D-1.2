@@ -221,7 +221,10 @@ async def login(
             status_code=status.HTTP_401_UNAUTHORIZED,
             code="INVALID_CREDENTIALS",
             title="Login failed",
-            detail="Email or password is incorrect.",
+            detail=(
+                "Email or password is incorrect. "
+                "If you signed up with Google, use Continue with Google."
+            ),
         ) from exc
     except AccountDisabledError as exc:
         await audit_refused_login(request, session, reason="account_disabled", user_id=exc.user_id)

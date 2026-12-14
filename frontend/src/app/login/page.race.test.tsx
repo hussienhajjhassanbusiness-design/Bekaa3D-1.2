@@ -18,6 +18,10 @@ import { AUTH_SESSION_QUERY_KEY } from "@/lib/auth/authSession";
 // actually waits for a real (possibly slow) /me refetch before resolving —
 // that gap is exactly what this file closes.
 
+// VS-051: the Google button is not under test here, and its flag read must not count as a
+// network call to /me.
+vi.mock("@/lib/auth/useAuthProviders", () => ({ useAuthProviders: () => ({ google: false }) }));
+
 const mockReplace = vi.fn();
 let mockSearchParams = new URLSearchParams();
 vi.mock("next/navigation", () => ({

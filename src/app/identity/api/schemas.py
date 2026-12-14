@@ -75,11 +75,12 @@ class MfaSetupRequest(BaseModel):
 
 
 class AccountDeletionRequest(BaseModel):
-    """`DELETE /me`: the current password is the fresh-auth check (VS-045)."""
+    """`DELETE /me`: the current password is the fresh-auth check (VS-045). An account with
+    no password (VS-051) sends none and has re-confirmed with Google just before."""
 
     model_config = ConfigDict(extra="forbid")
 
-    current_password: PlainStr = Field(max_length=256)
+    current_password: PlainStr | None = Field(default=None, max_length=256)
 
 
 class MfaSetupConfirmRequest(BaseModel):
@@ -181,9 +182,13 @@ class UserProfileRead(BaseModel):
     email_verified: bool
     email_verified_at: datetime | None
     created_at: datetime
+    # VS-051: which sign-in methods the account has, so the account page can offer the right
+    # way to confirm a deletion. Booleans only; nothing derived from the hash itself.
+    has_password: bool = True
+    google_linked: bool = False
 
     @classmethod
-    def from_user(cls, user: User) -> "UserProfileRead":
+    def from_user(cls, user: User, *, google_linked: bool = False) -> "UserProfileRead":
         return cls(
             id=user.id,
             email=user.email,
@@ -191,7 +196,16 @@ class UserProfileRead(BaseModel):
             email_verified=user.is_verified,
             email_verified_at=user.email_verified_at,
             created_at=user.created_at,
+            has_password=user.has_password,
+            google_linked=google_linked,
         )
+
+
+class AuthProvidersRead(BaseModel):
+    """`GET /auth/providers` (VS-051): which optional sign-in methods this deployment offers.
+    The frontend shows "Continue with Google" only when `google` is true."""
+
+    google: bool
 
 
 class PasswordResetRequest(BaseModel):

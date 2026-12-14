@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.engagement.public import anonymise_contact_messages, erase_wishlist_items
 from app.identity.application.ports import ErasureCounts
+from app.identity.infrastructure.repositories import OAuthIdentityRepository
 from app.negotiation.public import (
     blank_offer_messages_for_erasure,
     lock_live_offers_for_erasure,
@@ -43,6 +44,8 @@ class SqlAccountErasure:
 
     async def erase(self, user_id: UUID, *, email: str, at: datetime) -> ErasureCounts:
         s = self._session
+        # VS-051: Google's `sub` is personal data; it must not outlive the account.
+        await OAuthIdentityRepository(s).delete_for_user(user_id)
         return ErasureCounts(
             orders=await erase_orders(s, user_id, email=email, at=at),
             offers_withdrawn=await withdraw_offers_for_erasure(s, user_id, at=at),

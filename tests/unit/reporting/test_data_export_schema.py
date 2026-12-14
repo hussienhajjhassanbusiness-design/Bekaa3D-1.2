@@ -8,7 +8,17 @@ from app.reporting.api.export_schemas import DataExportRead
 from app.reporting.domain import data_export as d
 
 ALLOWED: dict[type, set[str]] = {
-    d.ExportProfile: {"id", "email", "role", "email_verified", "email_verified_at", "created_at"},
+    d.ExportProfile: {
+        "id",
+        "email",
+        "role",
+        "email_verified",
+        "email_verified_at",
+        "created_at",
+        "has_password",
+        "google",
+    },
+    d.ExportGoogleLink: {"subject", "email_at_link", "linked_at", "last_login_at"},
     d.ExportAddress: {
         "id", "label", "recipient_name", "phone", "governorate", "city", "area", "street",
         "landmark_notes", "is_default", "created_at", "updated_at", "deleted", "deleted_at",

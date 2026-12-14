@@ -23,6 +23,17 @@ class Money:
 
 
 @dataclass(frozen=True)
+class ExportGoogleLink:
+    """VS-051: the user's own Google link. `subject` is Google's identifier for them (never a
+    password or a token); no Google name or picture is ever stored, so none is exported."""
+
+    subject: str
+    email_at_link: str
+    linked_at: datetime
+    last_login_at: datetime | None
+
+
+@dataclass(frozen=True)
 class ExportProfile:
     id: UUID
     email: str
@@ -30,6 +41,8 @@ class ExportProfile:
     email_verified: bool
     email_verified_at: datetime | None
     created_at: datetime
+    has_password: bool = True
+    google: ExportGoogleLink | None = None
 
 
 @dataclass(frozen=True)

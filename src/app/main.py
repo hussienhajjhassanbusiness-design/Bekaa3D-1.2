@@ -40,6 +40,10 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     # does refuse to start (worker.on_startup).
     if (email_problem := email_config_problem(settings)) is not None:
         await logger.aerror("email_misconfigured", problem=email_problem)
+    # VS-051: Continue with Google needs the flag AND both credentials. A half-configured
+    # setup is simply off (404, no button); it never stops the API, and the log says why.
+    if settings.google_login_misconfigured:
+        await logger.aerror("google_oauth_misconfigured", problem="missing client id or secret")
     # VS-023: production + mock, or an unknown provider, refuses to boot (plan 3.9).
     app.state.payment_providers = configured_payment_providers(settings)
     app.state.db_engine = make_engine(settings.database_url)

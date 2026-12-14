@@ -12,6 +12,7 @@ from sqlalchemy import (
     Integer,
     LargeBinary,
     Text,
+    UniqueConstraint,
     func,
     text,
 )
@@ -38,7 +39,8 @@ class UserModel(Base):
         UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
     )
     email: Mapped[str] = mapped_column(CITEXT, nullable=False)
-    password_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    # NULL for an account that only ever signed in with Google (VS-051).
+    password_hash: Mapped[str | None] = mapped_column(Text, nullable=True)
     role: Mapped[UserRole] = mapped_column(
         Enum(UserRole, name="user_role", values_callable=lambda enum: [e.value for e in enum]),
         nullable=False,
@@ -68,6 +70,40 @@ class UserModel(Base):
             unique=True,
             postgresql_where=text("deleted_at IS NULL"),
         ),
+    )
+
+
+class OAuthIdentityModel(Base):
+    """VS-051: a Google account linked to a user. `subject` is Google's `sub`, the only stable
+    identifier (an address can change hands). Both unique constraints are load-bearing:
+    (provider, subject) settles two simultaneous first logins, and (user_id, provider)
+    refuses to point one account at a second Google identity."""
+
+    __tablename__ = "oauth_identities"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    # CASCADE fires only in the never-verified purge; verified users are anonymised instead,
+    # and erasure deletes the row itself.
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    provider: Mapped[str] = mapped_column(Text, nullable=False)
+    subject: Mapped[str] = mapped_column(Text, nullable=False)
+    email_at_link: Mapped[str] = mapped_column(CITEXT, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    __table_args__ = (
+        CheckConstraint("provider IN ('google')", name="ck_oauth_identities_provider"),
+        CheckConstraint(
+            "char_length(subject) BETWEEN 1 AND 255", name="ck_oauth_identities_subject_length"
+        ),
+        UniqueConstraint("provider", "subject", name="uq_oauth_identities_provider_subject"),
+        UniqueConstraint("user_id", "provider", name="uq_oauth_identities_user_provider"),
     )
 
 

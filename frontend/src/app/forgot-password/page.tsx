@@ -136,7 +136,7 @@ export default function ForgotPassword() {
       description={
         isSubmitted
           ? undefined
-          : "Enter the email address you use for Bekaa3D. If it matches an account, we\u2019ll send a link to choose a new password."
+          : "Enter the email address you use for Bekaa3D. If it matches an account, we\u2019ll send a link to choose a new password. If you signed up with Google, this is also how you add a password."
       }
     >
       {isSubmitted ? (

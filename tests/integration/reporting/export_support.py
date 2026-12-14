@@ -59,6 +59,7 @@ async def seed_customer(db: AsyncSession, tag: str) -> Seeded:
     cash = await seed_physical_order(db, user_id=user.id, line_states=("pending",))
     stl_line = await line_of(db, paid.order_id, "stl")
     s = Seeded(user.id, user.email, paid.order_id, cash.order_id, stl_line, paid.line_ids[0])
+    assert user.password_hash is not None
     s.sentinels |= {user.password_hash, str(admin.id), hash_phone(paid.phone)}
     s.ids |= {
         str(paid.order_id),

@@ -20,7 +20,16 @@ from tests.integration.deep_support import (
 )
 
 ME = "/api/v1/me"
-CONTRACT = {"id", "email", "role", "email_verified", "email_verified_at", "created_at"}
+CONTRACT = {
+    "id",
+    "email",
+    "role",
+    "email_verified",
+    "email_verified_at",
+    "created_at",
+    "has_password",
+    "google_linked",
+}
 
 
 @pytest.mark.integration

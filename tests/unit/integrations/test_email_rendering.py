@@ -19,6 +19,7 @@ OFFER_ID = str(uuid.uuid4())
 PAYLOADS: dict[str, dict[str, Any]] = {
     "verification_email": {"token": "abc-DEF_123", "expires_at": "2026-12-08T10:00:00+00:00"},
     "password_reset_email": {"token": "xyz-789_Q", "expires_at": "2026-12-07T11:00:00+00:00"},
+    "google_account_linked": {"linked_at": "2026-12-14T09:30:00+00:00"},
     "order_payment_confirmed": {
         "order_id": ORDER_ID,
         "order_number": "BK-1001",
@@ -125,6 +126,7 @@ def test_the_dedicated_templates_are_the_two_token_emails_and_the_order_and_paym
     assert {
         "verification_email",
         "password_reset_email",
+        "google_account_linked",
         "order_payment_confirmed",
         "order_checkout_expired",
         "order_cash_placed",

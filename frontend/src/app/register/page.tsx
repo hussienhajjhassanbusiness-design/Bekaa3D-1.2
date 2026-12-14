@@ -15,6 +15,8 @@ import { Button } from "@/components/forms/Button";
 import { Alert } from "@/components/feedback/Alert";
 import { useRegister } from "@/lib/auth/useRegister";
 import { CaptchaWidget } from "@/components/forms/CaptchaWidget";
+import { useAuthProviders } from "@/lib/auth/useAuthProviders";
+import { AuthOrDivider, GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
 import { useCaptchaToken } from "@/lib/captcha/useCaptchaToken";
 import { captchaFailureMessage, classifyCaptchaFailure } from "@/lib/captcha/captchaErrors";
 import type { ApiError } from "@/lib/api/ApiError";
@@ -203,6 +205,7 @@ function RegisterPage() {
   const rawReturnTo = searchParams?.get("returnTo") ?? null;
   const returnTo = isSafeReturnTo(rawReturnTo) ? rawReturnTo : null;
   const { mutateAsync } = useRegister();
+  const providers = useAuthProviders();
   const {
     siteKey: captchaSiteKey,
     widgetRef: captchaWidgetRef,
@@ -277,6 +280,15 @@ function RegisterPage() {
       description="Sign up with your email address to place orders, track them and keep a wishlist."
     >
       {failure && <Alert variant="error" message={failure} />}
+      {providers.google && (
+        <>
+          <GoogleSignInButton returnTo={rawReturnTo} />
+          <p className="-mt-3 text-center text-body-md text-on-surface-variant">
+            No password needed &mdash; Google confirms your email for you.
+          </p>
+          <AuthOrDivider />
+        </>
+      )}
       <Form
         schema={registerSchema}
         defaultValues={{ email: "", password: "" }}

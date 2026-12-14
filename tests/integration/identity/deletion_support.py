@@ -63,6 +63,7 @@ async def seed_customer(db: AsyncSession, tag: str | None = None) -> Customer:
         order_status="cancelled",
         email=user.email,
     )
+    assert user.password_hash is not None
     c = Customer(user.id, user.email, user.password_hash, [done.order_id, cancelled.order_id])
     c.pii |= {user.email, done.phone, cancelled.phone}
     name, street, note = f"Rana {tag}", f"Street {tag}", f"Leave at gate {tag}"

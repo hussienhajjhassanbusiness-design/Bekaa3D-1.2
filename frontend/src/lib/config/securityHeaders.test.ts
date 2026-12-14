@@ -39,6 +39,12 @@ describe("buildContentSecurityPolicy", () => {
     expect(directive("connect-src")).toBe("connect-src 'self'");
   });
 
+  it("needs no Google origin: Continue with Google is a plain link and the token exchange is server-side (VS-051)", () => {
+    expect(csp).not.toMatch(/google|gstatic/i);
+    expect(directive("form-action")).toBe("form-action 'self'");
+    expect(directive("connect-src")).toBe("connect-src 'self'");
+  });
+
   it("forbids framing, plugins, base-tag and cross-origin form tricks", () => {
     expect(directive("frame-ancestors")).toBe("frame-ancestors 'none'");
     expect(directive("object-src")).toBe("object-src 'none'");
